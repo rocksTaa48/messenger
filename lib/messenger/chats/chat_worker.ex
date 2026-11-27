@@ -350,14 +350,15 @@ defmodule Messenger.Chats.ChatWorker do
 
   # Отправка ошибки в бродкаст
   defp send_stream_error(state, reason) do
+    text_error = ErrorSerializer.serialize(reason)
     # Помечаем ошибкой сообщение вызвавшее ошибку
-    Chats.mark_message_error!(state.request_id, ErrorSerializer.serialize(reason))
+    Chats.mark_message_error!(state.request_id, text_error)
     broadcast_to_ui(state.user_id, {:ai_stream_error, %{
       chat_id: state.chat_id,
       ai_model_id: state.ai_model.id,
       client_msg_id: state.temp_id,
       request_id: state.request_id,
-      reason: ErrorSerializer.serialize(reason)
+      reason: text_error
     }})
   end
 
@@ -371,5 +372,4 @@ defmodule Messenger.Chats.ChatWorker do
   defp broadcast_to_ui(user_id, event) do
     Phoenix.PubSub.broadcast(Messenger.PubSub, "user:#{user_id}:lobby", event)
   end
-
 end

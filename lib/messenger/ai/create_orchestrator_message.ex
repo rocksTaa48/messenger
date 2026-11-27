@@ -137,31 +137,14 @@ defmodule Messenger.Ai.CreateOrchestratorMessage do
   end
 
   defp send_error(user_id, chat_id, request_id, reason) do
-    Chats.mark_message_error!(request_id, generation_error(reason))
+    text_error = ErrorSerializer.serialize(reason)
+    Chats.mark_message_error!(request_id, text_error)
     Phoenix.PubSub.broadcast(
       Messenger.PubSub,
       "user:#{user_id}:lobby",
       {:ai_orchestrator_error,
-        %{chat_id: chat_id, request_id: request_id, reason: ErrorSerializer.serialize(reason)}
+        %{chat_id: chat_id, request_id: request_id, reason: text_error}
       }
     )
-  end
-
-  defp generation_error(reason) do
-    case reason do
-      :insufficient_funds -> "Недостаточно средств для генерации изображения."
-      :billing_unavailable -> "Сервис биллинга недоступен. Попробуйте позже."
-      :finalize_failed -> "Ошибка при сохранении результата. Обратитесь в поддержку."
-      {:http, 401} -> "Проблема с доступом к AI. Обратитесь в поддержку."
-      {:http, 402} -> "Закончились кредиты на генерацию. Пополните баланс."
-      {:http, 429} -> "Слишком много запросов. Подождите минуту."
-      {:http, s} when s >= 500 -> "Сервис временно недоступен. Попробуйте позже."
-      {:http, _} -> "Ошибка при обработке запроса."
-      {:network_error, _} -> "Проблема с соединением."
-      :rate_limited -> "Слишком много запросов."
-      :empty_response -> "AI вернул пустой ответ."
-      {:storage_error, _} -> "Не удалось сохранить изображение."
-      _ -> "Произошла ошибка. Попробуйте позже."
-    end
   end
 end

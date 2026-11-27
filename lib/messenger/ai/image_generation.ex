@@ -175,9 +175,9 @@ defmodule Messenger.Ai.ImageGeneration do
     Logger.error("Image generation error chat=#{chat_id} message_id=#{message_id}: #{inspect(reason)}")
     # Маркируем сообщение от оркестратора в базе ошибочным
     # да само сообщенеие получили, но генерация не состоялась, потому ошибка на сообщение вызывающее генерацию!
-    reason_text = generation_error(reason)
+    text_error = ErrorSerializer.serialize(reason)
 
-    if message_id, do: Chats.mark_message_error!(message_id, reason_text)
+    if message_id, do: Chats.mark_message_error!(message_id, text_error)
 
     Phoenix.PubSub.broadcast(
       Messenger.PubSub,
@@ -185,26 +185,8 @@ defmodule Messenger.Ai.ImageGeneration do
       {:ai_image_error, %{
         chat_id: chat_id,
         message_id: message_id,
-        reason: generation_error(reason)
+        reason: text_error
       }}
     )
-  end
-
-  defp generation_error(reason) do
-    case reason do
-      :insufficient_funds -> "Недостаточно средств для генерации изображения."
-      :billing_unavailable -> "Сервис биллинга недоступен. Попробуйте позже."
-      :finalize_failed -> "Ошибка при сохранении результата. Обратитесь в поддержку."
-      {:http, 401} -> "Проблема с доступом к AI. Обратитесь в поддержку."
-      {:http, 402} -> "Закончились кредиты на генерацию. Пополните баланс."
-      {:http, 429} -> "Слишком много запросов. Подождите минуту."
-      {:http, s} when s >= 500 -> "Сервис временно недоступен. Попробуйте позже."
-      {:http, _} -> "Ошибка при обработке запроса."
-      {:network_error, _} -> "Проблема с соединением."
-      :rate_limited -> "Слишком много запросов."
-      :empty_response -> "AI вернул пустой ответ."
-      {:storage_error, _} -> "Не удалось сохранить изображение."
-      _ -> "Произошла ошибка. Попробуйте позже."
-    end
   end
 end

@@ -10,7 +10,6 @@ defmodule Messenger.Chats.ChatsBuilder do
   для отправки в модель перед генерацией.
   """
   def build_ai_profile(current_user, data \\ %{}) do
-    IO.inspect(data, label: "<---------DATA--------->")
     chat = if data.chat_id, do: Chats.get_chat(current_user.id, data.chat_id), else: nil
 
     default_user_ai_profile = AiProfiles.get_default_user_ai_profile(current_user.status, process_session(data.is_image_session, chat))
@@ -59,7 +58,6 @@ defmodule Messenger.Chats.ChatsBuilder do
           |> Map.merge(overrides)
 
         current_image_session = if data.is_image_session, do: %ImageSession{ai_model_id: current_image_ai_model.id}, else: %{}
-        IO.inspect(current_image_session, label: "<=== DATA ===> IMAGE SESSION")
         {:ok, %{ai_model: current_ai_model, image_session: current_image_session, ai_profile: current_ai_profile}}
 
       chat ->

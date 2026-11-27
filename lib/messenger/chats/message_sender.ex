@@ -201,7 +201,6 @@ defmodule Messenger.Chats.MessageSender do
         # Собираем контекст
         context = Chats.get_ai_context(chat.id)
         image_ai_model = AiProfiles.get_ai_model(image_ai_model_id)
-        IO.inspect(image_ai_model, label: "Orchestrator image ai model")
         CreateOrchestratorMessage.start_generation(current_user, %{
           "chat_id" => chat.id,
           "ai_model" => ai_model,
