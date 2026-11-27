@@ -1,5 +1,6 @@
 defmodule Messenger.Chats.ChatsBuilder do
   alias Messenger.Chats
+  alias Messenger.Chats.ImageSession
   alias Messenger.AiProfiles
   alias Messenger.Serializer
   alias Messenger.Ai.{CreateTitleForChat, CreateSummaryForChat, MessageStreaming}
@@ -57,8 +58,8 @@ defmodule Messenger.Chats.ChatsBuilder do
           |> Map.merge(user_overrides)
           |> Map.merge(overrides)
 
-        current_image_session = if data.is_image_session, do: %{ai_model_id: current_image_ai_model.id}, else: %{}
-
+        current_image_session = if data.is_image_session, do: %ImageSession{ai_model_id: current_image_ai_model.id}, else: %{}
+        IO.inspect(current_image_session, label: "<=== DATA ===> IMAGE SESSION")
         {:ok, %{ai_model: current_ai_model, image_session: current_image_session, ai_profile: current_ai_profile}}
 
       chat ->
