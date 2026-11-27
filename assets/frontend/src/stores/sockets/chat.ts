@@ -64,7 +64,6 @@ export function registerChatListeners(channel: Channel) {
 // ============================================================================
 // ДЕЙСТВИЯ ЧАТОВ
 // ============================================================================
-
 export function sendMessage(
     text: string,
     aiModelId: string | null = null,
@@ -72,6 +71,7 @@ export function sendMessage(
     profileOverrides?: { temperature: number, topP: number, frequencyPenalty: number, presencePenalty: number }
 ) {
     if (!text.trim()) return;
+
     const tempId = `temp-${Date.now()}`;
     let currentChatId: string | null = null;
     let isImageSession = false;
@@ -80,21 +80,44 @@ export function sendMessage(
         currentChatId = state.active_chat?.id || null;
         isImageSession = !currentChatId && (state.nav_context?.params?.is_image_session || false);
         const activeChat = state.active_chat || { id: '', messages: [], group_id: state.nav_context.params?.group_id };
-        const newMessage = { id: tempId, role: 'user', temp_id: tempId, content: text, created_at: new Date().toISOString(), is_pending: true };
+
+        // Меняем все предыдущие error на skipped
+        const cleanedMessages = activeChat.messages.map(msg =>
+            msg.status === 'error' ? { ...msg, status: 'skipped', error: undefined, image_error: undefined } : msg
+        );
+
+        const newMessage = {
+            id: tempId,
+            role: 'user',
+            temp_id: tempId,
+            content: text,
+            status: 'pending',
+            created_at: new Date().toISOString(),
+            is_pending: true
+        };
 
         return {
             ...state,
-            active_chat: { ...activeChat, awaiting_response: true, last_error_reason: null, messages: [...activeChat.messages, newMessage] },
+            active_chat: {
+                ...activeChat,
+                awaiting_response: true,
+                last_error_reason: null,
+                messages: [...cleanedMessages, newMessage]
+            },
         };
     });
 
     const overrides = profileOverrides ? {
-        temperature: profileOverrides.temperature, top_p: profileOverrides.topP,
-        frequency_penalty: profileOverrides.frequencyPenalty, presence_penalty: profileOverrides.presencePenalty,
+        temperature: profileOverrides.temperature,
+        top_p: profileOverrides.topP,
+        frequency_penalty: profileOverrides.frequencyPenalty,
+        presence_penalty: profileOverrides.presencePenalty,
     } : undefined;
 
     const pushRequest = send('chat:click_submit_message', {
-        chat_id: currentChatId, text, temp_id: tempId,
+        chat_id: currentChatId,
+        text,
+        temp_id: tempId,
         ...(currentChatId ? {} : {
             ai_model_id: aiModelId ? Number(aiModelId) : undefined,
             image_ai_model_id: imageAiModelId ? Number(imageAiModelId) : undefined,
@@ -111,15 +134,33 @@ export function sendMessage(
     pushRequest.receive('ok', (payload: { chat_id: string; message_id: number; ai_model_id: string; profile_overrides?: any }) => {
         update(state => {
             if (!state.active_chat) return state;
-            const messages = state.active_chat.messages.map(msg => msg.id === tempId ? { ...msg, id: payload.message_id, is_pending: false } : msg);
+            const messages = state.active_chat.messages.map(msg =>
+                msg.id === tempId ? { ...msg, id: payload.message_id, is_pending: false, status: 'completed' } : msg
+            );
             return {
-                ...state, active_chat: { ...state.active_chat, id: payload.chat_id, ai_model_id: payload.ai_model_id, messages, profile_overrides: payload.profile_overrides ?? state.active_chat.profile_overrides },
+                ...state,
+                active_chat: {
+                    ...state.active_chat,
+                    id: payload.chat_id,
+                    ai_model_id: payload.ai_model_id,
+                    messages,
+                    profile_overrides: payload.profile_overrides ?? state.active_chat.profile_overrides
+                },
             };
         });
     });
 
     pushRequest.receive('error', () => {
-        update(state => state.active_chat ? { ...state, active_chat: { ...state.active_chat, awaiting_response: false } } : state);
+        update(state => {
+            if (!state.active_chat) return state;
+            const messages = state.active_chat.messages.map(msg =>
+                msg.id === tempId ? { ...msg, is_pending: false, status: 'error', error: 'Ошибка отправки' } : msg
+            );
+            return {
+                ...state,
+                active_chat: { ...state.active_chat, awaiting_response: false, last_error_reason: 'push_error', messages }
+            };
+        });
     });
 }
 
@@ -128,6 +169,7 @@ export function sendVoiceMessage(
     aiModelId: string | null = null,
     imageAiModelId: string | null = null,
     profileOverrides?: any,
+    durationSeconds: number = 0,
 ) {
     const tempId = `temp-${Date.now()}`;
     let currentChatId: string | null = null;
@@ -137,9 +179,33 @@ export function sendVoiceMessage(
         currentChatId = state.active_chat?.id || null;
         isImageSession = !currentChatId && (state.nav_context?.params?.is_image_session || false);
         const activeChat = state.active_chat || { id: '', messages: [], group_id: state.nav_context.params?.group_id };
-        const newMessage = { id: tempId, temp_id: tempId, role: 'user', content: '', created_at: new Date().toISOString(), is_pending: true, is_audio: true, is_transcripted: false };
 
-        return { ...state, active_chat: { ...activeChat, awaiting_response: true, last_error_reason: null, messages: [...activeChat.messages, newMessage] } };
+        // Меняем предыдущие error на skipped
+        const cleanedMessages = activeChat.messages.map(msg =>
+            msg.status === 'error' ? { ...msg, status: 'skipped', error: undefined, image_error: undefined } : msg
+        );
+
+        const newMessage = {
+            id: tempId,
+            temp_id: tempId,
+            role: 'user',
+            content: '',
+            status: 'pending',
+            created_at: new Date().toISOString(),
+            is_pending: true,
+            is_audio: true,
+            is_transcripted: false
+        };
+
+        return {
+            ...state,
+            active_chat: {
+                ...activeChat,
+                awaiting_response: true,
+                last_error_reason: null,
+                messages: [...cleanedMessages, newMessage]
+            }
+        };
     });
 
     const initData = (window as any).Telegram?.WebApp?.initData || '';
@@ -151,15 +217,62 @@ export function sendVoiceMessage(
     if (!currentChatId && imageAiModelId) formData.append('image_ai_model_id', imageAiModelId);
     if (!currentChatId && profileOverrides) formData.append('profile_overrides', JSON.stringify(profileOverrides));
     formData.append('is_image_session', String(isImageSession));
+    formData.append('duration_seconds', String(durationSeconds));
 
-    fetch('/api/upload-audio', { method: 'POST', body: formData, headers: { 'Authorization': `Bearer ${initData}` } })
-        .then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+    fetch('/api/upload-audio', {
+        method: 'POST',
+        body: formData,
+        headers: { 'Authorization': `Bearer ${initData}` }
+    })
+        .then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        })
+        .then(payload => {
+            // Успешная загрузка: обновляем сообщение реальным ID и контентом (транскрипцией)
+            update(state => {
+                if (!state.active_chat) return state;
+                const messages = state.active_chat.messages.map(msg =>
+                    msg.temp_id === tempId ? {
+                        ...msg,
+                        id: payload.message_id,
+                        content: payload.content || msg.content,
+                        is_transcripted: true,
+                        is_pending: false,
+                        status: 'completed'
+                    } : msg
+                );
+                return {
+                    ...state,
+                    active_chat: {
+                        ...state.active_chat,
+                        id: payload.chat_id || state.active_chat.id,
+                        messages
+                    }
+                };
+            });
+        })
         .catch(err => {
             console.error('[sendVoiceMessage] fetch failed:', err);
             update(state => {
                 if (!state.active_chat) return state;
-                const messages = state.active_chat.messages.map(msg => msg.temp_id === tempId ? { ...msg, is_transcripted: true, is_pending: false, error: true } : msg);
-                return { ...state, active_chat: { ...state.active_chat, awaiting_response: false, messages } };
+                const messages = state.active_chat.messages.map(msg =>
+                    msg.temp_id === tempId ? {
+                        ...msg,
+                        is_transcripted: true,
+                        is_pending: false,
+                        status: 'error',
+                        error: 'Ошибка загрузки аудио'
+                    } : msg
+                );
+                return {
+                    ...state,
+                    active_chat: {
+                        ...state.active_chat,
+                        awaiting_response: false,
+                        messages
+                    }
+                };
             });
         });
 }

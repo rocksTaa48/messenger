@@ -72,3 +72,31 @@ export function resetPaymentState() {
         payment: { status: 'idle', data: null, error: null },
     }));
 }
+
+export function refreshUserBalance() {
+    const push = send('user:show_user_balance', {});
+
+    if (!push) {
+        console.warn("Socket не подключен, невозможно обновить баланс");
+        return;
+    }
+
+    push
+        .receive('ok', (response: any) => {
+            const newCredits = response.user.credits;
+
+            update(state => {
+                const currentUser = state.user || {};
+                return {
+                    ...state,
+                    user: {
+                        ...currentUser,
+                        credits: newCredits
+                    }
+                };
+            });
+        })
+        .receive('error', (err: any) => {
+            console.error("Ошибка при получении баланса:", err);
+        });
+}

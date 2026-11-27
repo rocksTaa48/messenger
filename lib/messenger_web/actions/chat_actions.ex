@@ -3,6 +3,7 @@ defmodule MessengerWeb.Actions.ChatActions do
   import Phoenix.Socket, only: [assign: 3]
   alias Messenger.Ai.MessageStreaming
   alias Messenger.Chats
+  alias Messenger.Chats.ChatWorker
   alias Messenger.AiProfiles
   alias Messenger.Serializer
   alias Messenger.Chats.PayloadParams
@@ -182,7 +183,7 @@ defmodule MessengerWeb.Actions.ChatActions do
         nil ->
           {:reply, {:error, %{reason: "failed_to_process_message"}}, socket}
         existing_chat ->
-          MessageStreaming.stop_generation(chat.id)
+          ChatWorker.cancel_generation(chat.id)
       end
     {:reply, :ok, socket}
   end

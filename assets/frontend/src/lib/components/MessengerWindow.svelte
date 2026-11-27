@@ -330,6 +330,7 @@
 
     function handleSendAudio() {
         if (!recordedAudioBlob) return;
+        const roundedDuration = Math.ceil(recordedDuration);
         const chatId = $appState.active_chat?.id;
         const overridesToSend = pendingOverrides || {
             temperature: currentTemperature, topP: currentTopP,
@@ -339,7 +340,8 @@
             recordedAudioBlob,
             chatId ? null : pendingAiModelId,
             chatId ? null : pendingImageAiModelId,
-            overridesToSend
+            overridesToSend,
+            roundedDuration
         );
         removeAudio();
         isNearBottom = true;

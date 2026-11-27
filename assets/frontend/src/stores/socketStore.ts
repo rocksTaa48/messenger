@@ -5,7 +5,7 @@
 import { subscribe, send, initSession as initSessionCore } from './sockets/core';
 import { registerStreamingListeners, stopGeneration, retryLastMessage } from './sockets/streaming';
 import { registerChatListeners, sendMessage, sendVoiceMessage, downloadOriginalImage, sendImageToTelegram } from './sockets/chat';
-import { registerPaymentListeners, createPaymentInvoice, resetPaymentState } from './sockets/payment';
+import {registerPaymentListeners, createPaymentInvoice, resetPaymentState, refreshUserBalance} from './sockets/payment';
 import { goBack, goTo, requestDataForScreen } from './sockets/nav';
 
 export type { AppState, NavigationNode } from './sockets/types';
@@ -38,6 +38,7 @@ export const appState = {
     // --- Платежи ---
     createPaymentInvoice,
     resetPaymentState,
+    refreshUserBalance,
 
     // --- Навигация ---
     goBack,

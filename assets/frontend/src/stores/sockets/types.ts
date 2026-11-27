@@ -28,6 +28,7 @@ export interface AppState {
         photo_url: any;
         first_name: string;
         last_name: string;
+        credits: number | string;
         profile_overrides?: {
             temperature?: number | string;
             top_p?: number | string;
@@ -121,10 +122,11 @@ export interface AppState {
             id: number | string;
             content: string;
             role: string;
+            status: 'pending' | 'completed' | 'error' | 'aborted' | 'skipped';
             created_at: string;
             ai_model_id: string;
             is_streaming?: boolean;
-            error?: boolean;
+            error?: string;
             is_aborted?: boolean;
             is_audio?: boolean;
             is_transcripted?: boolean;

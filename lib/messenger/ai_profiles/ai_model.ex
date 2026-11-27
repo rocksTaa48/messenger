@@ -7,11 +7,13 @@ defmodule Messenger.AiProfiles.AiModel do
     field :model_name, :string
     field :openrouter_model_id, :string
     field :is_active, :boolean, default: false
+    field :cost_per_unit, :decimal
     field :cost_per_1m_input, :decimal
     field :cost_per_1m_output, :decimal
     field :cost_currency, :string
     field :cost_updated_at, :string
     field :config, :map, default: %{}
+    field :pricing_unit, :string, default: "token" # "token" | "image" | "second" | "megapixel"
     field :tier, :string, default: "free" # "free" | "premium" | "enterprise"
     field :type, :string, default: "llm" # Тип модели "LLM", "IMAGE", "TRANSCRIPT"
     field :is_default, :boolean, default: false
@@ -37,12 +39,14 @@ defmodule Messenger.AiProfiles.AiModel do
       :display_name,
       :display_description,
       :display_color,
+      :pricing_unit,
       :tier,
       :type,
       :is_default,
       :model_name,
       :openrouter_model_id,
       :is_active,
+      :cost_per_unit,
       :cost_per_1m_input,
       :cost_per_1m_output,
       :cost_currency,
@@ -50,6 +54,7 @@ defmodule Messenger.AiProfiles.AiModel do
       :config])
     |> validate_required([:model_name, :openrouter_model_id, :is_active, :tier])
     |> validate_inclusion(:type, ["llm", "image", "transcript"])
+    |> validate_inclusion(:pricing_unit, ["token", "image", "megapixel", "second"])
     |> unique_constraint([:provider, :model_name], name: :ai_models_provider_model_name_index)
 
   end

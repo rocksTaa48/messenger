@@ -11,10 +11,6 @@ defmodule Messenger.Application do
       Messenger.Repo,
       {DNSCluster, query: Application.get_env(:messenger, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Messenger.PubSub},
-      # Start a worker by calling: Messenger.Worker.start_link(arg)
-      # {Messenger.Worker, arg},
-      # Start to serve requests, typically the last entry
-      {DynamicSupervisor, name: Messenger.AiSupervisor, strategy: :one_for_one},
       {Finch,
         name: Messenger.OpenRouterFinch,
         pools: %{
@@ -24,6 +20,11 @@ defmodule Messenger.Application do
           ]
         }},
       {Registry, keys: :unique, name: Messenger.AgentRegistry}, # Для поиска по chat_id
+
+      {DynamicSupervisor, name: Messenger.BillingSupervisor, strategy: :one_for_one}, # Супервизор биллинга
+
+      {DynamicSupervisor, name: Messenger.ChatSupervisor, strategy: :one_for_one}, # Супервизор жизненного процесса чата
+
       {Task.Supervisor, name: Messenger.TaskSupervisor},
       MessengerWeb.Endpoint
     ]

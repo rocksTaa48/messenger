@@ -6,6 +6,8 @@ defmodule Messenger.Serializer do
       "id" => to_string(message.id),
       "content" => message.content,
       "role" => message.role,
+      "status" => message.status || "",
+      "error" => message.error || "",
       "ai_model_id" => to_string(message.ai_model_id) || nil,
       "created_at" => DateTime.to_iso8601(message.inserted_at),
       "is_audio" => message.is_audio || false,

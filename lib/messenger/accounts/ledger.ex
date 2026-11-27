@@ -16,7 +16,7 @@ defmodule Messenger.Accounts.Ledger do
   @doc false
   def changeset(ledger, attrs) do
     ledger
-    |> cast(attrs, [:type, :amount_credits, :description, :metadata])
+    |> cast(attrs, [:user_id, :type, :amount_credits, :description, :metadata])
     |> validate_required([:user_id, :type, :amount_credits])
   end
 end

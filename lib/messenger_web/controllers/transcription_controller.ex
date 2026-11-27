@@ -30,6 +30,17 @@ defmodule MessengerWeb.TranscriptionController do
       _ -> %{}
     end
 
+    duration_seconds =
+      case Map.get(params, "duration_seconds") do
+        n when is_integer(n) and n > 0 -> n
+        s when is_binary(s) ->
+          case Integer.parse(s) do
+            {n, _} when n > 0 -> n
+            _ -> nil
+          end
+        _ -> nil
+      end
+
     precompleted_params = %{
       "temp_id"             => params["temp_id"],
       "chat_id"             => params["chat_id"],
@@ -43,7 +54,7 @@ defmodule MessengerWeb.TranscriptionController do
     }
 
     with {:ok, data} <- PayloadParams.build(precompleted_params),
-         {:ok, pid} <- MessageTranscript.start_generation(current_user, data) do
+         {:ok, pid} <- MessageTranscript.start_generation(current_user, %{data | duration_seconds: duration_seconds}) do
         Logger.info("Transcription task started: #{inspect(pid)}")
         json(conn, %{status: "ok", text: "Endpoint done"})
     else

@@ -22,6 +22,21 @@ defmodule MessengerWeb.Actions.UserActions do
     end
   end
 
+  def handle_in("show_user_balance", payload, socket) do
+    current_user = socket.assigns.current_user
+    case Accounts.get_user_balance(current_user.id) do
+      user_balance ->
+        # Стейт не обновляем а только отдаем необходимое!
+        {:reply, {:ok, %{
+          "user" => %{
+            "credits" => Decimal.to_string(user_balance.available_credits)
+          }
+        }}, socket}
+      {:error, reason} ->
+        {:reply, {:error, %{reason: "failed_to_process_message"}}, socket}
+    end
+  end
+
 
   @doc"""
   Вызов инвойса у ClusterPay для оплаты криптой

@@ -4,9 +4,11 @@
     HelpCircle, MessageSquare, BarChart3, Coins
   } from 'lucide-svelte';
   import { fade } from 'svelte/transition';
+  import {onMount} from "svelte";
   import { appState } from "../../stores/socketStore";
   import { initiateTonPay } from '../tma/tonpay';
   import PayMode from "./partials/PayMode.svelte"
+  import {refreshUserBalance} from "../../stores/sockets/payment";
 
   let isProcessing = false;
   let isPayModeOpen = false;
@@ -38,15 +40,23 @@
   let notificationsEnabled = true;
   let isDarkMode = true;
   let period: Period = '1_day';
-  let credits = 1240;
 
   let rawUsage: RawUsage[] = [];
   let isLoading = false;
   let lastLoadedPeriod: Period | null = null;
+  let credits = 0;
+
+  $: credits = Number(currentUser?.credits) || 0;
 
   $: aiModelsById = Object.fromEntries(
           ($appState?.ai_models ?? []).map((m) => [String(m.id), m])
   );
+
+  onMount(() => {
+    if ($appState?.status === 'connected') {
+      refreshUserBalance();
+    }
+  });
 
   function loadUsage(p: Period) {
     const push = appState.send('user:click_show_user_usage', { period: p });

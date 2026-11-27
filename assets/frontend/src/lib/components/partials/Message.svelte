@@ -1,25 +1,24 @@
 <script lang="ts">
-    import {MicVocal, Ban, RotateCw} from 'lucide-svelte';
+    import { MicVocal, Ban, RotateCw, SkipForward } from 'lucide-svelte';
     import { renderMarkdown } from '../../markdown';
     import Icons from './Icons.svelte';
     import { appState } from '../../../stores/socketStore';
-    import {sendImageToTelegram} from '../../../stores/sockets/chat'
+    import { sendImageToTelegram } from '../../../stores/sockets/chat';
     import { createEventDispatcher } from 'svelte';
-
 
     export let messages: Array<{
         id: string | number;
         role: string;
         content: string;
+        status: string;
         created_at: string;
         is_streaming?: boolean;
         is_audio?: boolean;
         is_aborted?: boolean;
-        error?: boolean;
+        error?: string;
         is_pending?: boolean;
         temp_id?: string;
         ai_model_id: number | string;
-        // image section
         image_url?: string;
         image_media_type?: string;
         image_error?: string;
@@ -27,29 +26,9 @@
         image_height?: number;
     }>;
     export let aiModels: Array<any> = [];
-    export let isImageSession: boolean = false;
 
     $: awaiting = $appState?.active_chat?.awaiting_response ?? false;
     $: activeModelId = $appState?.active_chat?.ai_model_id;
-    $: lastErrorReason = $appState?.active_chat?.last_error_reason ?? null;
-
-    // Единый источник правды для показа системного error-бабла.
-    // Derived из структуры messages — работает одинаково при живом стриме и после перезахода.
-    $: lastMsg = messages.length > 0 ? messages[messages.length - 1] : null;
-    $: showRetryBubble = !awaiting
-        && !isImageSession
-        && !!lastMsg
-        && lastMsg.role === 'user'
-        && !lastMsg.is_pending
-        && !String(lastMsg.id).startsWith('temp-');
-
-    $: errorText = lastErrorReason === 'aborted_empty'
-        ? '😕 Генерация прервана до ответа'
-        : '😩 Не удалось получить ответ';
-
-    $: errorTone = lastErrorReason === 'aborted_empty'
-        ? 'text-yellow-400/80'
-        : 'text-red-400/80';
 
     const dispatch = createEventDispatcher();
 
@@ -57,10 +36,6 @@
         if (!modelId) return 'default';
         const model = aiModels.find(m => String(m.id) === String(modelId));
         return model?.provider || 'default';
-    }
-
-    function handleRetryImage(messageId: string | number) {
-        appState.retryImage(messageId);
     }
 
     function formatTime(isoString: string): string {
@@ -88,7 +63,6 @@
         if (!source) return;
 
         const text = source.textContent || '';
-
         navigator.clipboard.writeText(text).then(() => {
             const label = btn.querySelector('span');
             const prev = label?.textContent ?? 'Копировать';
@@ -101,85 +75,27 @@
         }).catch(e => console.warn('copy failed', e));
     }
 
-    function handleRetry() {
-        appState.retryLastMessage();
-    }
-
     function handleSendToTelegram(msg: any) {
         sendImageToTelegram(msg.image_url);
     }
-
 </script>
 
 {#each messages as msg (msg.id)}
-    {#if msg.role === 'assistant' && !msg.error}
+    {#if msg.role === 'assistant'}
         <div class="group flex w-full flex-col items-start max-w-[85%] mb-4">
-            <!-- Аватарка модели -->
             <div class="w-8 h-8 rounded-full bg-[#2481cc] flex items-center justify-center text-white shadow-sm mb-2">
                 <Icons provider={getProvider(msg.ai_model_id)} size={16} />
             </div>
 
-            {#if msg.image_url}
-                <div
-                        class="relative w-full max-w-[280px] rounded-[20px] overflow-hidden border border-white/5 shadow-md bg-black/20"
-                        style={msg.image_width && msg.image_height ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};` : 'aspect-ratio: 1 / 1;'}
-                >
-                    <img
-                            src={msg.image_url}
-                            alt="Generated image"
-                            loading="eager"
-                            class="block w-full h-full object-cover animate-reveal"
-                            on:load={() => dispatch('imageLoaded')}
-                    />
-
-                    <!-- Оверлей с временем -->
-                    <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between">
-                        <!-- Время слева -->
-                        <div class="px-2 py-1 rounded-full bg-black/40 backdrop-blur-md text-[9px] font-bold text-white/70">
-                            {formatTime(msg.created_at)}
-                        </div>
-
-                        <!-- Кнопка скачивания справа (ДОРАБОТАЙ URL НА ОРИГИНАЛ!!!!!! а так же настрой сохранение в WebP) -->
-                        {#if msg.image_url}
-                            <button
-                                    type="button"
-                                    on:click={() => handleSendToTelegram(msg)}
-                                    class="w-7 h-7 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white/70 hover:text-white hover:bg-black/60 active:scale-95 transition-all flex-shrink-0"
-                                    title="Отправить в Telegram"
-                            >
-                                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                </svg>
-                            </button>
-                        {/if}
-                    </div>
-                </div>
-
-            {:else if msg.is_pending && isImageSession}
-                <div
-                        class="w-full max-w-[280px] rounded-[20px] border border-white/5 bg-white/[0.03] p-1.5 flex flex-col relative overflow-hidden"
-                        style={msg.image_width && msg.image_height ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};` : 'aspect-ratio: 1 / 1;'}
-                >
-                    <!-- Эффект бегущего диагонального градиента -->
-                    <div class="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/[0.04] to-transparent skew-x-12"></div>
-
-                    <!-- Внутренняя рамка с иконкой -->
-                    <div class="flex-1 bg-white/[0.02] rounded-[14px] flex items-center justify-center relative z-10">
-                        <svg class="w-8 h-8 text-white/10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 002-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                    </div>
-                </div>
-
-            {:else if msg.image_error}
-                <!-- 3. Произошла ошибка при генерации -->
-                <div class="w-full px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-white/[0.03] border-white/5 text-gray-200 rounded-tl-sm">
-                    <div class="leading-relaxed italic flex items-center justify-between gap-2">
-                        <span class="text-red-400/80">{msg.image_error}</span>
+            {#if msg.status === 'error'}
+                <!-- Ошибка: показываем бабл и кнопку Retry -->
+                <div class="w-full px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-red-500/10 border-red-500/20 text-red-200 rounded-tl-sm">
+                    <div class="leading-relaxed flex items-center justify-between gap-2">
+                        <span>{msg.image_error || msg.error || 'Ошибка генерации'}</span>
                         <button
                                 type="button"
-                                on:click={() => handleRetryImage(msg.id)}
-                                class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 active:bg-white/15 text-gray-300 hover:text-white transition-colors shrink-0"
+                                on:click={() => appState.retryMessage(msg.id)}
+                                class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-500/20 hover:bg-red-500/30 active:bg-red-500/40 text-red-200 transition-colors shrink-0"
                                 title="Повторить"
                         >
                             <RotateCw size={16} strokeWidth={2.5} />
@@ -187,8 +103,31 @@
                     </div>
                 </div>
 
+            {:else if msg.image_url}
+                <!-- Успешная картинка -->
+                <div class="relative w-full max-w-[280px] rounded-[20px] overflow-hidden border border-white/5 shadow-md bg-black/20"
+                     style={msg.image_width && msg.image_height ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};` : 'aspect-ratio: 1 / 1;'}>
+                    <img src={msg.image_url} alt="Generated image" loading="eager" class="block w-full h-full object-cover animate-reveal" on:load={() => dispatch('imageLoaded')} />
+                    <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between">
+                        <div class="px-2 py-1 rounded-full bg-black/40 backdrop-blur-md text-[9px] font-bold text-white/70">{formatTime(msg.created_at)}</div>
+                        <button type="button" on:click={() => handleSendToTelegram(msg)} class="w-7 h-7 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white/70 hover:text-white hover:bg-black/60 active:scale-95 transition-all flex-shrink-0" title="Отправить в Telegram">
+                            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                        </button>
+                    </div>
+                </div>
+
+            {:else if msg.status === 'pending' || msg.is_pending}
+                <!-- Скелетон -->
+                <div class="w-full max-w-[280px] rounded-[20px] border border-white/5 bg-white/[0.03] p-1.5 flex flex-col relative overflow-hidden"
+                     style={msg.image_width && msg.image_height ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};` : 'aspect-ratio: 1 / 1;'}>
+                    <div class="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/[0.04] to-transparent skew-x-12"></div>
+                    <div class="flex-1 bg-white/[0.02] rounded-[14px] flex items-center justify-center relative z-10">
+                        <svg class="w-8 h-8 text-white/10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 002-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                    </div>
+                </div>
+
             {:else}
-                <!-- 4. Фоллбэк: Обычный текстовый ответ (или стриминг) -->
+                <!-- Текст (включая статус skipped, completed, aborted) -->
                 <div class="w-full px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-white/[0.03] border-white/5 text-gray-200 rounded-tl-sm">
                     <div class="message-content" on:click={handleContentClick}>
                         {#if msg.is_streaming}
@@ -197,67 +136,67 @@
                             {@html renderMarkdown(msg.content)}
                         {/if}
                     </div>
-
                     <div class="flex items-center justify-between gap-2 mt-1 select-none">
                         <span class="text-[9px] font-bold opacity-40">{formatTime(msg.created_at)}</span>
-                        {#if msg.is_aborted}
-                            <span class="text-[9px] font-bold opacity-40">
-                                <Ban size={12} strokeWidth={2.5} />
-                            </span>
-                        {/if}
+                        <div class="flex items-center gap-1">
+                            <!-- ПРОПУСК -->
+                            {#if msg.status === 'skipped'}
+                                <span class="text-[9px] font-bold opacity-40 flex items-center gap-1 text-yellow-400/60" title="Пропущено">
+                                    <SkipForward size={12} strokeWidth={2.5} />
+                                </span>
+                            {/if}
+                            {#if msg.is_aborted}
+                                <span class="text-[9px] font-bold opacity-40 flex items-center gap-1">
+                                    <Ban size={12} strokeWidth={2.5} />
+                                </span>
+                            {/if}
+                        </div>
                     </div>
                 </div>
             {/if}
         </div>
 
     {:else if msg.role === 'user'}
-        <!-- Пользовательское сообщение (текст или аудио) -->
         <div class="group flex flex-col items-end w-full mb-4 gap-1">
             <div class="max-w-[85%] px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-[#2481cc]/20 border-[#2481cc]/30 text-white rounded-tr-sm">
                 <div class="message-content" on:click={handleContentClick}>
                     <p class="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                 </div>
-
                 <div class="flex items-center justify-between gap-2 mt-1 select-none">
                     <span class="text-[9px] font-bold opacity-40">{formatTime(msg.created_at)}</span>
-                    {#if msg.is_audio}
-                        <span class="text-[9px] font-bold opacity-40">
-                            <MicVocal size={12} strokeWidth={2.5} />
-                        </span>
-                    {/if}
+                    <div class="flex items-center gap-1">
+                        <!-- ПРОПУСК -->
+                        {#if msg.status === 'skipped'}
+                            <span class="text-[9px] font-bold opacity-40 flex items-center gap-1 text-yellow-400/60" title="Пропущено">
+                                <SkipForward size={12} strokeWidth={2.5} />
+                            </span>
+                        {/if}
+                        {#if msg.is_audio}
+                            <span class="text-[9px] font-bold opacity-40 flex items-center gap-1">
+                                <MicVocal size={12} strokeWidth={2.5} />
+                            </span>
+                        {/if}
+                    </div>
                 </div>
             </div>
+
+            <!-- Кнопка Retry если статус error -->
+            {#if msg.status === 'error' && !awaiting}
+                <div class="flex items-center gap-2 px-2 py-1">
+                    <span class="text-[10px] font-medium text-red-400/80">{msg.error || 'Не удалось отправить'}</span>
+                    <button
+                            type="button"
+                            on:click={() => appState.retryMessage(msg.id)}
+                            class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-500/20 hover:bg-red-500/30 active:bg-red-500/40 text-red-200 transition-colors shrink-0"
+                            title="Повторить"
+                    >
+                        <RotateCw size={14} strokeWidth={2.5} />
+                    </button>
+                </div>
+            {/if}
         </div>
     {/if}
 {/each}
-
-
-<!-- ЕДИНЫЙ системный error-бабл слева: и при живом стриме, и на перезаходе -->
-{#if showRetryBubble}
-    <div class="group flex w-full flex-col items-start max-w-[85%] mb-4">
-        <div class="w-8 h-8 rounded-full bg-[#2481cc] flex items-center justify-center text-white shadow-sm mb-2">
-            <Icons provider={getProvider(activeModelId)} size={16} />
-        </div>
-
-        <div class="w-full px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-white/[0.03] border-white/5 text-gray-200 rounded-tl-sm">
-            <div class="leading-relaxed italic flex items-center justify-between gap-2">
-                <span class={errorTone}>{errorText}</span>
-                <button
-                        type="button"
-                        on:click={handleRetry}
-                        class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 active:bg-white/15 text-gray-300 hover:text-white transition-colors shrink-0"
-                        aria-label="Повторить"
-                        title="Повторить"
-                >
-                    <span class="px-3 py-3">
-                        <RotateCw size={16} strokeWidth={2.5} />
-                    </span>
-                </button>
-            </div>
-        </div>
-    </div>
-{/if}
-
 
 <style>
     /* Сброс отступов по краям бабла — иначе первый/последний <p> раздувают пузырь */

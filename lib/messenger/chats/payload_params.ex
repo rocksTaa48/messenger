@@ -22,6 +22,7 @@ defmodule Messenger.Chats.PayloadParams do
     field :ai_model_id, :integer
     field :image_ai_model_id, :integer
     field :is_audio, :boolean, default: false
+    field :duration_seconds, :integer
     field :format, :string
     field :base64, :string
     field :is_image_session, :boolean, default: false
@@ -34,6 +35,7 @@ defmodule Messenger.Chats.PayloadParams do
     |> cast(raw_payload || %{}, [
       :temp_id,
       :is_audio,
+      :duration_seconds,
       :message_id,
       :image_ai_model_id,
       :text,
@@ -51,6 +53,7 @@ defmodule Messenger.Chats.PayloadParams do
     |> update_change(:profile_overrides, &sanitize_overrides/1)
     |> validate_number(:chat_id, greater_than: 0)
     |> validate_number(:group_id, greater_than: 0)
+    |> validate_number(:duration_seconds, greater_than: 0)
     |> validate_number(:message_id, greater_than: 0)
     |> validate_number(:ai_model_id, greater_than: 0)
     |> validate_number(:ai_transcript_model_id, greater_than: 0)

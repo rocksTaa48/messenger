@@ -41,7 +41,7 @@ defmodule Messenger.Chats.Chat do
   def changeset_for_update_last_message_or_model(chat, attrs) do
     chat
     |> cast(attrs, [:last_message, :ai_model_id])
-    |> validate_length(:last_message, max: 5000)
+    |> validate_length(:last_message, max: 100)
   end
 
 

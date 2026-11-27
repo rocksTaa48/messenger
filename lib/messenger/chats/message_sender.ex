@@ -2,7 +2,14 @@ defmodule Messenger.Chats.MessageSender do
   alias Messenger.Chats
   alias Messenger.AiProfiles
   alias Messenger.Serializer
-  alias Messenger.Ai.{MessageStreaming, CreateSummaryForChat, CreateTitleForChat, CreateOrchestratorMessage}
+  alias Messenger.Chats.ChatWorker
+  alias Messenger.Ai.{
+    MessageStreaming,
+    CreateSummaryForChat,
+    CreateTitleForChat,
+    CreateOrchestratorMessage,
+    ImageGeneration
+    }
 
   def create_message(current_user, data) do
     case Chats.ChatsBuilder.build_ai_profile(current_user, data) do
@@ -35,27 +42,53 @@ defmodule Messenger.Chats.MessageSender do
   end
 
   def retry_message(current_user, data) do
-    case Chats.get_chat(current_user.id, data.chat_id) do
-      nil ->
-        {:error, :chat_not_found}
+    with %{} = chat <- Chats.get_chat(current_user.id, data.chat_id),
+         %{} = message <- Chats.get_message(data.message_id),
+         {:ok, %{ai_model: ai_model, image_session: image_session, ai_profile: ai_profile}} <-
+           Chats.ChatsBuilder.build_ai_profile(current_user, data) do
+      serialized = Serializer.profile_for_api_serialize(ai_profile)
 
-      chat ->
-        case Chats.get_message(data.message_id) do
-          nil ->
-            {:error, :message_not_found}
+      Chats.mark_message_pending!(message.id)
 
-          message ->
-            case Chats.ChatsBuilder.build_ai_profile(current_user, data) do
-              nil ->
-                {:error, :build_profile_failed}
+      case message.role do
+        "user" ->
+          if chat.is_image_session do
+            retry_orchestrator(current_user, chat, message, ai_model, serialized, image_session, data.temp_id)
+          else
+            trigger_stream(current_user, chat, message, ai_model, serialized, data.temp_id)
+          end
 
-              {:ok, %{ai_model: ai_model,image_session: image_session, ai_profile: ai_profile}} ->
-                serialized_ai_profile = Serializer.profile_for_api_serialize(ai_profile)
-                trigger_stream(current_user, chat, message, ai_model, serialized_ai_profile, data.temp_id)
-                {:ok, chat, message}
-            end
-        end
+        "assistant" ->
+          retry_image(current_user, chat, message, image_session)
+      end
+
+      {:ok, %{chat: chat, message: message}}
+    else
+      nil -> {:error, :not_found}
+      {:error, reason} -> {:error, reason}
     end
+  end
+
+  defp retry_orchestrator(current_user, chat, user_msg, ai_model, serialized_profile, image_session, temp_id) do
+    CreateOrchestratorMessage.start_generation(current_user, %{
+      "chat_id" => chat.id,
+      "ai_model" => ai_model,
+      "ai_profile" => serialized_profile,
+      "image_ai_model" => AiProfiles.get_ai_model(image_session.ai_model_id),
+      "context" => Chats.get_ai_context(chat.id),
+      "content" => user_msg.content,
+      "temp_id" => temp_id,
+      "request_id" => user_msg.id
+    })
+  end
+
+  defp retry_image(current_user, chat, assistant_msg, image_session) do
+    ImageGeneration.start_generation(current_user, %{
+      "image_ai_model" => AiProfiles.get_ai_model(image_session.ai_model_id),
+      "image_prompt" => assistant_msg.content,
+      "message_id" => assistant_msg.id,
+      "chat_id" => chat.id
+    })
   end
 
   defp send_run(attrs) do
@@ -100,19 +133,27 @@ defmodule Messenger.Chats.MessageSender do
         summaries = Chats.get_summaries(chat.id)
         context = Chats.get_ai_context(chat.id)
 
-        MessageStreaming.start_generation(%{
-          "user_id" => user_id,
-          "chat_id" => chat.id,
-          "ai_model" => ai_model,
-          "ai_profile" => serialized_ai_profile,
-          "context" => context,
-          "content" => message.content,
-          "summaries" => summaries,
-          "temp_id" => temp_id,
-          "request_id" => message.id
-        })
-        # Щупаем суммаризатор на его необходимость
-        start_summary(user_id, user_status, ai_model, chat.id, chat.summarized_up_to_message_id)
+        case ChatWorker.start_generation(%{
+          chat_id: chat.id,
+          user_id: user_id,
+          ai_model: ai_model,
+          ai_profile: serialized_ai_profile,
+          context: context,
+          summaries: summaries,
+          content: message.content,
+          temp_id: temp_id,
+          request_id: message.id
+        }) do
+          {:ok, _pid} ->
+            :ok
+
+          {:error, :already_generating} ->
+            Phoenix.PubSub.broadcast(
+              Messenger.PubSub,
+              "user:#{user_id}:lobby",
+              {:ai_stream_error, %{chat_id: chat.id, ai_model_id: ai_model.id, reason: :already_generating}}
+            )
+        end
         {:ok, %{chat: chat, message: message}}
     end
   end
@@ -178,17 +219,27 @@ defmodule Messenger.Chats.MessageSender do
     summaries = Chats.get_summaries(chat.id)
     context = Chats.get_ai_context(chat.id)
 
-    MessageStreaming.start_generation(%{
-      "user_id" => current_user.id,
-      "chat_id" => chat.id,
-      "ai_model" => ai_model,
-      "ai_profile" => serialized_ai_profile,
-      "context" => context,
-      "content" => message.content,
-      "summaries" => summaries,
-      "temp_id" => temp_id,
-      "request_id" => message.id
-    })
+    case ChatWorker.start_generation(%{
+      chat_id: chat.id,
+      user_id: current_user.id,
+      ai_model: ai_model,
+      ai_profile: serialized_ai_profile,
+      context: context,
+      summaries: summaries,
+      content: message.content,
+      temp_id: temp_id,
+      request_id: message.id
+    }) do
+      {:ok, _pid} ->
+        :ok
+
+      {:error, :already_generating} ->
+        Phoenix.PubSub.broadcast(
+          Messenger.PubSub,
+          "user:#{current_user.id}:lobby",
+          {:ai_stream_error, %{chat_id: chat.id, ai_model_id: ai_model.id, reason: :already_generating}}
+        )
+    end
 
     start_summary(current_user.id, current_user.status, ai_model, chat.id, chat.summarized_up_to_message_id)
   end

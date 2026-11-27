@@ -460,6 +460,9 @@ defmodule Messenger.Chats do
 
         |> Repo.transaction()
       chat ->
+        # Проверяем не ERROR ли последнее сообщение до нашего, если ERROR то переставляем флажек на skipped
+        mark_all_error_message_to_skipped!(chat.id)
+        # Остальной код
         last_message = content |> String.slice(0, 100)
         Multi.new()
         |> Multi.insert(:message, Message.changeset(%Message{}, %{
@@ -548,6 +551,39 @@ defmodule Messenger.Chats do
         ImageSession.changeset(session, attrs)
         |> Repo.update()
     end
+  end
+
+  #==================================================
+  #---------------MARK_MESSAGE_STATUS----------------
+  #==================================================
+
+  def mark_message_error!(message_id, reason) when is_binary(reason) do
+    from(m in Message, where: m.id == ^message_id)
+    |> Repo.update_all(set: [status: "error", error: reason, updated_at: DateTime.utc_now()])
+  end
+
+  def mark_message_error!(_message_id, _error), do: :ok
+
+  def mark_message_completed!(message_id) do
+    from(m in Message, where: m.id == ^message_id)
+    |> Repo.update_all(set: [status: "completed", error: nil, updated_at: DateTime.utc_now()])
+  end
+
+  def mark_message_pending!(message_id) do
+    from(m in Message, where: m.id == ^message_id)
+    |> Repo.update_all(set: [status: "pending", error: nil, updated_at: DateTime.utc_now()])
+  end
+
+  def mark_message_skipped!(message_id) do
+    from(m in Message, where: m.id == ^message_id)
+    |> Repo.update_all(set: [status: "skipped", error: nil, updated_at: DateTime.utc_now()])
+  end
+
+  def mark_all_error_message_to_skipped!(chat_id) do
+    Repo.update_all(
+      from(m in Message, where: m.chat_id == ^chat_id and m.status == "error"),
+      set: [status: "skipped", error: nil, updated_at: DateTime.utc_now()]
+    )
   end
 
   def remove_group(group_id, user_id) do

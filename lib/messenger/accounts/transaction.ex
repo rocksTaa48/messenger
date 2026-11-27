@@ -9,6 +9,7 @@ defmodule Messenger.Accounts.Transaction do
     field :cost_prompt, :decimal
     field :cost_completion, :decimal
     field :cost_total, :decimal
+    field :generation_id, Ecto.UUID
     field :metadata, :map
     belongs_to :user, Messenger.Accounts.User
     belongs_to :ai_model, Messenger.AiProfiles.AiModel
@@ -22,6 +23,7 @@ defmodule Messenger.Accounts.Transaction do
     |> cast(attrs, [
       :user_id,
       :ai_model_id,
+      :generation_id,
       :tokens_prompt,
       :tokens_completion,
       :tokens_total,

@@ -1,6 +1,7 @@
 defmodule MessengerWeb.SessionChannel do
   # Этот модуль является каналом
   use MessengerWeb, :channel
+  alias Messenger.Accounts
   alias Messenger.Chats
   alias Messenger.AiProfiles
   alias Messenger.Serializer
@@ -34,6 +35,7 @@ defmodule MessengerWeb.SessionChannel do
     user_avatar = current_user.raw_data["photo_url"]
     user_first_name = current_user.raw_data["first_name"]
     user_last_name = current_user.raw_data["last_name"]
+    balance = Accounts.get_user_balance(current_user.id)
     # Общая структура стейта передаваемого на фронт
     base_state = %{
       "user" => %{
@@ -43,7 +45,8 @@ defmodule MessengerWeb.SessionChannel do
         "role" => current_user.role,
         "photo_url" => user_avatar,
         "first_name" => user_first_name,
-        "last_name" => user_last_name
+        "last_name" => user_last_name,
+        "credits" => Decimal.to_string(balance.available_credits)
       },
       "groups" => formatted_groups,
       "settings" => %{"theme" => "dark", "lang" => "ru"} # если нужно
@@ -181,21 +184,28 @@ defmodule MessengerWeb.SessionChannel do
     {:noreply, socket}
   end
 
-  # 5. Картинка успешно сгенерирована и сохранена.
+  # 5. Оркестратор вернул Шнягу.
+  @impl true
+  def handle_info({:ai_orchestrator_error, payload}, socket) do
+    push(socket, "ai:orchestrator_error", payload)
+    {:noreply, socket}
+  end
+
+  # 6. Картинка успешно сгенерирована и сохранена.
   @impl true
   def handle_info({:ai_image_done, payload}, socket) do
     push(socket, "ai:image_done", payload)
     {:noreply, socket}
   end
 
-  # 6. Генерация картинки упала — показываем ошибку у того же assistant.
+  # 7. Генерация картинки упала — показываем ошибку у того же assistant.
   @impl true
   def handle_info({:ai_image_error, payload}, socket) do
     push(socket, "ai:image_error", payload)
     {:noreply, socket}
   end
 
-  # 7. Пушим событие на фронтенд обновили название чата.
+  # 8. Пушим событие на фронтенд обновили название чата.
   @impl true
   def handle_info({:chat_title_update, %{chat_id: chat_id, title: title}}, socket) do
     push(socket, "chat_title_update", %{
@@ -205,7 +215,7 @@ defmodule MessengerWeb.SessionChannel do
     {:noreply, socket}
   end
 
-  # 8. Пушим событие на фронтенд ошибка название чата.
+  # 9. Пушим событие на фронтенд ошибка название чата.
   @impl true
   def handle_info({:chat_title_error, %{chat_id: chat_id, reason: reason}}, socket) do
     push(socket, "chat_title_error", %{
@@ -215,13 +225,13 @@ defmodule MessengerWeb.SessionChannel do
     {:noreply, socket}
   end
 
-  # 9. Пушим расшифровку голосового сообщения.
+  # 10. Пушим расшифровку голосового сообщения.
   def handle_info({:ai_transcript_done, payload}, socket) do
     push(socket, "ai:transcript_done", payload)
     {:noreply, socket}
   end
 
-  # 10. Ошибка расшифровки голосового.
+  # 11. Ошибка расшифровки голосового.
   def handle_info({:ai_transcript_error, payload}, socket) do
     push(socket, "ai:transcript_error", payload)
     {:noreply, socket}

@@ -3,6 +3,10 @@ defmodule Messenger.Accounts do
   import Ecto.Query, warn: false
   alias Messenger.Repo
   alias Messenger.Accounts.{User, Transaction, Balance, Payment, Ledger}
+  alias Messenger.AiProfiles
+  alias Messenger.Chats
+  alias Messenger.Chats.{Message, Chat, ChatImage}
+  alias Ecto.Multi
   alias Messenger.CreditConverter
 
   # Функция получения юзера по ID так-же получаем по current_user
@@ -53,13 +57,16 @@ defmodule Messenger.Accounts do
         # Если пользователя нет. При первой регистрации жестко задаем роль "pending"
         ai_model = Messenger.AiProfiles.get_default_user_ai_model("free", "llm")
         registration_attrs = Map.merge(attrs, %{role: "pending", status: "free", ai_model_id: ai_model.id})
-        case %User{}
-
-             |> User.changeset(registration_attrs)
-             |> Repo.insert() do
-          {:ok, new_user} -> {:ok, :registered_pending, new_user}
-          {:error, changeset} -> {:error, changeset}
-        end
+        Multi.new()
+        |> Multi.insert(:user, User.changeset(%User{}, registration_attrs))
+        |> Multi.insert(:balance, fn %{user: user} -> Balance.changeset(%Balance{}, %{
+          user_id: user.id,
+          available_credits: "100",
+          status: user.status
+        }) end)
+        |> Repo.transaction()
+      {:ok, new_user} -> {:ok, :registered_pending, new_user}
+      {:error, changeset} -> {:error, changeset}
     end
   end
 
@@ -131,7 +138,7 @@ defmodule Messenger.Accounts do
     |> Enum.map(fn row ->
     %{
       ai_model_id: row.ai_model_id,
-      credits: CreditConverter.to_api(CreditConverter.usd_to_credits(row.cost)),  # ← конвертер из USD в кредиты
+      credits: CreditConverter.to_api(CreditConverter.usd_to_credits(row.cost)),
       tokens: row.tokens || 0,
       cost_usd: Decimal.to_string(row.cost)
     }
@@ -171,4 +178,348 @@ defmodule Messenger.Accounts do
     |> Payment.changeset(attrs)
     |> Repo.update()
   end
+
+  def get_user_balance(user_id) do
+    Balance
+    |> where(user_id: ^user_id)
+    |> Repo.one()
+  end
+
+
+  @doc """
+  Ебейшая атомарная функция, создается при ответе от модели, сразу выполняя весь процесс от записи
+  сообщения до биллинга транзакции
+  """
+  # ══════════════════════════════════════════════════════════════
+  # КЛАУЗА: WHISPER
+  # ══════════════════════════════════════════════════════════════
+  def finalize_transaction!(user_id, chat_id, %{type: :whisper} = attrs, real_cost) do
+    real_cost = to_decimal(real_cost)
+    credits_cost = CreditConverter.usd_to_credits(real_cost)
+
+    case Repo.get_by(Transaction, generation_id: attrs.generation_id) do
+      nil ->
+        Multi.new()
+        |> Multi.insert(:transaction, Transaction.changeset(%Transaction{}, %{
+          user_id: user_id,
+          ai_model_id: attrs.ai_model_id,
+          generation_id: attrs.generation_id,
+          tokens_prompt: 0,
+          tokens_completion: 0,
+          tokens_total: 0,
+          cost_prompt: Decimal.new(0),
+          cost_completion: Decimal.new(0),
+          cost_total: real_cost,
+          metadata: %{
+            "action" => "chat_transcript_voice",
+            "chat_id" => chat_id,
+            "seconds" => attrs.seconds,
+            "credits_cost" => credits_cost
+          }
+        }))
+        |> Multi.insert(:ledger, fn %{transaction: tx} ->
+          Ledger.changeset(%Ledger{}, %{
+            user_id: user_id,
+            type: "charge",
+            amount_credits: credits_cost,
+            description: "Whisper transcription (#{attrs.seconds}s)",
+            metadata: %{
+              "transaction_id" => tx.id,
+              "generation_id" => attrs.generation_id,
+              "chat_id" => chat_id,
+              "real_cost" => real_cost
+            }
+          })
+        end)
+        |> Multi.run(:balance, fn repo, _changes ->
+          query = from(b in Balance, where: b.user_id == ^user_id, lock: "FOR UPDATE")
+          case repo.one(query) do
+            nil -> {:error, :balance_not_found}
+            balance ->
+              balance
+              |> Balance.changeset(%{available_credits: Decimal.sub(balance.available_credits, credits_cost)})
+              |> repo.update()
+          end
+        end)
+        |> Repo.transaction()
+        |> case do
+             {:ok, %{balance: %Balance{available_credits: new_balance}}} ->
+               {new_balance, nil}
+
+             {:error, _step, reason, _changes} ->
+               raise "finalize_transaction!(whisper) failed: #{inspect(reason)}"
+           end
+
+      _existing ->
+        balance =
+          case get_user_balance(user_id) do
+            %Balance{available_credits: c} when not is_nil(c) -> c
+            _ -> Decimal.new(0)
+          end
+        {balance, nil}
+    end
+  end
+
+  # ══════════════════════════════════════════════════════════════
+  # КЛАУЗА: ORCHESTRATOR
+  # ══════════════════════════════════════════════════════════════
+  def finalize_transaction!(user_id, chat_id, %{type: :orchestrator} = attrs, real_cost) do
+    real_cost = to_decimal(real_cost)
+    credits_cost = CreditConverter.usd_to_credits(real_cost)
+    usage = attrs.usage || %{}
+    chat = Chats.get_chat(user_id, chat_id)
+
+    case Repo.get_by(Transaction, generation_id: attrs.generation_id) do
+      nil ->
+        Multi.new()
+        |> Multi.insert(:message, Message.changeset(%Message{}, %{
+          user_id: user_id,
+          chat_id: chat_id,
+          ai_model_id: attrs.ai_model_id,
+          request_id: attrs.request_id,
+          role: "assistant",
+          content: attrs.content,
+          is_aborted: false,
+          tokens_prompt:     Map.get(usage, "prompt_tokens", 0),
+          tokens_completion: Map.get(usage, "completion_tokens", 0),
+          tokens_total:      Map.get(usage, "total_tokens", 0),
+          cost_prompt:       Map.get(usage, "cost_prompt", Decimal.new(0)),
+          cost_completion:   Map.get(usage, "cost_completion", Decimal.new(0)),
+          cost_total:        real_cost
+        }))
+        |> Multi.update(:chat, Chat.changeset_for_update_last_message_or_model(chat, %{
+          "last_message" => String.slice(attrs.content, 0, 50),
+          "ai_model_id" => attrs.ai_model_id
+        }))
+        |> Multi.insert(:transaction, fn %{message: message} ->
+          Transaction.changeset(%Transaction{}, %{
+            user_id: user_id,
+            ai_model_id: attrs.ai_model_id,
+            generation_id: attrs.generation_id,
+            tokens_prompt:     Map.get(usage, "prompt_tokens", 0),
+            tokens_completion: Map.get(usage, "completion_tokens", 0),
+            tokens_total:      Map.get(usage, "total_tokens", 0),
+            cost_prompt:       Map.get(usage, "cost_prompt", Decimal.new(0)),
+            cost_completion:   Map.get(usage, "cost_completion", Decimal.new(0)),
+            cost_total:        real_cost,
+            metadata: %{
+              "action" => "orchestrator",
+              "request_id" => attrs.request_id,
+              "chat_id" => chat_id,
+              "message_id" => message.id,
+              "credits_cost" => credits_cost
+            }
+          })
+        end)
+        |> Multi.insert(:ledger, fn %{transaction: tx} ->
+          Ledger.changeset(%Ledger{}, %{
+            user_id: user_id,
+            type: "charge",
+            amount_credits: credits_cost,
+            description: "Orchestrator prompt generation",
+            metadata: %{
+              "transaction_id" => tx.id,
+              "generation_id" => attrs.generation_id,
+              "request_id" => attrs.request_id,
+              "chat_id" => chat_id,
+              "real_cost" => real_cost
+            }
+          })
+        end)
+        |> Multi.run(:balance, fn repo, _changes ->
+          case repo.one(from b in Balance, where: b.user_id == ^user_id, lock: "FOR UPDATE") do
+            nil -> {:error, :balance_not_found}
+            balance ->
+              balance
+              |> Balance.changeset(%{available_credits: Decimal.sub(balance.available_credits, credits_cost)})
+              |> repo.update()
+          end
+        end)
+        |> Repo.transaction()
+        |> case do
+             {:ok, %{balance: %Balance{available_credits: b}, message: %Message{id: mid}}} -> {b, mid}
+             {:error, _step, reason, _changes} -> raise "finalize_transaction!(orchestrator) failed: #{inspect(reason)}"
+           end
+
+      existing ->
+        balance =
+          case get_user_balance(user_id) do
+            %Balance{available_credits: c} when not is_nil(c) -> c
+            _ -> Decimal.new(0)
+          end
+        {balance, get_in(existing.metadata || %{}, ["message_id"])}
+    end
+  end
+
+  # ══════════════════════════════════════════════════════════════
+  # КЛАУЗА: IMAGE_SESSION
+  # ══════════════════════════════════════════════════════════════
+  def finalize_transaction!(user_id, chat_id, %{type: :image} = attrs, real_cost) do
+    real_cost = to_decimal(real_cost)
+    credits_cost = CreditConverter.usd_to_credits(real_cost)
+
+    case Repo.get_by(Transaction, generation_id: attrs.generation_id) do
+      nil ->
+        Multi.new()
+        |> Multi.insert(:chat_image, ChatImage.changeset(%ChatImage{}, Map.put(attrs.image_attrs, "message_id", attrs.message_id)))
+        |> Multi.insert(:transaction, fn %{chat_image: ci} ->
+          Transaction.changeset(%Transaction{}, %{
+            user_id: user_id,
+            ai_model_id: attrs.ai_model_id,
+            generation_id: attrs.generation_id,
+            tokens_prompt: 0,
+            tokens_completion: 0,
+            tokens_total: 0,
+            cost_prompt: Decimal.new(0),
+            cost_completion: Decimal.new(0),
+            cost_total: real_cost,
+            metadata: %{
+              "action" => "chat_image_generation",
+              "chat_id" => chat_id,
+              "chat_image_id" => ci.id,
+              "message_id" => attrs.message_id,
+              "credits_cost" => credits_cost
+            }
+          })
+        end)
+        |> Multi.insert(:ledger, fn %{transaction: tx} ->
+          Ledger.changeset(%Ledger{}, %{
+            user_id: user_id,
+            type: "charge",
+            amount_credits: credits_cost,
+            description: "Image generation",
+            metadata: %{
+              "transaction_id" => tx.id,
+              "generation_id" => attrs.generation_id,
+              "chat_id" => chat_id,
+              "real_cost" => real_cost
+            }
+          })
+        end)
+        |> Multi.run(:balance, fn repo, _changes ->
+          case repo.one(from b in Balance, where: b.user_id == ^user_id, lock: "FOR UPDATE") do
+            nil -> {:error, :balance_not_found}
+            balance ->
+              balance
+              |> Balance.changeset(%{available_credits: Decimal.sub(balance.available_credits, credits_cost)})
+              |> repo.update()
+          end
+        end)
+        |> Repo.transaction()
+        |> case do
+             {:ok, %{balance: %Balance{available_credits: b}, chat_image: %ChatImage{id: ci_id}}} -> {b, ci_id}
+             {:error, _step, reason, _changes} -> raise "finalize_transaction!(image) failed: #{inspect(reason)}"
+           end
+
+      existing ->
+        balance =
+          case get_user_balance(user_id) do
+            %Balance{available_credits: c} when not is_nil(c) -> c
+            _ -> Decimal.new(0)
+          end
+        {balance, get_in(existing.metadata || %{}, ["chat_image_id"])}
+    end
+  end
+
+  # ══════════════════════════════════════════════════════════════
+  # КЛАУЗА: FALLBACK TEXT2TEXT STREAMING
+  # ══════════════════════════════════════════════════════════════
+  def finalize_transaction!(user_id, chat_id, attrs, real_cost) do
+    real_cost = to_decimal(real_cost)
+    credits_cost = CreditConverter.usd_to_credits(real_cost)
+    usage = attrs.usage || %{}
+    chat = Chats.get_chat(user_id, chat_id)
+
+    case Repo.get_by(Transaction, generation_id: attrs.generation_id) do
+      nil ->
+        Multi.new()
+        |> Multi.insert(:message, Message.changeset(%Message{}, %{
+          user_id: user_id,
+          chat_id: chat_id,
+          ai_model_id: attrs.ai_model_id,
+          request_id: attrs.request_id,
+          role: "assistant",
+          content: attrs.content,
+          is_aborted: attrs.is_aborted,
+          status: attrs.status,
+          tokens_prompt:     Map.get(usage, "prompt_tokens", 0),
+          tokens_completion: Map.get(usage, "completion_tokens", 0),
+          tokens_total:      Map.get(usage, "total_tokens", 0),
+          cost_prompt:       Map.get(usage, "cost_prompt", Decimal.new(0)),
+          cost_completion:   Map.get(usage, "cost_completion", Decimal.new(0)),
+          cost_total:        real_cost
+        }))
+        |> Multi.update(:chat, Chat.changeset_for_update_last_message_or_model(chat, %{
+          "last_message" => String.slice(attrs.content, 0, 50),
+          "ai_model_id" => attrs.ai_model_id
+        }))
+        |> Multi.insert(:transaction, fn %{message: message} ->
+          Transaction.changeset(%Transaction{}, %{
+            user_id: user_id,
+            ai_model_id: attrs.ai_model_id,
+            generation_id: attrs.generation_id,
+            tokens_prompt:     Map.get(usage, "prompt_tokens", 0),
+            tokens_completion: Map.get(usage, "completion_tokens", 0),
+            tokens_total:      Map.get(usage, "total_tokens", 0),
+            cost_prompt:       Map.get(usage, "cost_prompt", Decimal.new(0)),
+            cost_completion:   Map.get(usage, "cost_completion", Decimal.new(0)),
+            cost_total:        real_cost,
+            metadata: %{
+              "request_id" => attrs.request_id,
+              "chat_id" => chat_id,
+              "message_id" => message.id,
+              "is_aborted" => attrs.is_aborted,
+              "credits_cost" => credits_cost
+            }
+          })
+        end)
+        |> Multi.insert(:ledger, fn %{transaction: transaction} ->
+          Ledger.changeset(%Ledger{}, %{
+            user_id: user_id,
+            type: "charge",
+            amount_credits: credits_cost,
+            description: "AI generation (#{if attrs.is_aborted, do: "aborted", else: "completed"})",
+            metadata: %{
+              "transaction_id" => transaction.id,
+              "generation_id" => attrs.generation_id,
+              "request_id" => attrs.request_id,
+              "chat_id" => chat_id,
+              "real_cost" => real_cost
+            }
+          })
+        end)
+        |> Multi.run(:balance, fn repo, _changes ->
+          query = from(b in Balance, where: b.user_id == ^user_id, lock: "FOR UPDATE")
+
+          case repo.one(query) do
+            nil -> {:error, :balance_not_found}
+            balance ->
+              balance
+              |> Balance.changeset(%{available_credits: Decimal.sub(balance.available_credits, credits_cost)})
+              |> repo.update()
+          end
+        end)
+        |> Repo.transaction()
+        |> case do
+             {:ok, %{
+               balance: %Balance{available_credits: new_balance},
+               message: %Message{id: message_id}
+             }} ->
+               {new_balance, message_id}
+
+             {:error, _step, reason, _changes} ->
+               raise "finalize_transaction failed: #{inspect(reason)}"
+           end
+
+      existing ->
+        %Balance{available_credits: balance} = get_user_balance(user_id)
+        message_id = get_in(existing.metadata || %{}, ["message_id"])
+        {balance, message_id}
+    end
+  end
+
+  defp to_decimal(%Decimal{} = d), do: d
+  defp to_decimal(nil), do: Decimal.new(0)
+  defp to_decimal(v) when is_integer(v) or is_binary(v), do: Decimal.new(v)
+  defp to_decimal(v) when is_float(v), do: Decimal.from_float(v)
 end

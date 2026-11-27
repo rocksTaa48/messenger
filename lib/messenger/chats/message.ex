@@ -5,7 +5,7 @@ defmodule Messenger.Chats.Message do
   schema "messages" do
     field :role, :string
     field :content, :string
-    field :status, :string, default: "pending"
+    field :status, :string, default: "pending" # "error" | "completed" | "aborted"
     field :error, :string
     field :is_aborted, :boolean
     field :is_audio, :boolean
@@ -34,7 +34,7 @@ defmodule Messenger.Chats.Message do
       :metadata])
     |> validate_required([:role, :content, :chat_id, :ai_model_id])
     |> validate_inclusion(:role, ["user", "assistant"])
-    |> validate_inclusion(:status, ["pending", "send", "completed", "error"])
+    |> validate_inclusion(:status, ["pending", "aborted", "skipped", "completed", "error"])
     |> validate_length(:content, min: 1, max: 16384)
     |> foreign_key_constraint(:chat_id)
   end
