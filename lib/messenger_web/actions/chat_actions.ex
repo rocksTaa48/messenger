@@ -141,6 +141,7 @@ defmodule MessengerWeb.Actions.ChatActions do
       else
         %{}
       end
+      IO.inspect(serialized_image_session, label: "ПРОВЕРКА НА СЕССИЮ")
       {:reply, {:ok, %{
         "group_id" => chat.group_id, # Что бы при выходе < назад не падать в ебеня
         "chat_id" => chat.id, # Что бы знать что за чат вообще
