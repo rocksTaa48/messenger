@@ -136,12 +136,19 @@ defmodule MessengerWeb.Actions.ChatActions do
     current_user = socket.assigns.current_user
     with {:ok, data} <- PayloadParams.build(payload),
          {:ok, %{chat: chat, message: message} } <- Chats.MessageSender.create_message(current_user, data) do
+      serialized_image_session = if chat.is_image_session do
+        Serializer.image_session_serialize(chat.image_session)
+      else
+        %{}
+      end
       {:reply, {:ok, %{
         "group_id" => chat.group_id, # Что бы при выходе < назад не падать в ебеня
         "chat_id" => chat.id, # Что бы знать что за чат вообще
         "message_id" => message.id, # Отдать реальный айдишник сообщения
         "ai_model_id" => to_string(chat.ai_model_id),
-        "profile_overrides" => chat.profile_overrides
+        "profile_overrides" => chat.profile_overrides,
+        "is_image_session" => chat.is_image_session || false,
+        "image_session" => serialized_image_session,
       }},socket}
     else
       nil -> {:reply, {:error, :chat_not_found}, socket}
