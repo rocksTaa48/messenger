@@ -141,7 +141,9 @@ open_ai_whisper = Repo.insert!(%AiModel{
   openrouter_model_id: "openai/whisper-1",
   is_active: true,
   type: "transcript",
-  cost_per_1m_input: Decimal.new("0.006"),
+  pricing_unit: "second",
+  cost_per_unit: Decimal.new("0.006"),
+  cost_per_1m_input: Decimal.new("0.0"),
   cost_per_1m_output: Decimal.new("0.0"),
   cost_currency: "USD",
   tier: "free"
@@ -156,6 +158,8 @@ qwen_image_turbo = Repo.insert!(%AiModel{
   openrouter_model_id: "qwen/qwen-image-2.1-turbo",
   is_active: true,
   type: "image",
+  pricing_unit: "image",
+  cost_per_unit: Decimal.new("0.018400"),
   is_default: true,
   cost_currency: "USD",
   tier: "free"
@@ -170,6 +174,8 @@ grok_imagine = Repo.insert!(%AiModel{
   openrouter_model_id: "x-ai/grok-imagine-image-2.0",
   is_active: true,
   type: "image",
+  pricing_unit: "image",
+  cost_per_unit: Decimal.new("0.018400"),
   cost_currency: "USD",
   tier: "free"
 })
@@ -183,6 +189,8 @@ byte_dance = Repo.insert!(%AiModel{
   openrouter_model_id: "bytedance-seed/seedream-5-0-lite",
   is_active: true,
   type: "image",
+  pricing_unit: "image",
+  cost_per_unit: Decimal.new("0.018400"),
   cost_currency: "USD",
   tier: "free"
 })
@@ -196,6 +204,8 @@ recraft_flash = Repo.insert!(%AiModel{
   openrouter_model_id: "recraft/recraft-v4.1-flash",
   is_active: true,
   type: "image",
+  pricing_unit: "image",
+  cost_per_unit: Decimal.new("0.007000"),
   cost_currency: "USD",
   tier: "free"
 })

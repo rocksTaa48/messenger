@@ -61,7 +61,7 @@ defmodule Messenger.Accounts do
         |> Multi.insert(:user, User.changeset(%User{}, registration_attrs))
         |> Multi.insert(:balance, fn %{user: user} -> Balance.changeset(%Balance{}, %{
           user_id: user.id,
-          available_credits: "100",
+          available_credits: "5",
           status: user.status
         }) end)
         |> Repo.transaction()
