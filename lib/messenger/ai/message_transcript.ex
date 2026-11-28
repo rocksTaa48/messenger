@@ -10,7 +10,6 @@ defmodule Messenger.Ai.MessageTranscript do
   @fallback_seconds 10   # если фронт не прислал и base64 пустой
 
   def start_generation(current_user, attrs) do
-    IO.inspect(attrs, label: "DATA FOR MESSAGE TRANSCRIPT")
     Task.Supervisor.start_child(Messenger.TaskSupervisor, fn ->
       run_with_billing(current_user, attrs)
     end)

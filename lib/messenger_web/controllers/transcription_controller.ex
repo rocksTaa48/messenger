@@ -6,8 +6,6 @@ defmodule MessengerWeb.TranscriptionController do
     require Logger
 
   def upload(conn, %{"audio" => %Plug.Upload{} = upload} = params) do
-    IO.inspect(params, label: "DATA FOR CONTROLLER TRANSCRIPT")
-
     current_user = conn.assigns.current_user
 
     is_image_session =
