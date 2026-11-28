@@ -18,7 +18,7 @@
     } | null = null;
 
     $: currentAiModelId = pendingAiModelId || $appState.active_chat?.ai_model_id || $appState.ai_model?.id || null;
-    $: currentImageAiModelId = pendingImageAiModelId || $appState.image_session?.ai_model_id || null;
+    $: currentImageAiModelId = pendingImageAiModelId || $appState.active_chat?.image_session?.ai_model_id || $appState.image_session?.ai_model_id || null;
 
     $: currentTemperature = pendingOverrides?.temperature ?? $appState.active_chat?.profile_overrides?.temperature ?? $appState.profile_overrides?.temperature ?? 0.7;
     $: currentTopP = pendingOverrides?.topP ?? $appState.active_chat?.profile_overrides?.top_p ?? $appState.profile_overrides?.top_p ?? 1.0;

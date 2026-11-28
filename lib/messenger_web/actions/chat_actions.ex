@@ -137,11 +137,11 @@ defmodule MessengerWeb.Actions.ChatActions do
     with {:ok, data} <- PayloadParams.build(payload),
          {:ok, %{chat: chat, message: message} } <- Chats.MessageSender.create_message(current_user, data) do
       serialized_image_session = if chat.is_image_session do
-        Serializer.image_session_serialize(chat.image_session)
+        image_chat = Chats.get_chat(current_user.id, chat.id)
+        Serializer.image_session_serialize(image_chat.image_session)
       else
         %{}
       end
-      IO.inspect(serialized_image_session, label: "ПРОВЕРКА НА СЕССИЮ")
       {:reply, {:ok, %{
         "group_id" => chat.group_id, # Что бы при выходе < назад не падать в ебеня
         "chat_id" => chat.id, # Что бы знать что за чат вообще

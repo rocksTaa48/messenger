@@ -50,6 +50,7 @@ defmodule MessengerWeb.TranscriptionController do
       "base64"              => base64,
       "format"              => format,
       "ai_transcript_model_id" => ai_transcript_model.id,
+      "image_ai_model_id" => params["image_ai_model_id"] || nil,
       "profile_overrides"   => profile_overrides
     }
 

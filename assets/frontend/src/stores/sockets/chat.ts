@@ -29,7 +29,15 @@ export function registerChatListeners(channel: Channel) {
     // ==========================================
     // [AI] Транскрибация аудио
     // ==========================================
-    channel.on('ai:transcript_done', (payload: { temp_id: string; chat_id: string; message_id: number; text: string; ai_model_id?: string; profile_overrides?: any }) => {
+    channel.on('ai:transcript_done', (payload: {
+        temp_id: string;
+        chat_id: string;
+        message_id: number;
+        text: string;
+        ai_model_id?: string;
+        profile_overrides?: any;
+        image_session?: any;
+    }) => {
         update(state => {
             if (!state.active_chat) return state;
             const messages = state.active_chat.messages.map(msg =>
@@ -43,7 +51,9 @@ export function registerChatListeners(channel: Channel) {
                 active_chat: {
                     ...state.active_chat, id: state.active_chat.id || payload.chat_id,
                     ai_model_id: payload.ai_model_id || state.active_chat.ai_model_id,
-                    profile_overrides: payload.profile_overrides ?? state.active_chat.profile_overrides, messages,
+                    profile_overrides: payload.profile_overrides ?? state.active_chat.profile_overrides,
+                    image_session: payload.image_session || state.active_chat.image_session,
+                    messages,
                 },
             };
         });
@@ -131,14 +141,37 @@ export function sendMessage(
         return;
     }
 
-    pushRequest.receive('ok', (payload: { chat_id: string; message_id: number; ai_model_id: string; profile_overrides?: any }) => {
+    // ============================================================================================
+    // Если is_image_session true → придёт {ai_model_id, overrides, ...}.
+    // Если false → бэк отдаёт %{} (пустой объект).
+    // ============================================================================================
+    pushRequest.receive('ok', (payload: {
+        chat_id: string;
+        message_id: number;
+        ai_model_id: string;
+        profile_overrides?: any;
+        image_session?: Record<string, any> | null;
+    }) => {
         update(state => {
             if (!state.active_chat) return state;
             const messages = state.active_chat.messages.map(msg =>
                 msg.id === tempId ? { ...msg, id: payload.message_id, is_pending: false, status: 'completed' } : msg
             );
+
+            // ========================================================================================
+            // Подхватываем image_session из reply.
+            // ========================================================================================
+            const incomingImageSession = payload.image_session;
+            const hasImageSession =
+                !!incomingImageSession &&
+                typeof incomingImageSession === 'object' &&
+                Object.keys(incomingImageSession).length > 0;
             return {
                 ...state,
+                // ====================================================================================
+                // Пишем image_session в state только если пришло не пустое %{} значение.
+                // ====================================================================================
+                ...(hasImageSession ? { image_session: incomingImageSession } : {}),
                 active_chat: {
                     ...state.active_chat,
                     id: payload.chat_id,

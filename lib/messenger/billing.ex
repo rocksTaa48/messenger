@@ -12,6 +12,13 @@ defmodule Messenger.Accounts.Billing do
     GenServer.call(pid, {:reserve, worker_pid, credits})
   end
 
+  def refresh(user_id) do
+    case Registry.lookup(Messenger.AgentRegistry, {:billing, user_id}) do
+      [{pid, _}] -> GenServer.cast(pid, :refresh)
+      [] -> :ok
+    end
+  end
+
   def commit(user_id, worker_pid, new_confirmed_balance) do
     case Registry.lookup(Messenger.AgentRegistry, {:billing, user_id}) do
       [{pid, _}] ->
@@ -79,6 +86,17 @@ defmodule Messenger.Accounts.Billing do
   def handle_cast({:commit, worker_pid, new_balance}, state) do
     new_reservations = pop_and_demonitor(state.reservations, worker_pid)
     {:noreply, %{state | balance: new_balance, reservations: new_reservations}, @idle_timeout}
+  end
+
+  @impl true
+  def handle_cast(:refresh, state) do
+    new_balance =
+      case Messenger.Accounts.get_user_balance(state.user_id) do
+        %Balance{available_credits: c} when not is_nil(c) -> c
+        _ -> Decimal.new(0)
+      end
+
+    {:noreply, %{state | balance: new_balance}, @idle_timeout}
   end
 
   @impl true

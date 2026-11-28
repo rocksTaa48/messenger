@@ -3,6 +3,7 @@ defmodule Messenger.Ai.MessageTranscript do
   alias Messenger.AiProfiles
   alias Messenger.Chats
   alias Messenger.Accounts
+  alias Messenger.Serializer
   alias Messenger.Accounts.Billing
   require Logger
 
@@ -99,6 +100,12 @@ defmodule Messenger.Ai.MessageTranscript do
           attrs | text: content, base64: nil, format: nil
         }) do
           {:ok, %{chat: chat, message: message}} ->
+            serialized_image_session = if chat.is_image_session do
+              image_chat = Chats.get_chat(current_user.id, chat.id)
+              Serializer.image_session_serialize(image_chat.image_session)
+            else
+              %{}
+            end
             Phoenix.PubSub.broadcast(
               Messenger.PubSub,
               "user:#{current_user.id}:lobby",
@@ -109,7 +116,9 @@ defmodule Messenger.Ai.MessageTranscript do
                 is_audio: true,
                 text: message.content,
                 ai_model_id: to_string(chat.ai_model_id),
-                profile_overrides: chat.profile_overrides
+                is_image_session: chat.is_image_session || false,
+                profile_overrides: chat.profile_overrides,
+                image_session: serialized_image_session
               }}
             )
 

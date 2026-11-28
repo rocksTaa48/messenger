@@ -2,6 +2,7 @@ defmodule Messenger.Ai.ImageGeneration do
   alias Messenger.{Chats, Accounts, Storage}
   alias Messenger.Ai.OpenRouterClient
   alias Messenger.Accounts.Billing
+  alias Messenger.ErrorSerializer
   require Logger
 
   # fallback reserve для неизвестных цен

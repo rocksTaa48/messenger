@@ -90,15 +90,17 @@
             {#if msg.status === 'error'}
                 <!-- Ошибка: показываем бабл и кнопку Retry -->
                 <div class="w-full px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-red-500/10 border-red-500/20 text-red-200 rounded-tl-sm">
-                    <div class="leading-relaxed flex items-center justify-between gap-2">
-                        <span>{msg.image_error || msg.error || 'Ошибка генерации'}</span>
+                    <div class="leading-relaxed flex items-center justify-between gap-3">
+                        <span class="flex-1">{msg.image_error || msg.error || 'Ошибка генерации'}</span>
                         <button
                                 type="button"
-                                on:click={() => appState.retryMessage(msg.id)}
-                                class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-500/20 hover:bg-red-500/30 active:bg-red-500/40 text-red-200 transition-colors shrink-0"
+                                on:click={() => appState.retryLastMessage(msg.id)}
+                                class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-red-500/20 hover:bg-red-500/30 active:bg-red-500/40 text-red-200 transition-colors shrink-0"
                                 title="Повторить"
                         >
-                            <RotateCw size={16} strokeWidth={2.5} />
+                            <span class="flex items-center justify-center">
+                                <RotateCw size={18} strokeWidth={2.5} />
+                            </span>
                         </button>
                     </div>
                 </div>
@@ -116,8 +118,8 @@
                     </div>
                 </div>
 
-            {:else if msg.status === 'pending' || msg.is_pending}
-                <!-- Скелетон -->
+            {:else if msg.is_pending}
+                <!-- 🔥 Скелетон ТОЛЬКО для картинки (is_pending ставится только для image_session) -->
                 <div class="w-full max-w-[280px] rounded-[20px] border border-white/5 bg-white/[0.03] p-1.5 flex flex-col relative overflow-hidden"
                      style={msg.image_width && msg.image_height ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};` : 'aspect-ratio: 1 / 1;'}>
                     <div class="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/[0.04] to-transparent skew-x-12"></div>
@@ -127,7 +129,7 @@
                 </div>
 
             {:else}
-                <!-- Текст (включая статус skipped, completed, aborted) -->
+                <!-- Текст (включая is_streaming, status === 'pending', skipped, completed, aborted) -->
                 <div class="w-full px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-white/[0.03] border-white/5 text-gray-200 rounded-tl-sm">
                     <div class="message-content" on:click={handleContentClick}>
                         {#if msg.is_streaming}
@@ -139,7 +141,6 @@
                     <div class="flex items-center justify-between gap-2 mt-1 select-none">
                         <span class="text-[9px] font-bold opacity-40">{formatTime(msg.created_at)}</span>
                         <div class="flex items-center gap-1">
-                            <!-- ПРОПУСК -->
                             {#if msg.status === 'skipped'}
                                 <span class="text-[9px] font-bold opacity-40 flex items-center gap-1 text-yellow-400/60" title="Пропущено">
                                     <SkipForward size={12} strokeWidth={2.5} />
@@ -165,7 +166,6 @@
                 <div class="flex items-center justify-between gap-2 mt-1 select-none">
                     <span class="text-[9px] font-bold opacity-40">{formatTime(msg.created_at)}</span>
                     <div class="flex items-center gap-1">
-                        <!-- ПРОПУСК -->
                         {#if msg.status === 'skipped'}
                             <span class="text-[9px] font-bold opacity-40 flex items-center gap-1 text-yellow-400/60" title="Пропущено">
                                 <SkipForward size={12} strokeWidth={2.5} />
@@ -180,17 +180,18 @@
                 </div>
             </div>
 
-            <!-- Кнопка Retry если статус error -->
             {#if msg.status === 'error' && !awaiting}
                 <div class="flex items-center gap-2 px-2 py-1">
                     <span class="text-[10px] font-medium text-red-400/80">{msg.error || 'Не удалось отправить'}</span>
                     <button
                             type="button"
-                            on:click={() => appState.retryMessage(msg.id)}
-                            class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-500/20 hover:bg-red-500/30 active:bg-red-500/40 text-red-200 transition-colors shrink-0"
+                            on:click={() => appState.retryLastMessage(msg.id)}
+                            class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-500/20 hover:bg-red-500/30 active:bg-red-500/40 text-red-200 transition-colors shrink-0"
                             title="Повторить"
                     >
-                        <RotateCw size={14} strokeWidth={2.5} />
+                        <span class="flex items-center justify-center">
+                            <RotateCw size={16} strokeWidth={2.5} />
+                        </span>
                     </button>
                 </div>
             {/if}
