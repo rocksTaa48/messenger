@@ -6,13 +6,18 @@ defmodule MessengerWeb.TranscriptionController do
     require Logger
 
   def upload(conn, %{"audio" => %Plug.Upload{} = upload} = params) do
+    IO.inspect(params, label: "DATA FOR CONTROLLER TRANSCRIPT")
+
     current_user = conn.assigns.current_user
+
     is_image_session =
       case Map.get(params, "is_image_session") do
         "true" -> true
         _ -> false
       end
+
     ai_transcript_model = AiProfiles.get_ai_model(9)
+
     binary = File.read!(upload.path)
     base64 = Base.encode64(binary)
 
@@ -22,12 +27,6 @@ defmodule MessengerWeb.TranscriptionController do
       "audio/ogg" <> _  -> "ogg"
       "audio/wav" <> _  -> "wav"
       _ -> "webm"
-    end
-
-    profile_overrides = case Map.get(params, "profile_overrides") do
-      map when is_map(map) -> map
-      string when is_binary(string) -> Jason.decode!(string)
-      _ -> %{}
     end
 
     duration_seconds =
@@ -51,7 +50,7 @@ defmodule MessengerWeb.TranscriptionController do
       "format"              => format,
       "ai_transcript_model_id" => ai_transcript_model.id,
       "image_ai_model_id" => params["image_ai_model_id"] || nil,
-      "profile_overrides"   => profile_overrides
+      "profile_overrides"   => params["profile_overrides"] || %{}
     }
 
     with {:ok, data} <- PayloadParams.build(precompleted_params),
