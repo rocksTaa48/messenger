@@ -14,7 +14,7 @@ defmodule MessengerWeb.TranscriptionController do
         _ -> false
       end
 
-    ai_transcript_model = AiProfiles.get_ai_model(9)
+    ai_transcript_model = AiProfiles.get_default_user_ai_model(current_user.status, "transcript")
 
     binary = File.read!(upload.path)
     base64 = Base.encode64(binary)

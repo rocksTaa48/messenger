@@ -192,4 +192,60 @@ defmodule Messenger.AiProfilesTest do
       assert %Ecto.Changeset{} = AiProfiles.change_ai_model(ai_model)
     end
   end
+
+  describe "default_models" do
+    alias Messenger.AiProfiles.DefaultModel
+
+    import Messenger.AiProfilesFixtures
+
+    @invalid_attrs %{metadata: nil, task: nil}
+
+    test "list_default_models/0 returns all default_models" do
+      default_model = default_model_fixture()
+      assert AiProfiles.list_default_models() == [default_model]
+    end
+
+    test "get_default_model!/1 returns the default_model with given id" do
+      default_model = default_model_fixture()
+      assert AiProfiles.get_default_model!(default_model.id) == default_model
+    end
+
+    test "create_default_model/1 with valid data creates a default_model" do
+      valid_attrs = %{metadata: %{}, task: "some task"}
+
+      assert {:ok, %DefaultModel{} = default_model} = AiProfiles.create_default_model(valid_attrs)
+      assert default_model.metadata == %{}
+      assert default_model.task == "some task"
+    end
+
+    test "create_default_model/1 with invalid data returns error changeset" do
+      assert {:error, %Ecto.Changeset{}} = AiProfiles.create_default_model(@invalid_attrs)
+    end
+
+    test "update_default_model/2 with valid data updates the default_model" do
+      default_model = default_model_fixture()
+      update_attrs = %{metadata: %{}, task: "some updated task"}
+
+      assert {:ok, %DefaultModel{} = default_model} = AiProfiles.update_default_model(default_model, update_attrs)
+      assert default_model.metadata == %{}
+      assert default_model.task == "some updated task"
+    end
+
+    test "update_default_model/2 with invalid data returns error changeset" do
+      default_model = default_model_fixture()
+      assert {:error, %Ecto.Changeset{}} = AiProfiles.update_default_model(default_model, @invalid_attrs)
+      assert default_model == AiProfiles.get_default_model!(default_model.id)
+    end
+
+    test "delete_default_model/1 deletes the default_model" do
+      default_model = default_model_fixture()
+      assert {:ok, %DefaultModel{}} = AiProfiles.delete_default_model(default_model)
+      assert_raise Ecto.NoResultsError, fn -> AiProfiles.get_default_model!(default_model.id) end
+    end
+
+    test "change_default_model/1 returns a default_model changeset" do
+      default_model = default_model_fixture()
+      assert %Ecto.Changeset{} = AiProfiles.change_default_model(default_model)
+    end
+  end
 end

@@ -1,9 +1,8 @@
 defmodule Messenger.AiProfiles do
   import Ecto.Query, warn: false
   alias Messenger.Repo
-  alias Messenger.AiProfiles.AiProfile
-  alias Messenger.AiProfiles.Prompt
-  alias Messenger.AiProfiles.AiModel
+  alias Messenger.AiProfiles
+  alias Messenger.AiProfiles.{Prompt, DefaultModel, AiModel, AiProfile}
 
   # Достаем дефолтный профиль доступный для пользователя по его "status"
   def get_default_user_ai_profile(user_status, expected_purpose) do
@@ -45,6 +44,14 @@ defmodule Messenger.AiProfiles do
     AiModel
       |> where(tier: ^user_status, is_active: true, type: ^expected_type)
       |> Repo.all()
+  end
+
+  # Достаем дефолтную модель для сервисного события, такое как summary или создание title
+  def get_default_system_ai_model(task_type) do
+    AiModel
+    |> join(:inner, [m], d in DefaultModel, on: d.ai_model_id == m.id)
+    |> where([_m, d], d.task == ^task_type)
+    |> Repo.one()
   end
 
   def get_all_users_ai_models do

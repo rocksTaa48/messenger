@@ -1,5 +1,5 @@
 alias Messenger.Repo
-alias Messenger.AiProfiles.{AiModel, Prompt, AiProfile}
+alias Messenger.AiProfiles.{AiModel, Prompt, AiProfile, DefaultModel}
 
 IO.puts("🌱 Начинаем посев данных...")
 
@@ -52,7 +52,7 @@ model_mistral_small = Repo.insert!(%AiModel{
   cost_per_1m_output: Decimal.new("0.20"),
   cost_currency: "USD",
   tier: "free",
-  type: "llm"
+  type: "llm",
 })
 
 model_gemini_flash = Repo.insert!(%AiModel{
@@ -140,6 +140,7 @@ open_ai_whisper = Repo.insert!(%AiModel{
   display_description: "Транскрипция голоса в текст",
   openrouter_model_id: "openai/whisper-1",
   is_active: true,
+  is_default: true,
   type: "transcript",
   pricing_unit: "second",
   cost_per_unit: Decimal.new("0.006"),
@@ -624,7 +625,25 @@ Repo.insert!(%AiProfile{
   prompt_id: prompt_orchestrator.id
 })
 
+# ---------------------------------------------------------------------------------------------------------
+# 4. Модели по умолчанию
+# ---------------------------------------------------------------------------------------------------------
+
+IO.puts("Создаем настройки по умолчанию для системных нужд...")
+
+default_for_summary = Repo.insert!(%DefaultModel{
+  task: "summary",
+  ai_model_id: model_mistral_small.id
+})
+
+default_for_title = Repo.insert!(%DefaultModel{
+  task: "title",
+  ai_model_id: model_mistral_small.id
+})
+
 IO.puts("✅  Seed's успешно завершен! Создано:")
 IO.puts("   - #{Repo.aggregate(AiModel, :count)} моделей")
 IO.puts("   - #{Repo.aggregate(Prompt, :count)} промптов")
 IO.puts("   - #{Repo.aggregate(AiProfile, :count)} профилей")
+IO.puts("   - #{Repo.aggregate(DefaultModel, :count)} системных задач")
+

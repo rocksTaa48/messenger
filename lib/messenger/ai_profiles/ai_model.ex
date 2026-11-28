@@ -26,6 +26,7 @@ defmodule Messenger.AiProfiles.AiModel do
     has_many :chats, Messenger.Chats.Chat
     has_many :users, Messenger.Accounts.User
     has_many :transactions, Messenger.Accounts.Transaction
+    has_many :default_models, Messenger.AiProfiles.DefaultModel
 
     timestamps(type: :utc_datetime)
   end

@@ -124,7 +124,7 @@ defmodule Messenger.Chats.MessageSender do
           CreateTitleForChat.start_generation(%{
             "user_id" => user_id,
             "chat_id" => chat.id,
-            "ai_model" => ai_model,
+            "ai_model" => AiProfiles.get_default_system_ai_model("title"),
             "ai_profile" => naming_ai_profile,
             "content" => message.content
           })
@@ -192,7 +192,7 @@ defmodule Messenger.Chats.MessageSender do
           CreateTitleForChat.start_generation(%{
             "user_id" => current_user.id,
             "chat_id" => chat.id,
-            "ai_model" => ai_model,
+            "ai_model" => AiProfiles.get_default_system_ai_model("title"),
             "ai_profile" => naming_ai_profile,
             "content" => message.content
           })
@@ -261,7 +261,7 @@ defmodule Messenger.Chats.MessageSender do
           CreateSummaryForChat.start_generation(%{
             "user_id" => user_id,
             "chat_id" => chat_id,
-            "ai_model" => ai_model,
+            "ai_model" => AiProfiles.get_default_system_ai_model("summary"),
             "ai_profile" => ai_profile,
             "context" => context,
             "last_msg_id" => last_msg_id

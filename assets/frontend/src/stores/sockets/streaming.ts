@@ -225,7 +225,7 @@ export function registerStreamingListeners(channel: Channel) {
                 String(m.id) === String(payload.message_id)
                     ? {
                         ...m,
-                        status: 'completed', // <-- Статус из БД
+                        status: 'completed',
                         image_url: payload.image_url,
                         image_media_type: payload.media_type || 'image/png',
                         image_width: payload.image_width,

@@ -59,4 +59,19 @@ defmodule Messenger.AiProfilesFixtures do
 
     ai_model
   end
+
+  @doc """
+  Generate a default_model.
+  """
+  def default_model_fixture(attrs \\ %{}) do
+    {:ok, default_model} =
+      attrs
+      |> Enum.into(%{
+        metadata: %{},
+        task: "some task"
+      })
+      |> Messenger.AiProfiles.create_default_model()
+
+    default_model
+  end
 end
