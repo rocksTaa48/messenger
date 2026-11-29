@@ -34,7 +34,20 @@ defmodule Messenger.Accounts do
           raw_data: tg_user_map
         }
 
-        find_and_sync_user(telegram_id, attrs)
+        case find_and_sync_user(telegram_id, attrs) do
+          # Логиним и обновляем данные если есть что обновить
+          {:ok, %User{} = user} ->
+            {:ok, :logged_in, user}
+          # Логиним нового пользователя
+          {:ok, %{user: new_user}} ->
+            {:ok, :registered_pending, new_user}
+          # Падаем
+          {:error, %Ecto.Changeset{} = changesets} ->
+            {:error, changesets}
+          # Падаем
+          {:error, _op, %Ecto.Changeset{} = changesets, _changes} ->
+            {:error, changesets}
+        end
 
       {:error, :invalid_signature} ->
         {:error, :unauthorized}
@@ -44,14 +57,9 @@ defmodule Messenger.Accounts do
   defp find_and_sync_user(telegram_id, attrs) do
     case Repo.get_by(User, telegram_id: telegram_id) do
       %User{} = user ->
-        # Если пользователь существует, обновляем его attrs
-        case user
-
-             |> User.changeset(attrs)
-             |> Repo.update() do
-          {:ok, updated_user} -> {:ok, :logged_in, updated_user}
-          {:error, changeset} -> {:error, changeset}
-        end
+        user
+        |> User.changeset(attrs)
+        |> Repo.update()
 
       nil ->
         # Если пользователя нет. При первой регистрации жестко задаем роль "pending"
@@ -61,12 +69,10 @@ defmodule Messenger.Accounts do
         |> Multi.insert(:user, User.changeset(%User{}, registration_attrs))
         |> Multi.insert(:balance, fn %{user: user} -> Balance.changeset(%Balance{}, %{
           user_id: user.id,
-          available_credits: "8",
+          available_credits: "10",
           status: user.status
         }) end)
         |> Repo.transaction()
-      {:ok, new_user} -> {:ok, :registered_pending, new_user}
-      {:error, changeset} -> {:error, changeset}
     end
   end
 
@@ -280,6 +286,7 @@ defmodule Messenger.Accounts do
           role: "assistant",
           content: attrs.content,
           is_aborted: false,
+          metadata: attrs.metadata,
           tokens_prompt:     Map.get(usage, "prompt_tokens", 0),
           tokens_completion: Map.get(usage, "completion_tokens", 0),
           tokens_total:      Map.get(usage, "total_tokens", 0),
@@ -395,6 +402,20 @@ defmodule Messenger.Accounts do
               "real_cost" => real_cost
             }
           })
+        end)
+        |> Multi.run(:message, fn repo, _changes ->
+          case repo.get(Message, attrs.message_id) do
+            nil ->
+              {:error, :not_found}
+            message ->
+              new_metadata = Map.put(
+                message.metadata,
+                "generated_image_id",
+                Path.rootname(attrs.image_attrs["thumb_storage_key"])
+              )
+              Message.changeset(message, %{metadata: new_metadata})
+              |> repo.update()
+          end
         end)
         |> Multi.run(:balance, fn repo, _changes ->
           case repo.one(from b in Balance, where: b.user_id == ^user_id, lock: "FOR UPDATE") do

@@ -14,11 +14,6 @@
 
     const dispatch = createEventDispatcher<{ selectChat: any }>();
 
-    function handleMenuClick() {
-        if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('light');
-        console.log('Menu clicked');
-    }
-
     $: activeCategoryId = $appState.nav_context.params?.group_id || null
 
 

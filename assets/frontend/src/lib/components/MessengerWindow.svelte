@@ -4,6 +4,8 @@
     import { appState } from '../../stores/socketStore';
     import Message from "./partials/Message.svelte";
     import ChatSettingsModal from './ChatSettingsModal.svelte';
+    import { createDraftManager } from '../../lib/actions/draftText';
+    import { wallpaper } from '../../stores/sockets/wallpaper';
     import WebApp from "@twa-dev/sdk";
 
     let isChatSettingsOpen = false;
@@ -75,6 +77,8 @@
     );
     $: isThinking = messages.length > 0 && !activeChat?.title && !currentChatInfo?.title;
     $: chatName = activeChat?.title || currentChatInfo?.title || (isThinking ? "Придумываю название" : (activeChat ? "Новый чат" : "Ассистент"));
+    $: drafts.syncForChat($appState.active_chat?.id ?? null);
+
 
     // === Рефы ===
     let scrollContainer: HTMLDivElement;
@@ -93,6 +97,13 @@
     const TRIGGER_THRESHOLD = 200;
     let wasInTriggerZone = false;
     let scrollHeightBeforeLoad = 0;
+
+    const drafts = createDraftManager({
+        getChatId: () => $appState.active_chat?.id ?? null,
+        getText: () => newMessageText,
+        setText: (t) => { newMessageText = t; },
+        afterLoad: async () => { await tick(); autoGrow(); },
+    });
 
     // ================================================= АУДИОЗАПИСЬ ==================================================
     const MAX_RECORDING_SECONDS = 60;
@@ -249,6 +260,7 @@
     });
 
     onDestroy(() => {
+        drafts.flush();
         stopRecording();
         stopTracks();
         if (recordingTimer) clearInterval(recordingTimer);
@@ -310,6 +322,7 @@
         pendingOverrides = null;
         pendingAiModelId = null;
         pendingImageAiModelId = null;
+        drafts.clear();
         scrollToBottom();
     }
 
@@ -358,6 +371,11 @@
         textareaElement.style.height = `${newHeight}px`;
     }
 
+    function handleInput() {
+        autoGrow();
+        drafts.scheduleSave();
+    }
+
     function handleClose() { isChatSettingsOpen = false; }
     function handleImageLoaded() {
         if (isNearBottom && scrollContainer) scrollToBottomImmediate();
@@ -365,6 +383,9 @@
 </script>
 
 <div class="relative flex flex-col h-full w-full min-w-0 bg-[#0f0f0f] rounded-[24px] text-white font-sans overflow-hidden">
+    <!-- WALLPAPER -->
+    <div class="chat-wallpaper chat-wallpaper--{$wallpaper} absolute inset-0 z-0 pointer-events-none" aria-hidden="true"></div>
+
     <!-- ШАПКА ЧАТА -->
     <header class="absolute top-0 left-0 right-0 z-30 px-3 pt-3 pb-2 flex items-center gap-2 pointer-events-none">
         <div on:click={() => appState.goBack()} class="pointer-events-auto cursor-pointer w-11 h-11 rounded-full bg-[#0f0f0f]/60 backdrop-blur-xl border border-white/5 shadow-lg shadow-black/30 text-[#2481cc] hover:bg-[#2c2c2e]/80 active:scale-95 transition-all flex items-center justify-center flex-shrink-0">
@@ -393,7 +414,8 @@
     </header>
 
     <!-- ЗОНА СООБЩЕНИЙ -->
-    <div bind:this={scrollContainer} on:scroll={handleScroll} class="flex-1 scrollbar-none overflow-y-auto" style="overscroll-behavior-y: contain; overflow-anchor: none;">
+    <!-- 🖼️ WALLPAPER: добавлен relative z-10 -->
+    <div bind:this={scrollContainer} on:scroll={handleScroll} class="relative z-10 flex-1 scrollbar-none overflow-y-auto" style="overscroll-behavior-y: contain; overflow-anchor: none;">
         <div class="px-3 pt-[68px] pb-[calc(72px+env(safe-area-inset-bottom,0px))] flex flex-col gap-2">
             <div class="h-2 w-full flex-shrink-0">
                 {#if isLoadingMoreMessages && activeChat?.has_more_messages}
@@ -429,7 +451,7 @@
                     <button on:click={removeAudio} class="text-gray-500 hover:text-white transition-colors flex-shrink-0 p-1 flex items-center justify-center -mr-1" title="Удалить"><X size={14} /></button>
                 </div>
             {:else}
-                <textarea bind:this={textareaElement} bind:value={newMessageText} on:input={autoGrow} on:keydown={handleKeyDown} rows="1" placeholder="Message" class="flex-1 bg-transparent text-base font-medium focus:outline-none placeholder-gray-600 text-white resize-none h-7 max-h-[120px] py-0.5 leading-relaxed scrollbar-none block"></textarea>
+                <textarea bind:this={textareaElement} bind:value={newMessageText} on:input={handleInput} on:keydown={handleKeyDown} rows="1" placeholder="Message" class="flex-1 bg-transparent text-base font-medium focus:outline-none placeholder-gray-600 text-white resize-none h-7 max-h-[120px] py-0.5 leading-relaxed scrollbar-none block"></textarea>
             {/if}
         </div>
 

@@ -131,3 +131,95 @@ button:focus-visible {
   }
 }
 
+
+/* ============================================================
+   CHAT WALLPAPERS
+   ============================================================ */
+
+.chat-wallpaper {
+  background-color: #0f0f0f;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 100% 100%;
+}
+
+/* 1. Оригинальная сине-фиолетовая (Mesh) */
+.chat-wallpaper--mesh {
+  background-image:
+          radial-gradient(ellipse at 15% 10%, rgba(36, 129, 204, 0.22) 0%, transparent 55%),
+          radial-gradient(ellipse at 85% 20%, rgba(91, 77, 196, 0.20) 0%, transparent 55%),
+          radial-gradient(ellipse at 50% 95%, rgba(36, 129, 204, 0.15) 0%, transparent 60%),
+          radial-gradient(ellipse at 50% 50%, #0f1a2a 0%, #0f0f0f 100%);
+}
+
+/* 2. Северное сияние (изумруд и бирюза) */
+.chat-wallpaper--aurora {
+  background-image:
+          radial-gradient(ellipse at 20% 15%, rgba(16, 185, 129, 0.20) 0%, transparent 55%),
+          radial-gradient(ellipse at 80% 30%, rgba(6, 182, 212, 0.18) 0%, transparent 55%),
+          radial-gradient(ellipse at 40% 90%, rgba(5, 150, 105, 0.15) 0%, transparent 60%),
+          radial-gradient(ellipse at 50% 50%, #0d1f1d 0%, #0f0f0f 100%);
+}
+
+/* 3. Тёмный закат (бордовый и янтарный) */
+.chat-wallpaper--sunset {
+  background-image:
+          radial-gradient(ellipse at 85% 15%, rgba(225, 29, 72, 0.20) 0%, transparent 55%),
+          radial-gradient(ellipse at 20% 80%, rgba(217, 119, 6, 0.18) 0%, transparent 55%),
+          radial-gradient(ellipse at 50% 50%, rgba(159, 18, 57, 0.12) 0%, transparent 65%),
+          radial-gradient(ellipse at 50% 50%, #1f1116 0%, #0f0f0f 100%);
+}
+
+/* 4. Киберпанк (неон-маджента и электрик) */
+.chat-wallpaper--cyber {
+  background-image:
+          radial-gradient(ellipse at 10% 20%, rgba(217, 70, 239, 0.20) 0%, transparent 50%),
+          radial-gradient(ellipse at 90% 80%, rgba(56, 189, 248, 0.20) 0%, transparent 55%),
+          radial-gradient(ellipse at 50% 50%, #191024 0%, #0f0f0f 100%);
+}
+
+/* 5. Ночной лес (глубокий зелёный и оливковый) */
+.chat-wallpaper--forest {
+  background-image:
+          radial-gradient(ellipse at 25% 15%, rgba(34, 197, 94, 0.16) 0%, transparent 55%),
+          radial-gradient(ellipse at 80% 85%, rgba(132, 204, 22, 0.12) 0%, transparent 55%),
+          radial-gradient(ellipse at 50% 50%, #101c14 0%, #0f0f0f 100%);
+}
+
+/* 6. Аметист (глубокий фиолетовый и индиго) */
+.chat-wallpaper--amethyst {
+  background-image:
+          radial-gradient(ellipse at 75% 10%, rgba(139, 92, 246, 0.22) 0%, transparent 55%),
+          radial-gradient(ellipse at 20% 75%, rgba(79, 70, 229, 0.18) 0%, transparent 55%),
+          radial-gradient(ellipse at 50% 50%, #161126 0%, #0f0f0f 100%);
+}
+
+/* 7. Магма (тёплый оранжевый и терракота) */
+.chat-wallpaper--magma {
+  background-image:
+          radial-gradient(ellipse at 15% 85%, rgba(234, 88, 12, 0.20) 0%, transparent 55%),
+          radial-gradient(ellipse at 85% 20%, rgba(185, 28, 28, 0.16) 0%, transparent 55%),
+          radial-gradient(ellipse at 50% 50%, #1f140f 0%, #0f0f0f 100%);
+}
+
+/* 8. Глубокий океан (синий кобальт и циан) */
+.chat-wallpaper--ocean {
+  background-image:
+          radial-gradient(ellipse at 50% 0%, rgba(14, 165, 233, 0.22) 0%, transparent 60%),
+          radial-gradient(ellipse at 80% 90%, rgba(29, 78, 216, 0.20) 0%, transparent 55%),
+          radial-gradient(ellipse at 50% 50%, #0c1926 0%, #0f0f0f 100%);
+}
+
+/* 9. Графит и золото (строгий тёмный с тёплым бликом) */
+.chat-wallpaper--gold {
+  background-image:
+          radial-gradient(ellipse at 80% 15%, rgba(234, 179, 8, 0.14) 0%, transparent 50%),
+          radial-gradient(ellipse at 20% 85%, rgba(161, 161, 170, 0.10) 0%, transparent 55%),
+          radial-gradient(ellipse at 50% 50%, #1a1814 0%, #0f0f0f 100%);
+}
+
+.chat-wallpaper--none {
+  background-image: none;
+}
+
+

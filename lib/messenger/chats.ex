@@ -26,7 +26,31 @@ defmodule Messenger.Chats do
   @doc """
   Функция get_ai_context это контекст для AI:
   """
+  # Окно контекста для чат бота
   def get_ai_context(chat_id) do
+    chat_id
+    |> fetch_pairs()
+    |> Enum.flat_map(fn %{user_msg: u, assistant_msg: a} ->
+      [
+        %{role: "user", content: u.content},
+        %{role: "assistant", content: a.content}
+      ]
+    end)
+  end
+
+  # Окно контекста для оркестратора
+  def get_orchestrator_context(chat_id) do
+    chat_id
+    |> fetch_pairs()
+    |> Enum.flat_map(fn %{user_msg: u, assistant_msg: a} ->
+      [
+        %{role: "user", content: u.content},
+        %{role: "assistant", content: serialize_image_turn(a)}
+      ]
+    end)
+  end
+
+  defp fetch_pairs(chat_id) do
     Message
     |> where([a], a.chat_id == ^chat_id and a.role == "assistant")
     |> join(:inner, [a], u in Message, on: u.id == a.request_id)
@@ -35,13 +59,20 @@ defmodule Messenger.Chats do
     |> select([a, u], %{user_msg: u, assistant_msg: a})
     |> Repo.all()
     |> Enum.reverse()
-    |> Enum.flat_map(fn %{user_msg: u, assistant_msg: a} ->
-      [
-        %{role: "user", content: u.content},
-        %{role: "assistant", content: a.content}
-      ]
-    end)
   end
+
+  defp serialize_image_turn(%Message{content: content, metadata: metadata}) do
+    %{
+      "prompt" => content,
+      "edit" => metadata["edit"],
+      "input_reference_id" => metadata["input_reference_id"]
+    }
+    |> maybe_put("generated_image_id", metadata["generated_image_id"])
+    |> Jason.encode!()
+  end
+
+  defp maybe_put(map, _key, nil), do: map
+  defp maybe_put(map, key, val), do: Map.put(map, key, val)
 
 
   @doc"""
@@ -551,6 +582,32 @@ defmodule Messenger.Chats do
         ImageSession.changeset(session, attrs)
         |> Repo.update()
     end
+  end
+
+  #==================================================
+  #--UPDATE_ORCHESTRATOR_PROMPT_AFTER_IMG_GENERATED--
+  #==================================================
+
+  def update_orchestrator_prompt(message_id, image_id) do
+    case Repo.get_by(Message, id: message_id) do
+      nil ->
+        {:error, :not_found}
+      message ->
+        new_metadata = Map.put(message.metadata, "generated_image_id", Path.rootname(image_id))
+        Message.changeset(message, %{metadata: new_metadata})
+        |> Repo.update()
+    end
+  end
+
+  #==================================================
+  #------------------GET_IMAGE-----------------------
+  #==================================================
+
+  def get_image_by_thumb_storage_key(key) do
+    pattern = "#{key}.%"
+
+    from(i in ChatImage, where: like(i.storage_key, ^pattern))
+    |> Repo.one()
   end
 
   #==================================================

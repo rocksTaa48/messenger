@@ -1,4 +1,5 @@
 defmodule MessengerWeb.UserSocket do
+  require Logger
   use Phoenix.Socket
   alias Messenger.Accounts
 
@@ -33,8 +34,9 @@ defmodule MessengerWeb.UserSocket do
           {:ok, authorized_socket}
 
         # Сценарий C: Хэш не совпал
-        {:error, _reason} ->
+        {:error, reason} ->
           # Закрываем соединение reject unauthorized connection
+          Logger.warning("[Socket.connect] silent_login failed: #{inspect(reason)}")
           :error
       end
     end

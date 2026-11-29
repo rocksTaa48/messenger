@@ -19,19 +19,21 @@
     }
 
     function handleConfirm() {
-        if (WebApp.HapticFeedback) {
-            WebApp.HapticFeedback.impactOccurred('medium');
-        }
         dispatch('confirm');
         isOpen = false;
     }
 
     function handleCancel() {
-        if (WebApp.HapticFeedback) {
-            WebApp.HapticFeedback.impactOccurred('light');
-        }
         close();
     }
+
+    function handleMenuClick() {
+        const tg = (window as any).Telegram?.WebApp;
+        if (tg?.HapticFeedback) {
+            tg.HapticFeedback.impactOccurred('medium');
+        }
+    }
+
 </script>
 
 <svelte:body class:overflow-hidden={isOpen} class:touch-none={isOpen} />
@@ -73,14 +75,18 @@
             <!-- НИЖНИЕ КНОПКИ -->
             <div class="px-6 pb-6 pt-4 flex-shrink-0 flex gap-3">
                 <button
-                        on:click={handleCancel}
-                        class="flex-1 bg-white/5 text-white font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all border border-white/5 hover:bg-white/10"
+                        on:click={() => {
+                            handleCancel();
+                            handleMenuClick()
+                        }} class="flex-1 bg-white/5 text-white font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all border border-white/5 hover:bg-white/10"
                 >
                     {cancelText}
                 </button>
                 <button
-                        on:click={handleConfirm}
-                        class="flex-1 font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-lg
+                        on:click={() => {
+                            handleConfirm();
+                            handleMenuClick()
+                        }} class="flex-1 font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-lg
                                {isDanger
                                    ? 'bg-red-500 text-white hover:bg-red-600 shadow-red-500/20'
                                    : 'bg-[#2481cc] text-white hover:bg-[#1a6bb5] shadow-[#2481cc]/20'}"

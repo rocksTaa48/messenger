@@ -3,6 +3,7 @@ defmodule Messenger.Ai.ImageGeneration do
   alias Messenger.Ai.OpenRouterClient
   alias Messenger.Accounts.Billing
   alias Messenger.ErrorSerializer
+  alias Messenger.Storage
   require Logger
 
   # fallback reserve для неизвестных цен
@@ -46,23 +47,19 @@ defmodule Messenger.Ai.ImageGeneration do
   end
 
   defp do_run(current_user, attrs, runtime) do
-    client_attrs = %{
-      "prompt" => Map.fetch!(attrs, "image_prompt"),
-      "image_ai_model" => Map.fetch!(attrs, "image_ai_model").openrouter_model_id
-    }
+    with {:ok, client_attrs} <- build_image_attrs(attrs),
+         {:ok, %{binary: binary, media_type: media_type, usage: usage}} <-
+           OpenRouterClient.call_image_generator(client_attrs) do
+      case Storage.save_image(binary, media_type) do
+        {:ok, image_ref} ->
+          thumb_ref = make_thumbnail_or_fallback(binary, media_type, image_ref)
+          successful_transaction(current_user, attrs, image_ref, thumb_ref, usage, runtime)
 
-    case OpenRouterClient.call_image_generator(client_attrs) do
-      {:ok, %{binary: binary, media_type: media_type, usage: usage}} ->
-        case Storage.save_image(binary, media_type) do
-          {:ok, image_ref} ->
-            thumb_ref = make_thumbnail_or_fallback(binary, media_type, image_ref)
-            successful_transaction(current_user, attrs, image_ref, thumb_ref, usage, runtime)
-
-          {:error, reason} ->
-            Logger.error("Failed to persist generated image: #{inspect(reason)}")
-            fail_generation(current_user.id, attrs, {:storage_error, reason})
-        end
-
+        {:error, reason} ->
+          Logger.error("Failed to persist generated image: #{inspect(reason)}")
+          fail_generation(current_user.id, attrs, {:storage_error, reason})
+      end
+    else
       {:error, reason} ->
         fail_generation(current_user.id, attrs, reason)
     end
@@ -189,5 +186,28 @@ defmodule Messenger.Ai.ImageGeneration do
         reason: text_error
       }}
     )
+  end
+
+  defp build_image_attrs(attrs) do
+    base = %{
+      "prompt" => Map.fetch!(attrs, "image_prompt"),
+      "image_ai_model" => Map.fetch!(attrs, "image_ai_model").openrouter_model_id
+    }
+
+    case Map.get(attrs, "reference_image") do
+      nil ->
+        {:ok, base}
+
+      storage_key ->
+        case Storage.reference_data_url(storage_key) do
+          {:ok, data_url} ->
+            {:ok, Map.put(base, "input_reference", [
+              %{"type" => "image_url", "image_url" => %{"url" => data_url}}
+            ])}
+
+          {:error, reason} ->
+            {:error, reason}
+        end
+    end
   end
 end

@@ -9,6 +9,8 @@
   import { initiateTonPay } from '../tma/tonpay';
   import PayMode from "./partials/PayMode.svelte"
   import {refreshUserBalance} from "../../stores/sockets/payment";
+  import { wallpaper, WALLPAPERS } from "../../stores/sockets/wallpaper";
+  import WebApp from "@twa-dev/sdk";
 
   let isProcessing = false;
   let isPayModeOpen = false;
@@ -149,6 +151,13 @@
     { label: 'Send Feedback',  icon: MessageSquare, onClick: () => console.log('Feedback') },
   ];
 
+  function handleMenuClick() {
+    const tg = (window as any).Telegram?.WebApp;
+    if (tg?.HapticFeedback) {
+      tg.HapticFeedback.impactOccurred('medium');
+    }
+  }
+
   const onEditProfile = () => console.log('Edit profile');
 
   async function handlePayRequest(event: CustomEvent<{ method: string }>) {
@@ -270,8 +279,10 @@
 
         <div class="h-px bg-white/[0.06] mx-3"></div>
 
-        <button on:click={() => isPayModeOpen = true}
-                class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-white/[0.04] active:bg-white/[0.07] transition-colors">
+        <button on:click={() => {
+          isPayModeOpen = true;
+          handleMenuClick();
+        }} class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-white/[0.04] active:bg-white/[0.07] transition-colors">
           <span class="text-sm">Manage Subscription</span>
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gradient-to-r from-purple-500 to-orange-400 shadow-md shadow-purple-500/20 shrink-0">
             Go PRO
@@ -308,6 +319,40 @@
             </span>
           </button>
         </div>
+      </div>
+    </section>
+
+    <!-- пикер обоев чата -->
+    <section>
+      <h2 class="text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5 px-1">Chat Appearance</h2>
+      <div class="rounded-2xl bg-white/[0.03] border border-white/[0.06] p-3">
+        <div class="grid grid-cols-4 gap-2">
+          {#each WALLPAPERS as w}
+            <button
+                    type="button"
+                    on:click={() => wallpaper.set(w.id)}
+                    aria-label={w.label}
+                    title={w.label}
+                    class="relative aspect-square rounded-xl overflow-hidden transition-all duration-150 active:scale-95
+                       {$wallpaper === w.id
+                           ? 'ring-2 ring-[#2481cc] ring-offset-2 ring-offset-[#0f0f0f]'
+                           : 'ring-1 ring-white/10 hover:ring-white/30'}"
+            >
+              <div class="chat-wallpaper chat-wallpaper--{w.id} absolute inset-0"></div>
+              {#if $wallpaper === w.id}
+                <div class="absolute inset-0 flex items-center justify-center bg-black/30">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                       stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </div>
+              {/if}
+            </button>
+          {/each}
+        </div>
+        <p class="text-[11px] text-gray-500 mt-2.5 px-0.5 leading-snug">
+          Applies to chat windows on this device.
+        </p>
       </div>
     </section>
 

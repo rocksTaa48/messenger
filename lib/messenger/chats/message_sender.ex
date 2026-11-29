@@ -75,7 +75,7 @@ defmodule Messenger.Chats.MessageSender do
       "ai_model" => ai_model,
       "ai_profile" => serialized_profile,
       "image_ai_model" => AiProfiles.get_ai_model(image_session.ai_model_id),
-      "context" => Chats.get_ai_context(chat.id),
+      "context" => Chats.get_orchestrator_context(chat.id),
       "content" => user_msg.content,
       "temp_id" => temp_id,
       "request_id" => user_msg.id
@@ -199,7 +199,7 @@ defmodule Messenger.Chats.MessageSender do
         end
 
         # Собираем контекст
-        context = Chats.get_ai_context(chat.id)
+        context = Chats.get_orchestrator_context(chat.id)
         image_ai_model = AiProfiles.get_ai_model(image_ai_model_id)
         CreateOrchestratorMessage.start_generation(current_user, %{
           "chat_id" => chat.id,

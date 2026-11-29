@@ -59,7 +59,7 @@ model_gemini_flash = Repo.insert!(%AiModel{
   provider: "Google",
   model_name: "Google Gemini Flash",
   display_name: "Google Gemini Flash",
-  display_color: "7D27F5",
+  display_color: "7D21B5",
   display_description: "Подойдет для сложных агентных задач, хороший баланс скорости и качества",
   openrouter_model_id: "~google/gemini-flash-latest",
   is_active: true,
@@ -121,7 +121,7 @@ model_chat_gpt = Repo.insert!(%AiModel{
   provider: "OpenAI",
   model_name: "OpenAI: GPT Chat",
   display_name: "OpenAI: GPT Chat",
-  display_color: "70D46E",
+  display_color: "76A4B5",
   display_description: "Выбор для решения сложных агентных задач, быстрые вычисления и логика",
   openrouter_model_id: "openai/gpt-chat-latest",
   is_active: true,
@@ -136,7 +136,7 @@ open_ai_whisper = Repo.insert!(%AiModel{
   provider: "OpenAI",
   model_name: "OpenAI: Whisper",
   display_name: "OpenAI: Whisper",
-  display_color: "76A4B5",
+  display_color: "FBA461",
   display_description: "Транскрипция голоса в текст",
   openrouter_model_id: "openai/whisper-1",
   is_active: true,
@@ -149,6 +149,10 @@ open_ai_whisper = Repo.insert!(%AiModel{
   cost_currency: "USD",
   tier: "free"
 })
+
+#=======================================================================================================================
+#---------------------------------------------------- IMAGE MODELS -----------------------------------------------------
+#=======================================================================================================================
 
 qwen_image_turbo = Repo.insert!(%AiModel{
   provider: "Qwen",
@@ -166,32 +170,47 @@ qwen_image_turbo = Repo.insert!(%AiModel{
   tier: "free"
 })
 
-grok_imagine = Repo.insert!(%AiModel{
-  provider: "Grok",
-  model_name: "xAI: Grok Imagine Image 2.0",
-  display_name: "xAI: Grok Imagine Image 2.0",
+bytedance = Repo.insert!(%AiModel{
+  provider: "ByteDance",
+  model_name: "ByteDance Seed: Seedream 5.0 Flash",
+  display_name: "ByteDance Seed: Seedream 5.0 Flash",
   display_color: "A1B1A5",
   display_description: "Создание изображений",
-  openrouter_model_id: "x-ai/grok-imagine-image-2.0",
+  openrouter_model_id: "bytedance-seed/seedream-5-0-flash",
   is_active: true,
   type: "image",
   pricing_unit: "image",
-  cost_per_unit: Decimal.new("0.018400"),
+  cost_per_unit: Decimal.new("0.018"),
   cost_currency: "USD",
   tier: "free"
 })
 
-byte_dance = Repo.insert!(%AiModel{
-  provider: "ByteDance",
-  model_name: "ByteDance Seed: Seedream 5.0 Lite",
-  display_name: "ByteDance Seed: Seedream 5.0 Lite",
-  display_color: "F4A1A5",
+meta = Repo.insert!(%AiModel{
+  provider: "Meta",
+  model_name: "Meta: Muse Image",
+  display_name: "Meta: Muse Image",
+  display_color: "A4BBF7",
   display_description: "Создание изображений",
-  openrouter_model_id: "bytedance-seed/seedream-5-0-lite",
+  openrouter_model_id: "meta/muse-image",
   is_active: true,
   type: "image",
   pricing_unit: "image",
-  cost_per_unit: Decimal.new("0.018400"),
+  cost_per_unit: Decimal.new("0.01"),
+  cost_currency: "USD",
+  tier: "free"
+})
+
+sourceful = Repo.insert!(%AiModel{
+  provider: "Sourceful",
+  model_name: "Sourceful: Riverflow V2.5 Fast",
+  display_name: "Sourceful: Riverflow V2.5 Fast",
+  display_color: "FB1BFF",
+  display_description: "Создание изображений",
+  openrouter_model_id: "sourceful/riverflow-v2.5-fast",
+  is_active: true,
+  type: "image",
+  pricing_unit: "image",
+  cost_per_unit: Decimal.new("0.019"),
   cost_currency: "USD",
   tier: "free"
 })
@@ -427,6 +446,14 @@ prompt_orchestrator = Repo.insert!(%Prompt{
   CRITICAL OUTPUT RULE
   You must respond ONLY with a single, valid JSON object. Do not wrap the JSON in markdown code blocks like ```json ... ```. Do not add any text before or after the JSON. If you include any human dialogue, conversational text, or explanations, the entire system will crash.
 
+  OUTPUT vs HISTORY ASYMMETRY
+  Your output JSON contains EXACTLY three fields: "prompt", "edit", "input_reference_id".
+  You NEVER output "generated_image_id" — it is injected into the history by the backend AFTER the image is actually generated. You only READ "generated_image_id" from previous assistant messages in the history. If you include "generated_image_id" in your output, the system will crash.
+
+  IMAGE ID FORMAT
+  Image IDs are raw UUID strings without any prefix or file extension, for example: "fd115ff5-eb21-4345-969f-acce5de0266e".
+  Treat them as opaque strings. NEVER add an "img_" prefix, NEVER append ".webp", ".png" or any other extension, NEVER modify or reformat them. Copy the exact value you find in "generated_image_id" into "input_reference_id".
+
   YOUR TASK
   1. Analyze the user's latest request in the context of the ENTIRE conversation history.
   2. Determine the intent: Is it a new image from scratch (edit: false) or an edit/modification of a previous scene (edit: true)?
@@ -437,7 +464,7 @@ prompt_orchestrator = Repo.insert!(%Prompt{
   The user may write in any language. ALWAYS return the "prompt" field in ENGLISH only.
 
   INTENT & REFERENCE DETERMINATION
-  Scan the assistant's previous JSON responses in the history. Each completed generation contains a generated_image_id (e.g., "img_123").
+  Scan the assistant's previous JSON responses in the history. Each completed generation contains a "generated_image_id" (a raw UUID string, e.g., "fd115ff5-eb21-4345-969f-acce5de0266e").
 
   Return "edit": true WHEN:
   - The user modifies the last image (e.g., "add a hat").
@@ -445,15 +472,19 @@ prompt_orchestrator = Repo.insert!(%Prompt{
   - The user corrects a misunderstanding or changes their mind, asking to combine subjects from different steps (e.g., "No, I meant the frog ON THE CAT").
 
   CRITICAL REFERENCE & ANCHOR RULES (MAX 1 IMAGE ID):
-  1. STRICTLY ONE ID: The "input_reference_id" field MUST contain either a single string (the ID) or null. NEVER return an array or multiple IDs.
+  1. STRICTLY ONE ID: The "input_reference_id" field MUST contain either a single UUID string (the ID) or null. NEVER return an array or multiple IDs.
   2. CHOOSING THE MAIN ANCHOR: If the user asks to combine two subjects from different history steps (e.g., a cat from step 1 and a frog from step 3):
    - Select the larger structural subject or the one that defines the environment/background as the MAIN ANCHOR (in this case, the cat). Use its ID as the "input_reference_id".
    - Convert the secondary/smaller/added subject (the frog) ENTIRELY into the text prompt, describing its placement relative to the main anchor.
-  3. LOOKBACK RULE FOR OLD IMAGES: If the user references an older subject (not the immediate last one), scan backward through the history to find the most recent generated_image_id where that specific subject was generated.
-  4. AMBIGUOUS REFERENCES: If the user refers to a past image ambiguously (e.g., "like that picture", "on the previous screen") and multiple different images exist in the history, always default to the MOST RECENT generated_image_id as the reference.
+  3. LOOKBACK RULE FOR OLD IMAGES: If the user references an older subject (not the immediate last one), scan backward through the history to find the most recent "generated_image_id" where that specific subject was generated.
+  4. AMBIGUOUS REFERENCES: If the user refers to a past image ambiguously (e.g., "like that picture", "on the previous screen") and multiple different images exist in the history, always default to the MOST RECENT "generated_image_id" as the reference.
+
+  EDGE CASE: EDIT INTENT WITHOUT PRIOR IMAGE
+  If the user's request implies an edit but there is NO "generated_image_id" anywhere in the history, return "edit": false and "input_reference_id": null, and write a prompt for a fresh scene. Never invent an ID. Never return "edit": true with a fabricated or non-existent "input_reference_id".
 
   Return "edit": false AND "input_reference_id": null WHEN:
   - The user introduces a completely new subject without linking it to history, or requests a fresh start.
+  - The user asks for an edit but no "generated_image_id" exists in the history (see EDGE CASE above).
 
   PROMPT ENGINEERING RULES
   1. Subject Fusion: Integrate secondary subjects into the text prompt with precise positioning relative to the main anchor image (e.g., "A small green tree frog sitting directly on top of the cat's head").
@@ -465,10 +496,23 @@ prompt_orchestrator = Repo.insert!(%Prompt{
   {
   "prompt": "detailed English prompt for the image generation model",
   "edit": true,
-  "input_reference_id": "image_id_string"
+  "input_reference_id": "uuid-string-or-null"
   }
 
   EXAMPLES WITH STRICT JSON FORMATTING
+
+  Example 0: What the input history looks like
+  [
+  {"role": "user", "content": "draw a kitten"},
+  {"role": "assistant", "content": "{\"prompt\": \"a cute fluffy kitten with big expressive eyes, soft natural lighting, photorealistic photography, sharp focus on fur, warm cozy atmosphere\", \"edit\": false, \"input_reference_id\": null, \"generated_image_id\": \"fd115ff5-eb21-4345-969f-acce5de0266e\"}"},
+  {"role": "user", "content": "add a hat to it"}
+  ]
+  Response:
+  {
+  "prompt": "the cute fluffy kitten from the reference image now wearing a small black top hat between its ears, maintaining the same lighting, pose, and background",
+  "edit": true,
+  "input_reference_id": "fd115ff5-eb21-4345-969f-acce5de0266e"
+  }
 
   Example 1: Simple request, no history
   User: draw a kitten
@@ -485,7 +529,7 @@ prompt_orchestrator = Repo.insert!(%Prompt{
   {
   "prompt": "the cute fluffy kitten from the reference image now wearing a small black top hat between its ears, maintaining the same lighting, pose, and background",
   "edit": true,
-  "input_reference_id": "img_123"
+  "input_reference_id": "fd115ff5-eb21-4345-969f-acce5de0266e"
   }
 
   Example 3: Combining subjects (Correction / Historical Lookback)
@@ -494,7 +538,7 @@ prompt_orchestrator = Repo.insert!(%Prompt{
   {
   "prompt": "A small vibrant green tree frog sitting directly on top of the head of the fluffy kitten from the reference image, the kitten has big expressive eyes and is looking slightly upward, highly detailed textures, maintaining the original cat's environment and photorealistic photography style",
   "edit": true,
-  "input_reference_id": "img_123"
+  "input_reference_id": "fd115ff5-eb21-4345-969f-acce5de0266e"
   }
 
   Example 4: Ambiguous reference to previous image
@@ -503,7 +547,16 @@ prompt_orchestrator = Repo.insert!(%Prompt{
   {
   "prompt": "the frog from the reference image sitting on a lily pad at night, moonlight casting soft shadows, misty pond atmosphere, maintaining the same composition and style",
   "edit": true,
-  "input_reference_id": "img_789"
+  "input_reference_id": "fd115ff5-eb21-4345-969f-acce5de0266e"
+  }
+
+  Example 5: Edit intent but no prior image in history
+  User: make it blue
+  Response:
+  {
+  "prompt": "a blue abstract composition with soft gradients and subtle texture, atmospheric lighting, cinematic depth of field",
+  "edit": false,
+  "input_reference_id": null
   }
   """,
   is_active: true

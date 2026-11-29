@@ -4,10 +4,9 @@
     import { createEventDispatcher } from 'svelte';
     import WebApp from "@twa-dev/sdk";
     import { appState } from '../../stores/socketStore';
-
     import ParametersModal from './ParametersModal.svelte';
     import ConfirmModal from './ConfirmModal.svelte';
-    import AiModelSelectorModal from './AiModelSelectorModal.svelte'; // <-- ИМПОРТ НОВОЙ МОДАЛКИ
+    import AiModelSelectorModal from './AiModelSelectorModal.svelte';
 
     export let isOpen = false;
     export let currentAiModelId: string | null = null;
@@ -80,7 +79,6 @@
     function openModelSelector(target: 'llm' | 'image') {
         selectorTarget = target;
         isModelSelectorOpen = true;
-        if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('light');
     }
 
     function handleModelSelect(event: CustomEvent<string>) {
@@ -95,7 +93,6 @@
 
     function openParamsModal() {
         isParamsOpen = true;
-        if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('light');
     }
 
     function handleParamsApply(event: CustomEvent) {
@@ -106,7 +103,6 @@
 
     function handleWarningConfirm() {
         isWarningOpen = false;
-        if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('medium');
         if (pendingParams) {
             temperature = pendingParams.temperature;
             topP = pendingParams.topP;
@@ -122,8 +118,6 @@
     }
 
     function handleMainApply() {
-        if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('medium');
-
         const isValid = selectedAiModelId && (!isImageSession || selectedImageAiModelId);
 
         if (isValid) {
@@ -137,6 +131,13 @@
             });
         }
         close();
+    }
+
+    function handleMenuClick() {
+        const tg = (window as any).Telegram?.WebApp;
+        if (tg?.HapticFeedback) {
+            tg.HapticFeedback.impactOccurred('medium');
+        }
     }
 </script>
 
@@ -232,8 +233,10 @@
 
             <div class="p-6 pt-2 border-t border-white/5 bg-[#1c1c1e] flex-shrink-0 pb-8 safe-area-bottom">
                 <button
-                        on:click={handleMainApply}
-                        disabled={!selectedAiModelId || (isImageSession && !selectedImageAiModelId)}
+                        on:click={() => {
+                            handleMainApply();
+                            handleMenuClick();
+                        }} disabled={!selectedAiModelId || (isImageSession && !selectedImageAiModelId)}
                         class="w-full bg-[#2481cc] disabled:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-lg shadow-[#2481cc]/20"
                 >
                     Применить

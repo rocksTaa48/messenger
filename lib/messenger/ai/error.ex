@@ -51,5 +51,8 @@ defmodule Messenger.Ai.Error do
   defp classify_http(%Req.Response{status: 429}), do: {:retry, :rate_limited}
   defp classify_http(%Req.Response{status: s}) when s in 500..599, do: {:retry, :server_error}
   defp classify_http(%Req.Response{status: s}) when s in 400..499, do: {:error, {:http, s}}
+  defp classify_http({status, _body}) when is_integer(status) and status in 400..499, do: {:error, {:http, status}}
+  defp classify_http({status, _body}) when is_integer(status) and status in 500..599, do: {:retry, :server_error}
   defp classify_http({:error, reason}), do: {:retry, {:network_error, reason}}
+  defp classify_http(other), do: {:error, {:unexpected_response, other}}
 end

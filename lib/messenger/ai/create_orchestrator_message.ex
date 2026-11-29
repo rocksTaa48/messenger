@@ -3,6 +3,7 @@ defmodule Messenger.Ai.CreateOrchestratorMessage do
   alias Messenger.Accounts.Billing
   alias Messenger.Accounts
   alias Messenger.Chats
+  alias Messenger.Chats.ChatImage
   alias Messenger.ErrorSerializer
   require Logger
 
@@ -68,10 +69,14 @@ defmodule Messenger.Ai.CreateOrchestratorMessage do
 
     case Retry.call(fn -> OpenRouterClient.call_orchestrator(client_attrs) end) do
       {:ok, %{content: raw_json_string, usage: usage}} ->
+      IO.inspect(raw_json_string, label: "This is RAW JSON content incoming after Orchestrator work!")
         case Jason.decode(raw_json_string) do
-          {:ok, %{"prompt" => prompt}} ->
-            successful_transaction(current_user, attrs, String.trim(prompt), usage, runtime)
-
+          {:ok, %{"prompt" => prompt} = parsed} ->
+            metadata = %{
+              "edit" => parsed["edit"],
+              "input_reference_id" => parsed["input_reference_id"]
+            }
+            successful_transaction(current_user, attrs, String.trim(prompt), usage, metadata, runtime)
           {:ok, _other} ->
             send_error(current_user.id, Map.get(attrs, "chat_id"), Map.fetch!(attrs, "request_id"), :missing_prompt_key)
           {:error, _} ->
@@ -83,7 +88,7 @@ defmodule Messenger.Ai.CreateOrchestratorMessage do
     end
   end
 
-  defp successful_transaction(current_user, attrs, content, usage, runtime) do
+  defp successful_transaction(current_user, attrs, content, usage, metadata, runtime) do
     ai_model = Map.fetch!(attrs, "ai_model")
     request_id = Map.fetch!(attrs, "request_id")
     chat_id = Map.get(attrs, "chat_id")
@@ -99,6 +104,7 @@ defmodule Messenger.Ai.CreateOrchestratorMessage do
           request_id: request_id,
           generation_id: runtime.generation_id,
           content: content,
+          metadata: metadata,
           usage: usage
         }, real_cost)}
       rescue
@@ -124,11 +130,25 @@ defmodule Messenger.Ai.CreateOrchestratorMessage do
           }}
         )
 
+        reference_image =
+          case metadata do
+            %{"edit" => true, "input_reference_id" => ref_id} when is_binary(ref_id) ->
+              case Chats.get_image_by_thumb_storage_key(ref_id) do
+                %ChatImage{thumb_storage_key: key} ->
+                  key
+                nil ->
+                  nil
+              end
+            _ ->
+              nil
+          end
+
         ImageGeneration.start_generation(current_user, %{
           "image_ai_model" => image_ai_model,
           "image_prompt" => content,
           "message_id" => message_id,
-          "chat_id" => chat_id
+          "chat_id" => chat_id,
+          "reference_image" => reference_image
         })
 
       {:error, reason} ->

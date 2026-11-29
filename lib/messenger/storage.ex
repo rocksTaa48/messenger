@@ -48,6 +48,49 @@ defmodule Messenger.Storage do
     end
   end
 
+
+  #===========================================================
+  #------------- ОТДАЕМ_КАРТИНКУ_КАК_РЕФЕРЕНС-----------------
+  #===========================================================
+
+  def reference_data_url(storage_key) do
+    path = Path.join(base_dir(), storage_key)
+
+    with :ok <- check_regular_file(path),
+         {:ok, binary} <- File.read(path),
+         {:ok, media_type} <- media_type_from_key(storage_key) do
+      {:ok, "data:#{media_type};base64,#{Base.encode64(binary)}"}
+    end
+  end
+
+  def reference_url(storage_key) do
+    path = Path.join(base_dir(), storage_key)
+
+    with :ok <- check_regular_file(path) do
+      base = Application.fetch_env!(:messenger, :public_base_url)
+      {:ok, "#{base}/images/generated/#{storage_key}"}
+    end
+  end
+
+  defp check_regular_file(path) do
+    if File.regular?(path) do
+      :ok
+    else
+      {:error, {:reference_image_not_found, Path.basename(path)}}
+    end
+  end
+
+  defp media_type_from_key(key) do
+    case Path.extname(key) do
+      ".webp" -> {:ok, "image/webp"}
+      ".png"  -> {:ok, "image/png"}
+      ".jpg"  -> {:ok, "image/jpeg"}
+      ".jpeg" -> {:ok, "image/jpeg"}
+      ".gif"  -> {:ok, "image/gif"}
+      ext     -> {:error, {:unsupported_media_type, ext}}
+    end
+  end
+
   defp ext_from("image/jpeg"), do: ".jpg"
   defp ext_from("image/webp"), do: ".webp"
   defp ext_from("image/png"), do: ".png"

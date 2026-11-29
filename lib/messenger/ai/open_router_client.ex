@@ -45,8 +45,9 @@ defmodule Messenger.Ai.OpenRouterClient do
     prompt = Map.fetch!(attrs, "prompt")
     ai_model = Map.fetch!(attrs, "image_ai_model")
     ai_profile = Map.get(attrs, "ai_profile", %{})
+    input_reference = Map.get(attrs, "input_reference")
 
-    body = build_image_body(ai_model, ai_profile, prompt)
+    body = build_image_body(ai_model, ai_profile, prompt, input_reference)
 
     case Req.post("https://openrouter.ai/api/v1/images",
            json: body,
@@ -71,7 +72,7 @@ defmodule Messenger.Ai.OpenRouterClient do
     end
   end
 
-  defp build_image_body(ai_model, ai_profile, prompt) do
+  defp build_image_body(ai_model, ai_profile, prompt, input_reference) do
     %{
       model: ai_model,
       prompt: prompt,
@@ -80,6 +81,7 @@ defmodule Messenger.Ai.OpenRouterClient do
     |> put_optional(:aspect_ratio, Map.get(ai_profile, :aspect_ratio))
     |> put_optional(:output_format, Map.get(ai_profile, :output_format))
     |> put_optional(:resolution, Map.get(ai_profile, :resolution))
+    |> put_optional(:input_reference, input_reference)
   end
 
   defp put_optional(map, _key, nil), do: map
