@@ -1,7 +1,16 @@
 62.133.62.80.sslip.io {
     @dot path */.git/* */.env */.aws/* */.ssh/* */.svn/*
     respond @dot 404
-    reverse_proxy web:4000
+
+    handle_path /uploads/* {
+        root * /messenger/priv/uploads
+        file_server
+    }
+
+    handle {
+        reverse_proxy web:4000
+    }
+
     log {
         output file /var/log/caddy/access.log {
             roll_size 10MiB

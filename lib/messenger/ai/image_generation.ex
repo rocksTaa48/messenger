@@ -189,20 +189,30 @@ defmodule Messenger.Ai.ImageGeneration do
   end
 
   defp build_image_attrs(attrs) do
-    base = %{
-      "prompt" => Map.fetch!(attrs, "image_prompt"),
-      "image_ai_model" => Map.fetch!(attrs, "image_ai_model").openrouter_model_id
-    }
+    IO.inspect(attrs, label: "INSPECT ATTRS IMAGE_GENERATOR")
 
+    ai_profile = Map.get(attrs, "ai_profile", %{})
+
+    base =
+      %{
+        "prompt" => Map.fetch!(attrs, "image_prompt"),
+        "image_ai_model" => Map.fetch!(attrs, "image_ai_model").openrouter_model_id,
+        "ai_profile" => %{
+          resolution: Map.get(ai_profile, "resolution", "1K"),
+          aspect_ratio: Map.get(ai_profile, "aspect_ratio", "1:1")
+        }
+      }
+
+    # Добавляем референсное изображение если есть
     case Map.get(attrs, "reference_image") do
       nil ->
         {:ok, base}
 
       storage_key ->
-        case Storage.reference_data_url(storage_key) do
-          {:ok, data_url} ->
-            {:ok, Map.put(base, "input_reference", [
-              %{"type" => "image_url", "image_url" => %{"url" => data_url}}
+        case Storage.get_reference_for_ai(storage_key) do
+          {:ok, url} ->
+            {:ok, Map.put(base, "input_references", [
+              %{"type" => "image_url", "image_url" => %{"url" => url}}
             ])}
 
           {:error, reason} ->

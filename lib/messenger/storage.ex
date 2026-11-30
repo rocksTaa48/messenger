@@ -53,6 +53,13 @@ defmodule Messenger.Storage do
   #------------- ОТДАЕМ_КАРТИНКУ_КАК_РЕФЕРЕНС-----------------
   #===========================================================
 
+  def get_reference_for_ai(storage_key) do
+    case Application.get_env(:messenger, :reference_image_mode, :data_url) do
+      :public_url -> reference_url(storage_key)
+      :data_url -> reference_data_url(storage_key)
+    end
+  end
+
   def reference_data_url(storage_key) do
     path = Path.join(base_dir(), storage_key)
 

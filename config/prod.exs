@@ -32,5 +32,7 @@ config :swoosh, local: false
 # Do not print debug messages in production
 config :logger, level: :info
 
+config :messenger, :reference_image_mode, :public_url # Отдаем PUBLIC URL для продакшн окружения
+
 # Runtime production configuration, including reading
 # of environment variables, is done on config/runtime.exs.

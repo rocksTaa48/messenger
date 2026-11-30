@@ -605,8 +605,7 @@ defmodule Messenger.Chats do
 
   def get_image_by_thumb_storage_key(key) do
     pattern = "#{key}.%"
-
-    from(i in ChatImage, where: like(i.storage_key, ^pattern))
+    from(i in ChatImage, where: like(i.thumb_storage_key, ^pattern))
     |> Repo.one()
   end
 

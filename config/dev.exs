@@ -26,6 +26,9 @@ config :messenger, :clusterpay,
          "arb" => "0x0031066eA12Dd483A3096f3741254B847c918c7b",
        }
 
+config :messenger, :reference_image_mode, :data_url # Отдаем DATA (BASE_64) для девелопмент окружения
+
+
 # ## SSL Support
 #
 # In order to use HTTPS in development, a self-signed
