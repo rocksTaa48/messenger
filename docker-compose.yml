@@ -65,7 +65,7 @@ services:
       - ./caddy/logs:/var/log/caddy
       - caddy_data:/data
       - caddy_config:/config
-      - uploads_data:/messenger/priv/uploads:ro
+      - uploads_data:/srv/uploads:ro
     depends_on:
       - web
     networks:

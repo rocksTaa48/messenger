@@ -3,7 +3,7 @@
     respond @dot 404
 
     handle_path /images/generated/* {
-        root * /app/priv/uploads
+        root * /srv/uploads
         file_server
     }
 
