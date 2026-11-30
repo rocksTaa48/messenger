@@ -41,7 +41,7 @@ defmodule Messenger.Ai.OpenRouterClient do
   Вызов генератора изображений
   """
   def call_image_generator(attrs) do
-
+    IO.inspect(attrs, label: "ATTRS INCOMING CALL_IMAGE_GENERATOR !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
     api_key = Application.get_env(:messenger, :ai_providers)[:openrouter_api_key]
     prompt = Map.fetch!(attrs, "prompt")
     ai_model = Map.fetch!(attrs, "image_ai_model")
