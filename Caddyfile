@@ -2,8 +2,8 @@
     @dot path */.git/* */.env */.aws/* */.ssh/* */.svn/*
     respond @dot 404
 
-    handle_path /uploads/* {
-        root * /messenger/priv/uploads
+    handle_path /images/generated/* {
+        root * /app/priv/uploads
         file_server
     }
 
