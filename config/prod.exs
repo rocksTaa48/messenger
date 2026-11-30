@@ -33,6 +33,6 @@ config :swoosh, local: false
 config :logger, level: :info
 
 config :messenger, :reference_image_mode, :public_url # Отдаем PUBLIC URL для продакшн окружения
-
+config :messenger, :public_base_url, "https://62.133.62.80.sslip.io"
 # Runtime production configuration, including reading
 # of environment variables, is done on config/runtime.exs.
