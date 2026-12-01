@@ -55,7 +55,7 @@
 
         const padding = 20;
         const maxWidth = window.innerWidth - padding * 2;
-        const maxHeight = window.innerHeight - padding * 4;
+        const maxHeight = window.innerHeight - padding * 2;
         const aspectRatio = rect.width / rect.height;
 
         let targetWidth = maxWidth;
@@ -77,6 +77,16 @@
         border-radius: 24px;
     `;
     }
+
+
+    function handleDownloadFromOverview(msg: any) {
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+            window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
+        }
+        handleSendToTelegram(msg);
+        closeImageOverview();
+    }
+
 
     export let messages: Array<{
         id: string | number;
@@ -181,8 +191,7 @@
                 <!-- Успешная картинка -->
                 <div
                         use:imageOverview={{
-            onOpen: (detail) => openImageOverview(msg, detail),
-            onClose: closeImageOverview
+            onOpen: (detail) => openImageOverview(msg, detail)
         }}
                         class="relative w-full max-w-[280px] rounded-[20px] overflow-hidden border border-white/5 shadow-md bg-black/20 select-none touch-pan-y transition-transform duration-200 active:scale-[0.98]"
                         class:opacity-0={overviewState?.msg.id === msg.id}
@@ -292,24 +301,76 @@
         </div>
     {/if}
 {/each}
-
+<svelte:window
+        on:pointerdown={(e) => {
+        if (!overviewState || !overviewState.isExpanded) return;
+        const target = e.target as HTMLElement;
+        if (!target.closest('[data-overview-keep]')) {
+            closeImageOverview();
+        }
+    }}
+/>
+<!-- iOS стайл Оверлей -->
 {#if overviewState}
-    <div class="fixed inset-0 z-50 pointer-events-none">
+    <div
+            class="fixed inset-0 z-20 select-none touch-none overscroll-none"
+            on:touchmove|preventDefault
+            on:wheel|preventDefault
+    >
+        <!-- Размытый тёмный фон -->
         <div
-                class="absolute inset-0 bg-black/60 backdrop-blur-xl transition-opacity duration-300 ease-out"
+                class="absolute inset-0 bg-black/75 backdrop-blur-xl transition-opacity duration-300 ease-out"
                 class:opacity-100={overviewState.isExpanded}
                 class:opacity-0={!overviewState.isExpanded}
         ></div>
 
-        <div
-                class="fixed overflow-hidden shadow-2xl border border-white/15 bg-black/40 will-change-[top,left,width,height]"
-                style="{getOverviewStyle(overviewState)} transition: all 320ms cubic-bezier(0.22, 1.15, 0.36, 1);"
+        <!-- Летающая картинка (z-10) -->
+        <div class="fixed z-10 overflow-hidden shadow-2xl border border-white/15 bg-black/40 will-change-[top,left,width,height]"
+             style="{getOverviewStyle(overviewState)} transition: all 320ms cubic-bezier(0.22, 1.15, 0.36, 1);"
         >
             <img
                     src={overviewState.msg.image_url}
                     alt="Preview"
-                    class="w-full h-full object-cover"
+                    draggable="false"
+                    class="w-full h-full object-cover select-none"
             />
+        </div>
+
+        <!-- Панель кнопок, низ экрана и поверх картинки (z-20) -->
+        <div
+                data-overview-keep
+                class="fixed bottom-[96px] left-1/2 -translate-x-1/2 z-20 flex items-center gap-6 transition-all duration-300 ease-out"
+                class:opacity-100={overviewState.isExpanded}
+                class:translate-y-0={overviewState.isExpanded}
+                class:opacity-0={!overviewState.isExpanded}
+                class:translate-y-4={!overviewState.isExpanded}
+        >
+            <!-- Кнопка Закрыть (X)
+            <button
+                    type="button"
+                    on:click={closeImageOverview}
+                    class="w-18 h-18 rounded-full bg-red-500/25 hover:bg-red-500/60 active:scale-90 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white shadow-xl"
+                    title="Закрыть"
+            >
+                <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button> -->
+
+            <!-- Кнопка Отправить/Скачать в бота -->
+            <button type="button"
+                    on:click={() => handleDownloadFromOverview(overviewState.msg)}
+                    class="relative w-18 h-18 rounded-full overflow-hidden border border-white/80 flex
+                     items-center justify-center text-white shadow-xl bg-[#2481cc]/70 hover:bg-[#2481cc]/80
+                      active:scale-90 transition-[background-color,transform] duration-150"
+                    title="Отправить в Telegram"
+            >
+                <div class="absolute inset-0 bg-[#2481cc] filter blur-xl -z-10"></div>
+
+                <svg class="w-8 h-8 relative z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+            </button>
         </div>
     </div>
 {/if}

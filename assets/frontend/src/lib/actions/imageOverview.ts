@@ -6,25 +6,24 @@ export interface ImageOverviewDetail {
 export interface ImageOverviewConfig {
     duration?: number;
     onOpen: (detail: ImageOverviewDetail) => void;
-    onClose: () => void;
 }
 
 export function imageOverview(node: HTMLElement, config: ImageOverviewConfig) {
-    let { duration = 350, onOpen, onClose } = config;
+    let { duration = 350, onOpen } = config;
     let pressTimer: number;
-    let isOverviewActive = false;
+    let isTriggered = false;
     let startX = 0;
     let startY = 0;
 
     function startPress(event: PointerEvent) {
         if (event.button !== 0 && event.pointerType !== 'touch') return;
 
-        isOverviewActive = false;
+        isTriggered = false;
         startX = event.clientX;
         startY = event.clientY;
 
         pressTimer = window.setTimeout(() => {
-            isOverviewActive = true;
+            isTriggered = true;
 
             if (window.Telegram?.WebApp?.HapticFeedback) {
                 window.Telegram.WebApp.HapticFeedback.impactOccurred('medium');
@@ -42,18 +41,16 @@ export function imageOverview(node: HTMLElement, config: ImageOverviewConfig) {
             clearTimeout(pressTimer);
         }
 
-        if (isOverviewActive) {
-            if (event) {
-                event.preventDefault();
-                event.stopPropagation();
-            }
-            isOverviewActive = false;
-            onClose();
+        // Блокируем последующий клик при отпускании пальца, чтобы не закрыть оверлей сразу же
+        if (isTriggered && event) {
+            event.preventDefault();
+            event.stopPropagation();
         }
+        isTriggered = false;
     }
 
     function movePress(event: PointerEvent) {
-        if (isOverviewActive) return;
+        if (isTriggered) return;
 
         const moveX = Math.abs(event.clientX - startX);
         const moveY = Math.abs(event.clientY - startY);
@@ -77,7 +74,6 @@ export function imageOverview(node: HTMLElement, config: ImageOverviewConfig) {
         update(newConfig: ImageOverviewConfig) {
             duration = newConfig.duration ?? 350;
             onOpen = newConfig.onOpen;
-            onClose = newConfig.onClose;
         },
         destroy() {
             clearTimeout(pressTimer);
