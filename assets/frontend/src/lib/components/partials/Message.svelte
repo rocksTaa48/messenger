@@ -4,7 +4,79 @@
     import Icons from './Icons.svelte';
     import { appState } from '../../../stores/socketStore';
     import { sendImageToTelegram } from '../../../stores/sockets/chat';
-    import { createEventDispatcher } from 'svelte';
+    import { createEventDispatcher, tick } from 'svelte';
+    import { imageOverview, type ImageOverviewDetail } from '../../actions/imageOverview'
+
+    let overviewState: {
+        msg: any;
+        rect: DOMRect;
+        isExpanded: boolean;
+    } | null = null;
+
+    async function openImageOverview(msg: any, detail: ImageOverviewDetail) {
+        overviewState = {
+            msg,
+            rect: detail.rect,
+            isExpanded: false
+        };
+
+        await tick();
+        requestAnimationFrame(() => {
+            if (overviewState) {
+                overviewState = { ...overviewState, isExpanded: true };
+            }
+        });
+    }
+
+    function closeImageOverview() {
+        if (!overviewState) return;
+
+        overviewState = { ...overviewState, isExpanded: false };
+
+        setTimeout(() => {
+            if (overviewState && !overviewState.isExpanded) {
+                overviewState = null;
+            }
+        }, 300);
+    }
+
+    function getOverviewStyle(state: NonNullable<typeof overviewState>) {
+        const { rect, isExpanded } = state;
+
+        if (!isExpanded) {
+            return `
+            top: ${rect.top}px;
+            left: ${rect.left}px;
+            width: ${rect.width}px;
+            height: ${rect.height}px;
+            border-radius: 20px;
+        `;
+        }
+
+        const padding = 20;
+        const maxWidth = window.innerWidth - padding * 2;
+        const maxHeight = window.innerHeight - padding * 4;
+        const aspectRatio = rect.width / rect.height;
+
+        let targetWidth = maxWidth;
+        let targetHeight = targetWidth / aspectRatio;
+
+        if (targetHeight > maxHeight) {
+            targetHeight = maxHeight;
+            targetWidth = targetHeight * aspectRatio;
+        }
+
+        const targetLeft = (window.innerWidth - targetWidth) / 2;
+        const targetTop = (window.innerHeight - targetHeight) / 2;
+
+        return `
+        top: ${targetTop}px;
+        left: ${targetLeft}px;
+        width: ${targetWidth}px;
+        height: ${targetHeight}px;
+        border-radius: 24px;
+    `;
+    }
 
     export let messages: Array<{
         id: string | number;
@@ -107,12 +179,34 @@
 
             {:else if msg.image_url}
                 <!-- Успешная картинка -->
-                <div class="relative w-full max-w-[280px] rounded-[20px] overflow-hidden border border-white/5 shadow-md bg-black/20"
-                     style={msg.image_width && msg.image_height ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};` : 'aspect-ratio: 1 / 1;'}>
-                    <img src={msg.image_url} alt="Generated image" loading="eager" class="block w-full h-full object-cover animate-reveal" on:load={() => dispatch('imageLoaded')} />
+                <div
+                        use:imageOverview={{
+            onOpen: (detail) => openImageOverview(msg, detail),
+            onClose: closeImageOverview
+        }}
+                        class="relative w-full max-w-[280px] rounded-[20px] overflow-hidden border border-white/5 shadow-md bg-black/20 select-none touch-pan-y transition-transform duration-200 active:scale-[0.98]"
+                        class:opacity-0={overviewState?.msg.id === msg.id}
+                        style={msg.image_width && msg.image_height ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};` : 'aspect-ratio: 1 / 1;'}
+                >
+                    <img
+                            src={msg.image_url}
+                            alt="Generated image"
+                            loading="eager"
+                            draggable="false"
+                            class="block w-full h-full object-cover animate-reveal pointer-events-none select-none"
+                            on:load={() => dispatch('imageLoaded')}
+                    />
                     <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between">
-                        <div class="px-2 py-1 rounded-full bg-black/40 backdrop-blur-md text-[9px] font-bold text-white/70">{formatTime(msg.created_at)}</div>
-                        <button type="button" on:click={() => handleSendToTelegram(msg)} class="w-7 h-7 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white/70 hover:text-white hover:bg-black/60 active:scale-95 transition-all flex-shrink-0" title="Отправить в Telegram">
+                        <div class="px-2 py-1 rounded-full bg-black/40 backdrop-blur-md text-[9px] font-bold text-white/70">
+                            {formatTime(msg.created_at)}
+                        </div>
+                        <button
+                                type="button"
+                                on:pointerdown|stopPropagation
+                                on:click={() => handleSendToTelegram(msg)}
+                                class="w-7 h-7 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white/70 hover:text-white hover:bg-black/60 active:scale-95 transition-all flex-shrink-0"
+                                title="Отправить в Telegram"
+                        >
                             <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                         </button>
                     </div>
@@ -198,6 +292,27 @@
         </div>
     {/if}
 {/each}
+
+{#if overviewState}
+    <div class="fixed inset-0 z-50 pointer-events-none">
+        <div
+                class="absolute inset-0 bg-black/60 backdrop-blur-xl transition-opacity duration-300 ease-out"
+                class:opacity-100={overviewState.isExpanded}
+                class:opacity-0={!overviewState.isExpanded}
+        ></div>
+
+        <div
+                class="fixed overflow-hidden shadow-2xl border border-white/15 bg-black/40 will-change-[top,left,width,height]"
+                style="{getOverviewStyle(overviewState)} transition: all 320ms cubic-bezier(0.22, 1.15, 0.36, 1);"
+        >
+            <img
+                    src={overviewState.msg.image_url}
+                    alt="Preview"
+                    class="w-full h-full object-cover"
+            />
+        </div>
+    </div>
+{/if}
 
 <style>
     /* Сброс отступов по краям бабла — иначе первый/последний <p> раздувают пузырь */
