@@ -4,6 +4,7 @@ defmodule Messenger.Chats do
   alias Ecto.Multi
   alias Messenger.Repo
   alias Messenger.Accounts.Transaction
+  alias Messenger.Storage
   alias Messenger.Chats.{Chat, Message, Group, PinnedChat, ChatSummary, ImageSession, ChatImage}
 
   @doc"""
@@ -23,28 +24,69 @@ defmodule Messenger.Chats do
     end
   end
 
-  @doc """
-  Функция get_ai_context это контекст для AI:
-  """
-  # Окно контекста для чат бота
+  # ========================================================================================================
+  # ---------------------------------- ОКНО КОНТЕКСТА ДЛЯ ТЕКСТ БОТА ---------------------------------------
+  # ========================================================================================================
+
+  @max_live_images 2
   def get_ai_context(chat_id) do
-    chat_id
-    |> fetch_pairs()
-    |> Enum.flat_map(fn %{user_msg: u, assistant_msg: a} ->
-      [
-        %{role: "user", content: u.content},
-        %{role: "assistant", content: a.content}
-      ]
+    flat =
+      chat_id
+      |> fetch_pairs()
+      |> Enum.flat_map(fn %{user_msg: u, assistant_msg: a} ->
+        [%{role: "user", msg: u}, %{role: "assistant", msg: a}]
+      end)
+
+    live =
+      flat
+      |> Enum.with_index()
+      |> Enum.filter(fn
+        {%{role: "user", msg: m}, _i} -> is_binary(m.metadata["thumb_storage_key"])
+        _ -> false
+      end)
+      |> Enum.map(fn {_, i} -> i end)
+      |> Enum.take(-@max_live_images)
+      |> MapSet.new()
+
+    flat
+    |> Enum.with_index()
+    |> Enum.map(fn {%{role: role, msg: m}, i} ->
+      key =
+        if role == "user" and MapSet.member?(live, i),
+           do: m.metadata["thumb_storage_key"],
+           else: nil
+
+      %{role: role, content: build_content(m, key)}
     end)
   end
 
-  # Окно контекста для оркестратора
+  defp build_content(message, nil) do
+    [%{"type" => "text", "text" => message.content || ""}]
+  end
+
+  defp build_content(message, storage_key) do
+    case Storage.reference_url(storage_key) do
+      {:ok, url} ->
+        [
+          %{"type" => "text", "text" => message.content || ""},
+          %{"type" => "image_url", "image_url" => %{"url" => url}}
+        ]
+
+      {:error, _} ->
+        [%{"type" => "text", "text" => message.content || ""}]
+    end
+  end
+
+  # ========================================================================================================
+  # ---------------------------------- ОКНО КОНТЕКСТА ДЛЯ ОРКЕСТРАТОРА -------------------------------------
+  # ========================================================================================================
+
   def get_orchestrator_context(chat_id) do
     chat_id
     |> fetch_pairs()
     |> Enum.flat_map(fn %{user_msg: u, assistant_msg: a} ->
       [
-        %{role: "user", content: u.content},
+        %{role: "user", content: serialize_user_turn(u)},
         %{role: "assistant", content: serialize_image_turn(a)}
       ]
     end)
@@ -68,6 +110,12 @@ defmodule Messenger.Chats do
       "input_reference_id" => metadata["input_reference_id"]
     }
     |> maybe_put("generated_image_id", metadata["generated_image_id"])
+    |> Jason.encode!()
+  end
+
+  defp serialize_user_turn(%Message{content: content, metadata: metadata}) do
+    %{"text" => content}
+    |> maybe_put("user_attached_image", metadata["thumb_storage_key"])
     |> Jason.encode!()
   end
 
@@ -184,15 +232,8 @@ defmodule Messenger.Chats do
         query = if before_cursor, do: from(m in query, where: m.inserted_at < ^before_cursor), else: query
 
         messages = Repo.all(query)
-
-        if chat.is_image_session do
-          messages
-          |> Repo.preload(:chat_images)
-          |> Enum.reverse()
-        else
-          messages
-          |> Enum.reverse()
-        end
+        |> Repo.preload(:chat_images)
+        |> Enum.reverse()
     end
   end
 
@@ -450,12 +491,15 @@ defmodule Messenger.Chats do
     content = Map.get(attrs, "content")
     is_audio = Map.get(attrs, "is_audio",false)
     is_image_session = Map.get(attrs, "is_image_session", false)
+    thumb_storage_key = Map.get(attrs, "thumb_storage_key", nil)
+    thumb_width = Map.get(attrs, "thumb_width", nil)
+    thumb_height = Map.get(attrs, "thumb_height", nil)
     case chat do
       nil ->
         last_message = content |> String.slice(0, 100)
         Multi.new()
 
-        # 1: Создаем чат со всеми обязательными полями
+        # Создаем чат со всеми обязательными полями
         |> Multi.insert(:chat, Chat.changeset(%Chat{}, %{
           "user_id" => user_id,
           "ai_model_id" => String.to_integer(to_string(ai_model_id)),
@@ -464,18 +508,19 @@ defmodule Messenger.Chats do
           "is_image_session" => is_image_session
         }))
 
-          # 2: Собственно сообщение от пользователя
+        # Собственно сообщение от пользователя
         |> Multi.insert(:message, fn %{chat: chat} ->
           Message.changeset(%Message{}, %{
             "chat_id" => chat.id,
             "content" => content,
             "ai_model_id" => String.to_integer(to_string(ai_model_id)),
             "role" => "user",
-            "is_audio" => is_audio
+            "is_audio" => is_audio,
+            "metadata" => build_user_message_metadata(thumb_storage_key, thumb_width, thumb_height)
           })
         end)
 
-          # 3: Инициализируем ImageSession при старте чата
+        # Инициализируем ImageSession при старте чата
         |> Multi.run(:image_session, fn repo, %{chat: chat} ->
           if is_image_session do
             repo.insert(ImageSession.changeset(
@@ -484,6 +529,25 @@ defmodule Messenger.Chats do
                 "ai_model_id" => String.to_integer(to_string(image_ai_model_id))
               })
             )
+          else
+            {:ok, nil}
+          end
+        end)
+
+        # Создаем ChatImage при наличии пикчи от пользователя
+        |> Multi.run(:chat_image, fn repo, %{message: message} ->
+          if thumb_storage_key do
+            repo.insert(ChatImage.changeset(
+              %ChatImage{}, %{
+                message_id: message.id,
+                storage_key: thumb_storage_key,
+                thumb_storage_key: thumb_storage_key,
+                metadata: %{
+                  "thumb_width"  => thumb_width,
+                  "thumb_height" => thumb_height,
+                }
+              }
+            ))
           else
             {:ok, nil}
           end
@@ -501,8 +565,28 @@ defmodule Messenger.Chats do
           "ai_model_id" => String.to_integer(to_string(ai_model_id)),
           "content" => content,
           "role" => "user",
-          "is_audio" => is_audio
+          "is_audio" => is_audio,
+          "metadata" => build_user_message_metadata(thumb_storage_key, thumb_width, thumb_height)
         }))
+
+        # Создаем ChatImage при наличии пикчи от пользователя
+        |> Multi.run(:chat_image, fn repo, %{message: message} ->
+          if thumb_storage_key do
+            repo.insert(ChatImage.changeset(
+              %ChatImage{}, %{
+                message_id: message.id,
+                storage_key: thumb_storage_key,
+                thumb_storage_key: thumb_storage_key,
+                metadata: %{
+                  "thumb_width"  => thumb_width,
+                  "thumb_height" => thumb_height,
+                }
+              }
+            ))
+          else
+            {:ok, nil}
+          end
+        end)
 
         |> Multi.update(:chat, Chat.changeset_for_update_last_message_or_model(chat, %{
           "last_message" => last_message,
@@ -511,6 +595,19 @@ defmodule Messenger.Chats do
         |> Repo.transaction()
     end
   end
+
+  defp build_user_message_metadata(thumb_storage_key, thumb_width, thumb_height)
+       when is_binary(thumb_storage_key) and thumb_storage_key != "" do
+    %{
+      "thumb_storage_key" => Path.rootname(thumb_storage_key),
+      "thumb_width" => thumb_width,
+      "thumb_height" => thumb_height
+    }
+  end
+
+  defp build_user_message_metadata(_thumb_storage_key, _thumb_width, _thumb_height), do: %{}
+
+
 
   def create_assistant_message(%{
     user_id: user_id,
@@ -585,7 +682,7 @@ defmodule Messenger.Chats do
   end
 
   #==================================================
-  #--UPDATE_ORCHESTRATOR_PROMPT_AFTER_IMG_GENERATED--
+  #- UPDATE_ORCHESTRATOR_PROMPT_AFTER_IMG_GENERATED -
   #==================================================
 
   def update_orchestrator_prompt(message_id, image_id) do
@@ -600,7 +697,7 @@ defmodule Messenger.Chats do
   end
 
   #==================================================
-  #------------------GET_IMAGE-----------------------
+  #------------------ GET_IMAGE ---------------------
   #==================================================
 
   def get_image_by_thumb_storage_key(key) do
@@ -610,7 +707,7 @@ defmodule Messenger.Chats do
   end
 
   #==================================================
-  #---------------MARK_MESSAGE_STATUS----------------
+  #-------------- MARK_MESSAGE_STATUS ---------------
   #==================================================
 
   def mark_message_error!(message_id, reason) when is_binary(reason) do

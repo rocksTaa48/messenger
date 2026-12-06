@@ -26,6 +26,9 @@ defmodule Messenger.Chats.PayloadParams do
     field :format, :string
     field :base64, :string
     field :is_image_session, :boolean, default: false
+    field :thumb_storage_key, :string
+    field :image_width, :integer
+    field :image_height, :integer
     field :ai_transcript_model_id, :integer
     field :profile_overrides, :map, default: %{}
   end
@@ -47,7 +50,12 @@ defmodule Messenger.Chats.PayloadParams do
       :format,
       :ai_model_id,
       :ai_transcript_model_id,
+      # image_session
       :is_image_session,
+      :thumb_storage_key,
+      :image_width,
+      :image_height,
+      # profile overrides
       :profile_overrides
     ])
     |> update_change(:profile_overrides, &sanitize_overrides/1)
@@ -57,6 +65,8 @@ defmodule Messenger.Chats.PayloadParams do
     |> validate_number(:message_id, greater_than: 0)
     |> validate_number(:ai_model_id, greater_than: 0)
     |> validate_number(:ai_transcript_model_id, greater_than: 0)
+    |> validate_number(:image_width, greater_than: 0)
+    |> validate_number(:image_height, greater_than: 0)
     |> validate_length(:base64, max: 14_000_000, message: "base64 too large (max ~10MB decoded)")
     |> validate_inclusion(:action, @allowed_actions, message: "unknown_action")
     |> apply_action(:validate) # Возвращает {:ok, %MessageParams{}} при удаче или {:error, changeset} при ошибке

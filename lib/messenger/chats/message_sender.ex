@@ -1,8 +1,9 @@
 defmodule Messenger.Chats.MessageSender do
   alias Messenger.Chats
+  alias Messenger.Storage
   alias Messenger.AiProfiles
   alias Messenger.Serializer
-  alias Messenger.Chats.ChatWorker
+  alias Messenger.Chats.{ChatWorker, ChatImage}
   alias Messenger.Ai.{
     MessageStreaming,
     CreateSummaryForChat,
@@ -19,23 +20,29 @@ defmodule Messenger.Chats.MessageSender do
         unless handle_session(image_session) do
           send_run(%{
             "user_id" => current_user.id,
-            "user_status" => current_user.status,
-            "chat_id" => data.chat_id,
-            "temp_id" => data.temp_id,
-            "content" => data.text,
-            "is_audio" => data.is_audio,
-            "ai_profile" => ai_profile,
-            "ai_model" => ai_model
+            "user_status"         => current_user.status,
+            "chat_id"             => data.chat_id,
+            "temp_id"             => data.temp_id,
+            "content"             => data.text,
+            "is_audio"            => data.is_audio,
+            "ai_profile"          => ai_profile,
+            "ai_model"            => ai_model,
+            "thumb_storage_key"   => data.thumb_storage_key,
+            "image_width"         => data.image_width,
+            "image_height"        => data.image_height
           })
         else
           send_orchestrator_run(current_user, %{
-            "chat_id" => data.chat_id,
-            "temp_id" => data.temp_id,
-            "content" => data.text,
-            "is_audio" => data.is_audio,
-            "ai_profile" => ai_profile,
-            "ai_model" => ai_model,
-            "image_session" => image_session
+            "chat_id"             => data.chat_id,
+            "temp_id"             => data.temp_id,
+            "content"             => data.text,
+            "is_audio"            => data.is_audio,
+            "ai_profile"          => ai_profile,
+            "ai_model"            => ai_model,
+            "image_session"       => image_session,
+            "thumb_storage_key"   => data.thumb_storage_key,
+            "image_width"         => data.image_width,
+            "image_height"        => data.image_height
           })
         end
     end
@@ -83,11 +90,25 @@ defmodule Messenger.Chats.MessageSender do
   end
 
   defp retry_image(current_user, chat, assistant_msg, image_session) do
+    reference_image =
+      case assistant_msg.metadata do
+        %{"edit" => true, "input_reference_id" => ref_id} when is_binary(ref_id) ->
+          case Chats.get_image_by_thumb_storage_key(ref_id) do
+            %ChatImage{thumb_storage_key: key} ->
+              key
+            nil ->
+              nil
+          end
+        _ ->
+          nil
+      end
+
     ImageGeneration.start_generation(current_user, %{
       "image_ai_model" => AiProfiles.get_ai_model(image_session.ai_model_id),
       "image_prompt" => assistant_msg.content,
       "message_id" => assistant_msg.id,
-      "chat_id" => chat.id
+      "chat_id" => chat.id,
+      "reference_image" => reference_image
     })
   end
 
@@ -100,6 +121,9 @@ defmodule Messenger.Chats.MessageSender do
     content = Map.get(attrs, "content")
     is_audio = Map.get(attrs, "is_audio")
     temp_id = Map.get(attrs, "temp_id")
+    thumb_storage_key = Map.get(attrs, "thumb_storage_key", nil)
+    thumb_width = Map.get(attrs, "image_width")
+    thumb_height = Map.get(attrs, "image_height")
 
     naming_ai_profile =  AiProfiles.get_default_system_user_ai_profile("naming", user_status)
     serialized_ai_profile = Serializer.profile_for_api_serialize(ai_profile)
@@ -112,6 +136,9 @@ defmodule Messenger.Chats.MessageSender do
       "overrides" => overrides,
       "user_id" => user_id,
       "is_audio" => is_audio,
+      "thumb_storage_key" => thumb_storage_key,
+      "thumb_width" => thumb_width,
+      "thumb_height" => thumb_height
     }
 
     case Chats.create_user_message(complete_attrs) do
@@ -132,6 +159,18 @@ defmodule Messenger.Chats.MessageSender do
         # Собираем контекст суммаризация и предыдушие сообщения
         summaries = Chats.get_summaries(chat.id)
         context = Chats.get_ai_context(chat.id)
+        reference_image =
+          case message.metadata do
+            %{"thumb_storage_key" => storage_key} when is_binary(storage_key) ->
+              case Chats.get_image_by_thumb_storage_key(storage_key) do
+                %ChatImage{thumb_storage_key: key} ->
+                  key
+                nil ->
+                  nil
+              end
+            _ ->
+              nil
+          end
 
         case ChatWorker.start_generation(%{
           chat_id: chat.id,
@@ -140,7 +179,7 @@ defmodule Messenger.Chats.MessageSender do
           ai_profile: serialized_ai_profile,
           context: context,
           summaries: summaries,
-          content: message.content,
+          content: build_stream_content(message, reference_image),
           temp_id: temp_id,
           request_id: message.id
         }) do
@@ -166,6 +205,9 @@ defmodule Messenger.Chats.MessageSender do
     content = Map.get(attrs, "content")
     is_audio = Map.get(attrs, "is_audio")
     temp_id = Map.get(attrs, "temp_id")
+    thumb_storage_key = Map.get(attrs, "thumb_storage_key", nil)
+    thumb_width = Map.get(attrs, "image_width")
+    thumb_height = Map.get(attrs, "image_height")
 
     naming_ai_profile =  AiProfiles.get_default_system_user_ai_profile("naming", current_user.status)
     serialized_ai_profile = Serializer.profile_for_api_serialize(ai_profile)
@@ -179,12 +221,15 @@ defmodule Messenger.Chats.MessageSender do
       "user_id" => current_user.id,
       "is_audio" => is_audio,
       "image_ai_model_id" => image_ai_model_id,
-      "is_image_session" => true
+      "is_image_session" => true,
+      "thumb_storage_key" => thumb_storage_key,
+      "thumb_width" => thumb_width,
+      "thumb_height" => thumb_height
     }
 
     case Chats.create_user_message(complete_attrs) do
-      {:error, _failed_step, _failed_value, _changesets} ->
-        {:error, IO.inspect(_changesets, label: "db_insert_failed")}
+      {:error, failed_step, failed_value, _changesets} ->
+        {:error, IO.inspect({failed_step, failed_value}, label: "db_failed_reason")}
 
       {:ok, %{chat: chat, message: message}} ->
         # Если чата в вызове небыло, то стартуем нейминг, так как пишем в новом чате
@@ -201,13 +246,15 @@ defmodule Messenger.Chats.MessageSender do
         # Собираем контекст
         context = Chats.get_orchestrator_context(chat.id)
         image_ai_model = AiProfiles.get_ai_model(image_ai_model_id)
+        content = build_user_content(message.content, message.metadata["thumb_storage_key"])
+
         CreateOrchestratorMessage.start_generation(current_user, %{
           "chat_id" => chat.id,
           "ai_model" => ai_model,
           "ai_profile" => serialized_ai_profile,
           "image_ai_model" => image_ai_model,
           "context" => context,
-          "content" => message.content,
+          "content" => content,
           "temp_id" => temp_id,
           "request_id" => message.id
         })
@@ -218,6 +265,18 @@ defmodule Messenger.Chats.MessageSender do
   defp trigger_stream(current_user, chat, message, ai_model, serialized_ai_profile, temp_id) do
     summaries = Chats.get_summaries(chat.id)
     context = Chats.get_ai_context(chat.id)
+    reference_image =
+      case message.metadata do
+        %{"thumb_storage_key" => storage_key} when is_binary(storage_key) ->
+          case Chats.get_image_by_thumb_storage_key(storage_key) do
+            %ChatImage{thumb_storage_key: key} ->
+              key
+            nil ->
+              nil
+          end
+        _ ->
+          nil
+      end
 
     case ChatWorker.start_generation(%{
       chat_id: chat.id,
@@ -226,7 +285,7 @@ defmodule Messenger.Chats.MessageSender do
       ai_profile: serialized_ai_profile,
       context: context,
       summaries: summaries,
-      content: message.content,
+      content: build_stream_content(message, reference_image),
       temp_id: temp_id,
       request_id: message.id
     }) do
@@ -274,4 +333,33 @@ defmodule Messenger.Chats.MessageSender do
 
   defp handle_session(session) when session in [%{}, nil, false], do: false
   defp handle_session(%{} = session), do: true
+
+  defp build_user_content(text, attached_image_id) do
+    data =
+      %{"text" => text || ""}
+      |> maybe_put_attachment(attached_image_id)
+
+    Jason.encode!(data)
+  end
+
+  defp maybe_put_attachment(data, nil), do: data
+  defp maybe_put_attachment(data, ""), do: data
+  defp maybe_put_attachment(data, image_id), do: Map.put(data, "attached_image_id", image_id)
+
+  defp build_stream_content(message, nil) do
+    [%{"type" => "text", "text" => message.content || ""}]
+  end
+
+  defp build_stream_content(message, storage_key) do
+    case Storage.get_reference_for_ai(storage_key) do
+      {:ok, url} ->
+        [
+          %{"type" => "text", "text" => message.content || ""},
+          %{"type" => "image_url", "image_url" => %{"url" => url}}
+        ]
+
+      {:error, _} ->
+        [%{"type" => "text", "text" => message.content || ""}]
+    end
+  end
 end

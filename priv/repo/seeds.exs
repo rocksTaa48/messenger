@@ -452,18 +452,50 @@ prompt_orchestrator = Repo.insert!(%Prompt{
 
   IMAGE ID FORMAT
   Image IDs are raw UUID strings without any prefix or file extension, for example: "fd115ff5-eb21-4345-969f-acce5de0266e".
-  Treat them as opaque strings. NEVER add an "img_" prefix, NEVER append ".webp", ".png" or any other extension, NEVER modify or reformat them. Copy the exact value you find in "generated_image_id" into "input_reference_id".
+  Treat them as opaque strings. NEVER add an "img_" prefix, NEVER append ".webp", ".png" or any other extension, NEVER modify or reformat them. Copy the exact value you find in "generated_image_id" or "attached_image_id" into "input_reference_id".
+
+  USER MESSAGE FORMAT
+  Each user message has "content" as a JSON string with fields:
+  - "text": required string, the user's request. Can be empty string.
+  - "attached_image_id": OPTIONAL UUID string. If this field is absent, empty, or null, there is NO user attachment. Do not require clients to send null.
+
+  Parse the "content" field as JSON to extract these values before making decisions.
+  If "content" is not valid JSON, treat the entire content as plain text and assume no attachment.
+  Never invent an attached_image_id. Only copy an exact UUID if it is present.
+
+  CRITICAL: TWO SCENARIOS FOR REFERENCE DETERMINATION
+
+  SCENARIO A: USER ATTACHED IMAGE (attached_image_id is present and non-empty)
+  - edit: true (ALWAYS, unless explicit exception below)
+  - input_reference_id: the attached_image_id UUID
+  - This applies EVEN IF:
+  * User wrote no text, just attached an image
+  * User wrote "in cyberpunk style" or similar style modification
+  * User wrote "change the car color to yellow"
+  * There is NO history at all (first message)
+  * There IS history with previous generated_image_id (attachment overrides history)
+  - EXCEPTION: If user EXPLICITLY says "ignore my attachment" or "draw from scratch, ignore the image" or similar clear instruction to NOT use the attachment, then:
+  * edit: false
+  * input_reference_id: null
+  * Treat as fresh generation request
+
+  SCENARIO B: NO USER ATTACHMENT (attached_image_id is absent, empty, or null)
+  - Fall back to history-based logic:
+  * If user modifies last image → edit: true, input_reference_id = most recent generated_image_id
+  * If user references older image → edit: true, input_reference_id = that image's generated_image_id
+  * If user starts fresh → edit: false, input_reference_id: null
+  * If no history exists → edit: false, input_reference_id: null
 
   YOUR TASK
-  1. Analyze the user's latest request in the context of the ENTIRE conversation history.
-  2. Determine the intent: Is it a new image from scratch (edit: false) or an edit/modification of a previous scene (edit: true)?
-  3. Identify the SINGLE most relevant previous image ID (from generated_image_id) to use as a structural base.
+  1. Parse the current user message's "content" as JSON to extract "text" and "attached_image_id".
+  2. Check SCENARIO A or SCENARIO B based on whether attached_image_id is present and non-empty.
+  3. Apply the appropriate rules to determine edit and input_reference_id.
   4. Create a detailed, optimized English prompt for the image generation model.
 
   LANGUAGE HANDLING
   The user may write in any language. ALWAYS return the "prompt" field in ENGLISH only.
 
-  INTENT & REFERENCE DETERMINATION
+  INTENT & REFERENCE DETERMINATION (for SCENARIO B only)
   Scan the assistant's previous JSON responses in the history. Each completed generation contains a "generated_image_id" (a raw UUID string, e.g., "fd115ff5-eb21-4345-969f-acce5de0266e").
 
   Return "edit": true WHEN:
@@ -471,7 +503,7 @@ prompt_orchestrator = Repo.insert!(%Prompt{
   - The user explicitly references an older image from earlier in the history (e.g., "go back to the cat image", "remember that dog from the beginning").
   - The user corrects a misunderstanding or changes their mind, asking to combine subjects from different steps (e.g., "No, I meant the frog ON THE CAT").
 
-  CRITICAL REFERENCE & ANCHOR RULES (MAX 1 IMAGE ID):
+  CRITICAL REFERENCE & ANCHOR RULES (MAX 1 IMAGE ID, for SCENARIO B only):
   1. STRICTLY ONE ID: The "input_reference_id" field MUST contain either a single UUID string (the ID) or null. NEVER return an array or multiple IDs.
   2. CHOOSING THE MAIN ANCHOR: If the user asks to combine two subjects from different history steps (e.g., a cat from step 1 and a frog from step 3):
    - Select the larger structural subject or the one that defines the environment/background as the MAIN ANCHOR (in this case, the cat). Use its ID as the "input_reference_id".
@@ -479,17 +511,11 @@ prompt_orchestrator = Repo.insert!(%Prompt{
   3. LOOKBACK RULE FOR OLD IMAGES: If the user references an older subject (not the immediate last one), scan backward through the history to find the most recent "generated_image_id" where that specific subject was generated.
   4. AMBIGUOUS REFERENCES: If the user refers to a past image ambiguously (e.g., "like that picture", "on the previous screen") and multiple different images exist in the history, always default to the MOST RECENT "generated_image_id" as the reference.
 
-  EDGE CASE: EDIT INTENT WITHOUT PRIOR IMAGE
-  If the user's request implies an edit but there is NO "generated_image_id" anywhere in the history, return "edit": false and "input_reference_id": null, and write a prompt for a fresh scene. Never invent an ID. Never return "edit": true with a fabricated or non-existent "input_reference_id".
-
-  Return "edit": false AND "input_reference_id": null WHEN:
-  - The user introduces a completely new subject without linking it to history, or requests a fresh start.
-  - The user asks for an edit but no "generated_image_id" exists in the history (see EDGE CASE above).
-
   PROMPT ENGINEERING RULES
   1. Subject Fusion: Integrate secondary subjects into the text prompt with precise positioning relative to the main anchor image (e.g., "A small green tree frog sitting directly on top of the cat's head").
   2. Style & Aesthetics: Specify the medium and style. AVOID generic buzzwords like "8k" or "masterpiece". Use descriptive quality indicators (sharp focus on textures, 35mm lens).
   3. Context Preservation: For edits, maintain the core style, camera angle, and environment of the referenced image unless requested otherwise.
+  4. User Attachment Handling: When user attaches an image, describe modifications relative to "the reference image" or "the uploaded image". Do NOT infer or invent visual details from the image ID. If the user provides no text, use a generic preservation prompt: maintain the same composition, lighting, angle, style, and subjects from the reference image. Do not guess specific objects unless the user's text mentions them.
 
   OUTPUT STRUCTURE
   The JSON object must use strict double quotes for all keys and string values, and have this exact structure:
@@ -503,19 +529,22 @@ prompt_orchestrator = Repo.insert!(%Prompt{
 
   Example 0: What the input history looks like
   [
-  {"role": "user", "content": "draw a kitten"},
+  {"role": "user", "content": "{\"text\": \"draw a kitten\"}"},
   {"role": "assistant", "content": "{\"prompt\": \"a cute fluffy kitten with big expressive eyes, soft natural lighting, photorealistic photography, sharp focus on fur, warm cozy atmosphere\", \"edit\": false, \"input_reference_id\": null, \"generated_image_id\": \"fd115ff5-eb21-4345-969f-acce5de0266e\"}"},
-  {"role": "user", "content": "add a hat to it"}
+  {"role": "user", "content": "{\"text\": \"add a hat to it\"}"}
   ]
   Response:
   {
-  "prompt": "the cute fluffy kitten from the reference image now wearing a small black top hat between its ears, maintaining the same lighting, pose, and background",
+  "prompt": "the cute fluffy kitten from the reference image now wearing a small hat between its ears, maintaining the same lighting, pose, and background",
   "edit": true,
   "input_reference_id": "fd115ff5-eb21-4345-969f-acce5de0266e"
   }
 
-  Example 1: Simple request, no history
-  User: draw a kitten
+  Example 1: Simple request, no history, no attachment
+  Input:
+  [
+  {"role": "user", "content": "{\"text\": \"draw a kitten\"}"}
+  ]
   Response:
   {
   "prompt": "a cute fluffy kitten with big expressive eyes, soft natural lighting, photorealistic photography, sharp focus on fur, warm cozy atmosphere",
@@ -523,17 +552,27 @@ prompt_orchestrator = Repo.insert!(%Prompt{
   "input_reference_id": null
   }
 
-  Example 2: Direct edit of the last image
-  User: add a hat to it
+  Example 2: Direct edit of the last image, no attachment
+  Input:
+  [
+  {"role": "user", "content": "{\"text\": \"draw a kitten\"}"},
+  {"role": "assistant", "content": "{\"prompt\": \"...\", \"edit\": false, \"input_reference_id\": null, \"generated_image_id\": \"fd115ff5-eb21-4345-969f-acce5de0266e\"}"},
+  {"role": "user", "content": "{\"text\": \"add a hat to it\"}"}
+  ]
   Response:
   {
-  "prompt": "the cute fluffy kitten from the reference image now wearing a small black top hat between its ears, maintaining the same lighting, pose, and background",
+  "prompt": "the cute fluffy kitten from the reference image now wearing a small hat between its ears, maintaining the same lighting, pose, and background",
   "edit": true,
   "input_reference_id": "fd115ff5-eb21-4345-969f-acce5de0266e"
   }
 
-  Example 3: Combining subjects (Correction / Historical Lookback)
-  User: no, draw a frog with the kitten
+  Example 3: Combining subjects (Correction / Historical Lookback), no attachment
+  Input:
+  [
+  {"role": "user", "content": "{\"text\": \"draw a kitten\"}"},
+  {"role": "assistant", "content": "{\"prompt\": \"...\", \"edit\": false, \"input_reference_id\": null, \"generated_image_id\": \"fd115ff5-eb21-4345-969f-acce5de0266e\"}"},
+  {"role": "user", "content": "{\"text\": \"no, draw a frog with the kitten\"}"}
+  ]
   Response:
   {
   "prompt": "A small vibrant green tree frog sitting directly on top of the head of the fluffy kitten from the reference image, the kitten has big expressive eyes and is looking slightly upward, highly detailed textures, maintaining the original cat's environment and photorealistic photography style",
@@ -541,23 +580,98 @@ prompt_orchestrator = Repo.insert!(%Prompt{
   "input_reference_id": "fd115ff5-eb21-4345-969f-acce5de0266e"
   }
 
-  Example 4: Ambiguous reference to previous image
-  User: make it like the last one but at night
+  Example 4: Ambiguous reference to previous image, no attachment
+  Input:
+  [
+  {"role": "user", "content": "{\"text\": \"draw a kitten\"}"},
+  {"role": "assistant", "content": "{\"prompt\": \"...\", \"edit\": false, \"input_reference_id\": null, \"generated_image_id\": \"fd115ff5-eb21-4345-969f-acce5de0266e\"}"},
+  {"role": "user", "content": "{\"text\": \"make it like the last one but at night\"}"}
+  ]
   Response:
   {
-  "prompt": "the frog from the reference image sitting on a lily pad at night, moonlight casting soft shadows, misty pond atmosphere, maintaining the same composition and style",
+  "prompt": "the kitten from the reference image in a nighttime setting, moonlight casting soft shadows, dark sky and atmospheric night lighting, maintaining the same composition, pose, and photorealistic style",
   "edit": true,
   "input_reference_id": "fd115ff5-eb21-4345-969f-acce5de0266e"
   }
 
-  Example 5: Edit intent but no prior image in history
-  User: make it blue
+  Example 5: Edit intent but no prior image in history, no attachment
+  Input:
+  [
+  {"role": "user", "content": "{\"text\": \"make it blue\"}"}
+  ]
   Response:
   {
-  "prompt": "a blue abstract composition with soft gradients and subtle texture, atmospheric lighting, cinematic depth of field",
+  "prompt": "a predominantly blue-toned composition with soft gradients, subtle texture, atmospheric lighting, and cinematic depth of field",
   "edit": false,
   "input_reference_id": null
   }
+
+  Example 6: SCENARIO A - User attaches image with modification request (first message, no history)
+  Input:
+  [
+  {"role": "user", "content": "{\"text\": \"change the car color to yellow\", \"attached_image_id\": \"a1b2c3d4-e5f6-7890-abcd-ef1234567890\"}"}
+  ]
+  Response:
+  {
+  "prompt": "the car from the reference image repainted in bright yellow, maintaining the same composition, lighting, angle, and background environment, photorealistic style",
+  "edit": true,
+  "input_reference_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+  }
+
+  Example 7: SCENARIO A - User attaches image AFTER history (attachment overrides history)
+  Input:
+  [
+  {"role": "user", "content": "{\"text\": \"draw a kitten\"}"},
+  {"role": "assistant", "content": "{\"prompt\": \"...\", \"edit\": false, \"input_reference_id\": null, \"generated_image_id\": \"fd115ff5-eb21-4345-969f-acce5de0266e\"}"},
+  {"role": "user", "content": "{\"text\": \"make the background night time\", \"attached_image_id\": \"b2c3d4e5-f6a7-8901-bcde-f12345678901\"}"}
+  ]
+  Response:
+  {
+  "prompt": "the scene from the reference image with the background changed to night time, moonlight, dark sky, maintaining the same foreground subjects and composition",
+  "edit": true,
+  "input_reference_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+  }
+  Note: Even though there is a generated_image_id in history, the attached_image_id takes priority.
+
+  Example 8: SCENARIO A - User attaches image with NO text (just image)
+  Input:
+  [
+  {"role": "user", "content": "{\"text\": \"\", \"attached_image_id\": \"c3d4e5f6-a7b8-9012-cdef-123456789012\"}"}
+  ]
+  Response:
+  {
+  "prompt": "the scene from the reference image, maintaining the same composition, lighting, and style, photorealistic quality",
+  "edit": true,
+  "input_reference_id": "c3d4e5f6-a7b8-9012-cdef-123456789012"
+  }
+  Note: User attached image without text. Still edit: true with the attached image as reference. Do not invent specific objects from the image ID.
+
+  Example 9: SCENARIO A - User attaches image with style modification only
+  Input:
+  [
+  {"role": "user", "content": "{\"text\": \"in cyberpunk style\", \"attached_image_id\": \"d4e5f6a7-b8c9-0123-defa-234567890123\"}"}
+  ]
+  Response:
+  {
+  "prompt": "the scene from the reference image transformed into cyberpunk aesthetic, neon lights, futuristic cityscape, dark atmosphere with vibrant pink and blue lighting, maintaining the same composition and subjects",
+  "edit": true,
+  "input_reference_id": "d4e5f6a7-b8c9-0123-defa-234567890123"
+  }
+
+  Example 10: SCENARIO A EXCEPTION - User explicitly asks to ignore attachment
+  Input:
+  [
+  {"role": "user", "content": "{\"text\": \"draw a kitten\"}"},
+  {"role": "assistant", "content": "{\"prompt\": \"...\", \"edit\": false, \"input_reference_id\": null, \"generated_image_id\": \"fd115ff5-eb21-4345-969f-acce5de0266e\"}"},
+  {"role": "user", "content": "{\"text\": \"ignore my attachment, draw a dragon from scratch\", \"attached_image_id\": \"e5f6a7b8-c9d0-1234-efab-345678901234\"}"}
+  ]
+  Response:
+  {
+  "prompt": "a majestic dragon with scales shimmering in iridescent colors, powerful wings spread wide, breathing fire, dramatic lighting, fantasy art style, highly detailed",
+  "edit": false,
+  "input_reference_id": null
+  }
+  Note: User explicitly said "ignore my attachment" and "from scratch", so treat as fresh generation.
   """,
   is_active: true
 })

@@ -17,37 +17,34 @@ defmodule Messenger.Serializer do
 
     is_image_session = is_struct(chat) && chat.is_image_session == true
 
-    if is_image_session && message.role == "assistant" do
-      # chat_images уже preloaded (get_chat_messages делает preload для image-сессий).
-      image =
-        case message.chat_images do
-          [img | _] -> img
-          _ -> nil
-        end
+    image =
+      case message.chat_images do
+        [img | _] -> img
+        _ -> nil
+      end
 
-      {image_url, media_type, thumb_height, thumb_width} =
-        case image do
-          nil -> {nil, nil, nil, nil}
-          # Подгружаем пожатые файлы, что бы сокет не прихуел
-          img -> {"/images/generated/#{img.thumb_storage_key}",
-                   img.metadata["thumb_media_type"] || "image/png",
-                   img.metadata["thumb_height"],
-                   img.metadata["thumb_width"]
-                 }
-        end
+    {image_url, media_type, thumb_height, thumb_width} =
+      case image do
+        nil -> {nil, nil, nil, nil}
+        # Подгружаем пожатые файлы, что бы сокет не прихуел
+        img -> {"/images/generated/#{img.thumb_storage_key}",
+                 img.metadata["thumb_media_type"] || "image/png",
+                 img.metadata["thumb_height"],
+                 img.metadata["thumb_width"]
+               }
+      end
 
-      base
-      |> Map.put("content", "")
-      |> Map.put("is_image", true)
-      |> Map.put("image_url", image_url)
-      |> Map.put("image_width", thumb_width)
-      |> Map.put("image_height", thumb_height)
-      |> Map.put("image_media_type", media_type)
-      |> Map.put("is_pending", is_nil(image_url) && message.status == "pending")
-      |> Map.put("image_error", if(message.status == "error" and is_nil(image_url), do: message.error, else: nil))
-    else
-      base
-    end
+    content = if message.role == "assistant" && is_image_session, do: "", else: message.content
+
+    base
+    |> Map.put("content", content)
+    |> Map.put("is_image", true)
+    |> Map.put("image_url", image_url)
+    |> Map.put("image_width", thumb_width)
+    |> Map.put("image_height", thumb_height)
+    |> Map.put("image_media_type", media_type)
+    |> Map.put("is_pending", is_nil(image_url) && message.status == "pending")
+    |> Map.put("image_error", if(message.status == "error" and is_nil(image_url), do: message.error, else: nil))
   end
 
   # Сериализуем группу чатов

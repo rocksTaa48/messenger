@@ -197,130 +197,267 @@ export function sendMessage(
     });
 }
 
-    export function sendVoiceMessage(
-        blob: Blob,
-        aiModelId: string | null = null,
-        imageAiModelId: string | null = null,
-        profileOverrides?: any,
-        durationSeconds: number = 0,
-    ) {
-        const tempId = `temp-${Date.now()}`;
-        let currentChatId: string | null = null;
-        let isImageSession = false;
+export function sendVoiceMessage(
+    blob: Blob,
+    aiModelId: string | null = null,
+    imageAiModelId: string | null = null,
+    profileOverrides?: any,
+    durationSeconds: number = 0,
+) {
+    const tempId = `temp-${Date.now()}`;
+    let currentChatId: string | null = null;
+    let isImageSession = false;
 
-        update(state => {
-            currentChatId = state.active_chat?.id || null;
-            isImageSession = !currentChatId && (state.nav_context?.params?.is_image_session || false);
-            const activeChat = state.active_chat || { id: '', messages: [], group_id: state.nav_context.params?.group_id };
+    update(state => {
+        currentChatId = state.active_chat?.id || null;
+        isImageSession = !currentChatId && (state.nav_context?.params?.is_image_session || false);
+        const activeChat = state.active_chat || { id: '', messages: [], group_id: state.nav_context.params?.group_id };
 
-            // Меняем предыдущие error на skipped
-            const cleanedMessages = activeChat.messages.map(msg =>
-                msg.status === 'error' ? { ...msg, status: 'skipped', error: undefined, image_error: undefined } : msg
-            );
+        // Меняем предыдущие error на skipped
+        const cleanedMessages = activeChat.messages.map(msg =>
+            msg.status === 'error' ? { ...msg, status: 'skipped', error: undefined, image_error: undefined } : msg
+        );
 
-            const newMessage = {
-                id: tempId,
-                temp_id: tempId,
-                role: 'user',
-                content: '',
-                status: 'pending',
-                created_at: new Date().toISOString(),
-                is_pending: true,
-                is_audio: true,
-                is_transcripted: false
-            };
+        const newMessage = {
+            id: tempId,
+            temp_id: tempId,
+            role: 'user',
+            content: '',
+            status: 'pending',
+            created_at: new Date().toISOString(),
+            is_pending: true,
+            is_audio: true,
+            is_transcripted: false
+        };
 
-            return {
-                ...state,
-                active_chat: {
-                    ...activeChat,
-                    awaiting_response: true,
-                    last_error_reason: null,
-                    messages: [...cleanedMessages, newMessage]
-                }
-            };
-        });
-
-        const initData = (window as any).Telegram?.WebApp?.initData || '';
-        const formData = new FormData();
-        formData.append('audio', blob, 'voice.webm');
-        if (currentChatId) formData.append('chat_id', currentChatId);
-        formData.append('temp_id', tempId);
-        if (!currentChatId && aiModelId) formData.append('ai_model_id', aiModelId);
-        if (!currentChatId && imageAiModelId) formData.append('image_ai_model_id', imageAiModelId);
-        if (!currentChatId && profileOverrides) {
-            const OVERRIDE_KEYS = {
-                temperature:        'temperature',
-                topP:               'top_p',
-                frequencyPenalty:   'frequency_penalty',
-                presencePenalty:    'presence_penalty'
-            };
-            for (const [camel, snake] of Object.entries(OVERRIDE_KEYS)) {
-                const v = profileOverrides[camel] ?? profileOverrides[snake];
-                if (v === undefined || v === null || v === '') continue;
-                formData.append(`profile_overrides[${snake}]`, String(v));
+        return {
+            ...state,
+            active_chat: {
+                ...activeChat,
+                awaiting_response: true,
+                last_error_reason: null,
+                messages: [...cleanedMessages, newMessage]
             }
-        }
-        formData.append('is_image_session', String(isImageSession));
-        formData.append('duration_seconds', String(durationSeconds));
+        };
+    });
 
-        fetch('/api/upload-audio', {
-            method: 'POST',
-            body: formData,
-            headers: { 'Authorization': `Bearer ${initData}` }
-        })
-            .then(res => {
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                return res.json();
-            })
-            .then(payload => {
-                // Успешная загрузка: обновляем сообщение реальным ID и контентом (транскрипцией)
-                update(state => {
-                    if (!state.active_chat) return state;
-                    const messages = state.active_chat.messages.map(msg =>
-                        msg.temp_id === tempId ? {
-                            ...msg,
-                            id: payload.message_id,
-                            content: payload.content || msg.content,
-                            is_transcripted: true,
-                            is_pending: false,
-                            status: 'completed'
-                        } : msg
-                    );
-                    return {
-                        ...state,
-                        active_chat: {
-                            ...state.active_chat,
-                            id: payload.chat_id || state.active_chat.id,
-                            messages
-                        }
-                    };
-                });
-            })
-            .catch(err => {
-                console.error('[sendVoiceMessage] fetch failed:', err);
-                update(state => {
-                    if (!state.active_chat) return state;
-                    const messages = state.active_chat.messages.map(msg =>
-                        msg.temp_id === tempId ? {
-                            ...msg,
-                            is_transcripted: true,
-                            is_pending: false,
-                            status: 'error',
-                            error: 'Ошибка загрузки аудио'
-                        } : msg
-                    );
-                    return {
-                        ...state,
-                        active_chat: {
-                            ...state.active_chat,
-                            awaiting_response: false,
-                            messages
-                        }
-                    };
-                });
-            });
+    const initData = (window as any).Telegram?.WebApp?.initData || '';
+    const formData = new FormData();
+    formData.append('audio', blob, 'voice.webm');
+    if (currentChatId) formData.append('chat_id', currentChatId);
+    formData.append('temp_id', tempId);
+    if (!currentChatId && aiModelId) formData.append('ai_model_id', aiModelId);
+    if (!currentChatId && imageAiModelId) formData.append('image_ai_model_id', imageAiModelId);
+    if (!currentChatId && profileOverrides) {
+        const OVERRIDE_KEYS = {
+            temperature:        'temperature',
+            topP:               'top_p',
+            frequencyPenalty:   'frequency_penalty',
+            presencePenalty:    'presence_penalty'
+        };
+        for (const [camel, snake] of Object.entries(OVERRIDE_KEYS)) {
+            const v = profileOverrides[camel] ?? profileOverrides[snake];
+            if (v === undefined || v === null || v === '') continue;
+            formData.append(`profile_overrides[${snake}]`, String(v));
+        }
     }
+    formData.append('is_image_session', String(isImageSession));
+    formData.append('duration_seconds', String(durationSeconds));
+
+    fetch('/api/upload-audio', {
+        method: 'POST',
+        body: formData,
+        headers: { 'Authorization': `Bearer ${initData}` }
+    })
+        .then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        })
+        .then(payload => {
+            // Успешная загрузка: обновляем сообщение реальным ID и контентом (транскрипцией)
+            update(state => {
+                if (!state.active_chat) return state;
+                const messages = state.active_chat.messages.map(msg =>
+                    msg.temp_id === tempId ? {
+                        ...msg,
+                        id: payload.message_id,
+                        content: payload.content || msg.content,
+                        is_transcripted: true,
+                        is_pending: false,
+                        status: 'completed'
+                    } : msg
+                );
+                return {
+                    ...state,
+                    active_chat: {
+                        ...state.active_chat,
+                        id: payload.chat_id || state.active_chat.id,
+                        messages
+                    }
+                };
+            });
+        })
+        .catch(err => {
+            console.error('[sendVoiceMessage] fetch failed:', err);
+            update(state => {
+                if (!state.active_chat) return state;
+                const messages = state.active_chat.messages.map(msg =>
+                    msg.temp_id === tempId ? {
+                        ...msg,
+                        is_transcripted: true,
+                        is_pending: false,
+                        status: 'error',
+                        error: 'Ошибка загрузки аудио'
+                    } : msg
+                );
+                return {
+                    ...state,
+                    active_chat: {
+                        ...state.active_chat,
+                        awaiting_response: false,
+                        messages
+                    }
+                };
+            });
+        });
+}
+
+export function sendMessageWithImage(
+    file: File,
+    text: string,
+    previewUrl: string,        // blob: URL для мгновенного показа
+    imageWidth: number,
+    imageHeight: number,
+    aiModelId: string | null = null,
+    imageAiModelId: string | null = null,
+    profileOverrides?: any,
+) {
+    const tempId = `temp-${Date.now()}`;
+    let currentChatId: string | null = null;
+    let isImageSession = false;
+
+    update(state => {
+        currentChatId = state.active_chat?.id || null;
+        isImageSession = !currentChatId && (state.nav_context?.params?.is_image_session || false);
+        const activeChat = state.active_chat || { id: '', messages: [], group_id: state.nav_context.params?.group_id };
+
+        // Как в sendMessage: прошлые ошибки → skipped
+        const cleanedMessages = activeChat.messages.map(msg =>
+            msg.status === 'error' ? { ...msg, status: 'skipped', error: undefined, image_error: undefined } : msg
+        );
+
+        const newMessage = {
+            id: tempId,
+            temp_id: tempId,
+            role: 'user',
+            content: text,
+            status: 'pending' as const,
+            created_at: new Date().toISOString(),
+            is_pending: true,
+            image_url: previewUrl,
+            image_width: imageWidth,
+            image_height: imageHeight,
+        };
+
+        return {
+            ...state,
+            active_chat: {
+                ...activeChat,
+                awaiting_response: true,
+                last_error_reason: null,
+                messages: [...cleanedMessages, newMessage],
+            },
+        };
+    });
+
+    const initData = (window as any).Telegram?.WebApp?.initData || '';
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('text', text);
+    formData.append('temp_id', tempId);
+    if (currentChatId) formData.append('chat_id', currentChatId);
+    if (!currentChatId && aiModelId) formData.append('ai_model_id', aiModelId);
+    if (!currentChatId && imageAiModelId) formData.append('image_ai_model_id', imageAiModelId);
+    if (!currentChatId && profileOverrides) {
+        const OVERRIDE_KEYS = {
+            temperature: 'temperature',
+            topP: 'top_p',
+            frequencyPenalty: 'frequency_penalty',
+            presencePenalty: 'presence_penalty',
+        };
+        for (const [camel, snake] of Object.entries(OVERRIDE_KEYS)) {
+            const v = profileOverrides[camel] ?? profileOverrides[snake];
+            if (v === undefined || v === null || v === '') continue;
+            formData.append(`profile_overrides[${snake}]`, String(v));
+        }
+    }
+    formData.append('is_image_session', String(isImageSession));
+
+    // Контракт с бэком:
+    //   200 → { message_id: number, chat_id: string, image_url: string, image_width?: number, image_height?: number }
+    //   любой не-2xx → ошибка
+    fetch('/api/upload-image', {
+        method: 'POST',
+        body: formData,
+        headers: { 'Authorization': `Bearer ${initData}` },
+    })
+        .then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        })
+        .then(payload => {
+            update(state => {
+                if (!state.active_chat) return state;
+                const messages = state.active_chat.messages.map(msg =>
+                    msg.temp_id === tempId ? {
+                        ...msg,
+                        id: payload.message_id,
+                        is_pending: false,
+                        status: 'completed' as const,
+                        // Подменяем blob на серверный webp
+                        image_url: payload.image_url || msg.image_url,
+                        image_width: payload.image_width || msg.image_width,
+                        image_height: payload.image_height || msg.image_height,
+                    } : msg
+                );
+                return {
+                    ...state,
+                    active_chat: {
+                        ...state.active_chat,
+                        id: payload.chat_id || state.active_chat.id,
+                        messages,
+                    },
+                };
+            });
+
+            // Как только сервер отдал URL — blob больше не нужен
+            if (payload.image_url) {
+                URL.revokeObjectURL(previewUrl);
+            }
+        })
+        .catch(err => {
+            console.error('[sendMessageWithImage] fetch failed:', err);
+            update(state => {
+                if (!state.active_chat) return state;
+                const messages = state.active_chat.messages.map(msg =>
+                    msg.temp_id === tempId ? {
+                        ...msg,
+                        is_pending: false,
+                        status: 'error' as const,
+                        error: 'Ошибка загрузки изображения',
+                    } : msg
+                );
+                return {
+                    ...state,
+                    active_chat: {
+                        ...state.active_chat,
+                        awaiting_response: false,
+                        messages,
+                    },
+                };
+            });
+        });
+}
 
 export function downloadOriginalImage(url: string, filename: string = 'generated-image.webp') {
     const initData = (window as any).Telegram?.WebApp?.initData || '';

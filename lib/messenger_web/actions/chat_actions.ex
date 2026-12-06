@@ -72,7 +72,6 @@ defmodule MessengerWeb.Actions.ChatActions do
         "has_more_messages" => length(serialized_messages) >= 15
       })
                   |> Map.put("image_session", formatted_image_session)
-
       push(socket, "sync", new_state)
       {:reply, :ok, assign(socket, :state, new_state)}
     else
@@ -85,8 +84,6 @@ defmodule MessengerWeb.Actions.ChatActions do
   LOAD_MORE_MESSAGES функция ленивой подгрузки сообшений из истории
   """
   def handle_in("load_more_messages", payload, socket) do
-    IO.inspect(payload, label: "CHAT ACTIONS LOAD MORE")
-
     current_user = socket.assigns.current_user
     current_active_chat = socket.assigns.state["active_chat"]
     current_messages = current_active_chat["messages"]

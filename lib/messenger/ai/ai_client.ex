@@ -19,6 +19,10 @@ defmodule Messenger.Ai.AiClient do
   Точность ~±30%: OpenAI/Claude токенизируют ASCII примерно по 4 символа,
   Cyrillic/CJK — по 2. Для reserve переоценка безопаснее недооценки.
   """
+
+  @image_token_estimate 1000 # ПОКА ТАК! ПОТОМ НАДО ПОМЕНЯТЬ НА РАСЧЕТЫ ИСХОДЯ ИЗ СТОИМОСТИ ВХОДЯЩЕЙ В МОДЕЛЬ
+
+
   def estimate_prompt_cost(%{
     ai_model: ai_model,
     ai_profile: ai_profile,
@@ -44,6 +48,7 @@ defmodule Messenger.Ai.AiClient do
 
   @doc "Выполняет ОДИН запрос (без ретраев) и рапортует в worker_pid."
   def execute_request(worker_pid, state) do
+    IO.inspect(state, label: "INPUT CHAT text2text checking image")
     client_attrs = %{
       "ai_model" => state.ai_model.openrouter_model_id,
       "ai_profile" => state.ai_profile,
@@ -91,8 +96,17 @@ defmodule Messenger.Ai.AiClient do
   @doc """
   ~4 ASCII chars/token, ~2 non-ASCII chars/token. Округление вверх.
   """
+
   def estimate_tokens(nil), do: 0
   def estimate_tokens(""), do: 0
+
+  def estimate_tokens(parts) when is_list(parts) do
+    Enum.reduce(parts, 0, fn
+      %{"type" => "text", "text" => t}, acc -> acc + estimate_tokens(t)
+      %{"type" => "image_url"}, acc -> acc + @image_token_estimate
+      _, acc -> acc
+    end)
+  end
 
   def estimate_tokens(text) when is_binary(text) do
     {ascii, non_ascii} =

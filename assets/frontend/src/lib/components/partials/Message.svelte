@@ -6,6 +6,12 @@
     import { sendImageToTelegram } from '../../../stores/sockets/chat';
     import { createEventDispatcher, tick } from 'svelte';
     import { imageOverview, type ImageOverviewDetail } from '../../actions/imageOverview'
+    import { longPressText, type LongPressTextDetail } from '../../actions/longPressText';
+
+
+    // =================================================================================================================
+    // -------------------------------------- ПРОСМОТР IMAGE ДОЛГИМ НАЖАТИЕМ -------------------------------------------
+    // =================================================================================================================
 
     let overviewState: {
         msg: any;
@@ -87,6 +93,38 @@
         closeImageOverview();
     }
 
+    // =================================================================================================================
+    // -------------------------------------- ПРОСМОТР TEXT ДОЛГИМ НАЖАТИЕМ --------------------------------------------
+    // =================================================================================================================
+
+    let textOverview: {
+        text: string;
+        isExpanded: boolean;
+    } | null = null;
+
+    async function openTextOverview(detail: LongPressTextDetail) {
+        if (!detail.text?.trim()) return;   // пусто — ничего не открываем
+
+        (window as any).Telegram?.WebApp?.HapticFeedback?.impactOccurred?.('light');
+
+        textOverview = { text: detail.text, isExpanded: false };
+        await tick();
+        requestAnimationFrame(() => {
+            if (textOverview) textOverview = { ...textOverview, isExpanded: true };
+        });
+    }
+
+    function closeTextOverview() {
+        if (!textOverview) return;
+        textOverview = { ...textOverview, isExpanded: false };
+        setTimeout(() => {
+            if (textOverview && !textOverview.isExpanded) textOverview = null;
+        }, 300);
+    }
+
+    // =================================================================================================================
+    // ------------------------------------------- MESSAGE FUNC'S ------------------------------------------------------
+    // =================================================================================================================
 
     export let messages: Array<{
         id: string | number;
@@ -222,7 +260,7 @@
                 </div>
 
             {:else if msg.is_pending}
-                <!-- 🔥 Скелетон ТОЛЬКО для картинки (is_pending ставится только для image_session) -->
+                <!-- Скелетон только для картинки (is_pending ставится только для image_session) -->
                 <div class="w-full max-w-[280px] rounded-[20px] border border-white/5 bg-white/[0.03] p-1.5 flex flex-col relative overflow-hidden"
                      style={msg.image_width && msg.image_height ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};` : 'aspect-ratio: 1 / 1;'}>
                     <div class="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/[0.04] to-transparent skew-x-12"></div>
@@ -234,7 +272,10 @@
             {:else}
                 <!-- Текст (включая is_streaming, status === 'pending', skipped, completed, aborted) -->
                 <div class="w-full px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-white/[0.03] border-white/5 text-gray-200 rounded-tl-sm">
-                    <div class="message-content" on:click={handleContentClick}>
+                    <div class="message-content"
+                         on:click={handleContentClick}
+                         use:longPressText={{ text: msg.content, onOpen: openTextOverview }}
+                    >
                         {#if msg.is_streaming}
                             <p class="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                         {:else}
@@ -262,26 +303,61 @@
 
     {:else if msg.role === 'user'}
         <div class="group flex flex-col items-end w-full mb-4 gap-1">
-            <div class="max-w-[85%] px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-[#2481cc]/20 border-[#2481cc]/30 text-white rounded-tr-sm">
-                <div class="message-content" on:click={handleContentClick}>
-                    <p class="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+
+            <!-- Прикреплённое пользователем изображение -->
+            {#if msg.image_url}
+                <div
+                        class="relative max-w-[280px] w-full rounded-[20px] overflow-hidden border border-[#2481cc]/30 shadow-md bg-black/20 select-none"
+                        style={msg.image_width && msg.image_height
+                                ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};`
+                                : 'aspect-ratio: 1 / 1;'}
+                >
+                    <img
+                            src={msg.image_url}
+                            alt="Attached image"
+                            loading="eager"
+                            draggable="false"
+                            class="block w-full h-full object-cover animate-reveal pointer-events-none select-none"
+                    />
+                    <!-- Если текста нет — время поверх картинки -->
+                    {#if !msg.content}
+                        <div class="absolute bottom-1.5 right-2 flex items-center gap-1 select-none">
+                            {#if msg.status === 'skipped'}
+                                <span class="text-[9px] font-bold opacity-60 flex items-center gap-1 text-yellow-400/80" title="Пропущено">
+                                    <SkipForward size={11} strokeWidth={2.5} />
+                                </span>
+                            {/if}
+                            <span class="px-1.5 py-0.5 rounded-full bg-black/50 backdrop-blur-md text-[9px] font-bold text-white/90">
+                                {formatTime(msg.created_at)}
+                            </span>
+                        </div>
+                    {/if}
                 </div>
-                <div class="flex items-center justify-between gap-2 mt-1 select-none">
-                    <span class="text-[9px] font-bold opacity-40">{formatTime(msg.created_at)}</span>
-                    <div class="flex items-center gap-1">
-                        {#if msg.status === 'skipped'}
-                            <span class="text-[9px] font-bold opacity-40 flex items-center gap-1 text-yellow-400/60" title="Пропущено">
-                                <SkipForward size={12} strokeWidth={2.5} />
-                            </span>
-                        {/if}
-                        {#if msg.is_audio}
-                            <span class="text-[9px] font-bold opacity-40 flex items-center gap-1">
-                                <MicVocal size={12} strokeWidth={2.5} />
-                            </span>
-                        {/if}
+            {/if}
+
+            <!-- Текстовый пузырь: показываем только если есть текст -->
+            {#if msg.content}
+                <div class="max-w-[85%] px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-[#2481cc]/20 border-[#2481cc]/30 text-white rounded-tr-sm">
+                    <div class="message-content" on:click={handleContentClick}>
+                        <p class="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 mt-1 select-none">
+                        <span class="text-[9px] font-bold opacity-40">{formatTime(msg.created_at)}</span>
+                        <div class="flex items-center gap-1">
+                            {#if msg.status === 'skipped'}
+                                <span class="text-[9px] font-bold opacity-40 flex items-center gap-1 text-yellow-400/60" title="Пропущено">
+                                    <SkipForward size={12} strokeWidth={2.5} />
+                                </span>
+                            {/if}
+                            {#if msg.is_audio}
+                                <span class="text-[9px] font-bold opacity-40 flex items-center gap-1">
+                                    <MicVocal size={12} strokeWidth={2.5} />
+                                </span>
+                            {/if}
+                        </div>
                     </div>
                 </div>
-            </div>
+            {/if}
 
             {#if msg.status === 'error' && !awaiting}
                 <div class="flex items-center gap-2 px-2 py-1">
@@ -310,7 +386,7 @@
         }
     }}
 />
-<!-- iOS стайл Оверлей -->
+<!-- iOS стайл Оверлей IMAGE -->
 {#if overviewState}
     <div
             class="fixed inset-0 z-20 select-none touch-none overscroll-none"
@@ -345,18 +421,6 @@
                 class:opacity-0={!overviewState.isExpanded}
                 class:translate-y-4={!overviewState.isExpanded}
         >
-            <!-- Кнопка Закрыть (X)
-            <button
-                    type="button"
-                    on:click={closeImageOverview}
-                    class="w-18 h-18 rounded-full bg-red-500/25 hover:bg-red-500/60 active:scale-90 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white shadow-xl"
-                    title="Закрыть"
-            >
-                <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button> -->
-
             <!-- Кнопка Отправить/Скачать в бота -->
             <button type="button"
                     on:click={() => handleDownloadFromOverview(overviewState.msg)}
@@ -371,6 +435,49 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
             </button>
+        </div>
+    </div>
+{/if}
+
+<!-- iOS Style overlay TEXT -->
+{#if textOverview}
+    <div class="fixed inset-0 z-40 flex flex-col">
+        <!-- Размытый тёмный фон -->
+        <div
+                class="absolute inset-0 bg-black/80 backdrop-blur-2xl transition-opacity duration-300 ease-out"
+                class:opacity-100={textOverview.isExpanded}
+                class:opacity-0={!textOverview.isExpanded}
+        ></div>
+
+        <!-- Контейнер контента -->
+        <div
+                class="relative z-10 flex flex-col h-full transition-all duration-300 ease-out"
+                class:opacity-100={textOverview.isExpanded}
+                class:opacity-0={!textOverview.isExpanded}
+                class:scale-[0.96]={!textOverview.isExpanded}
+                class:scale-100={textOverview.isExpanded}
+        >
+            <!-- Кнопка закрытия (единственный способ закрыть) -->
+            <button
+                    type="button"
+                    on:click={closeTextOverview}
+                    class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white hover:bg-white/20 active:scale-95 transition-all shadow-lg shadow-black/30"
+                    title="Закрыть"
+            >
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <!-- Скроллящийся текст, выделяемый -->
+            <div class="flex-1 overflow-y-auto scrollbar-none px-5 pt-16 pb-8">
+                <div
+                        class="text-overlay-content text-sm leading-relaxed text-white/90 max-w-3xl mx-auto"
+                        on:click={handleContentClick}
+                >
+                    {@html renderMarkdown(textOverview.text)}
+                </div>
+            </div>
         </div>
     </div>
 {/if}
@@ -609,5 +716,12 @@
             filter: blur(0);
             transform: scale(1);
         }
+    }
+
+    .text-overlay-content,
+    .text-overlay-content :global(*) {
+        user-select: text !important;
+        -webkit-user-select: text !important;
+        -webkit-touch-callout: default;
     }
 </style>

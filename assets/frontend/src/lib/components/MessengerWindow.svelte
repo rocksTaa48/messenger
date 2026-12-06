@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy, tick, beforeUpdate, afterUpdate } from 'svelte';
-    import { ChevronLeft, Mic, SendHorizontal, Loader2, Square, Settings, Play, Pause, X } from 'lucide-svelte';
+    import { ChevronLeft, Mic, SendHorizontal, Loader2, Square, Settings, Play, Pause, X, Paperclip } from 'lucide-svelte';
     import { appState } from '../../stores/socketStore';
     import Message from "./partials/Message.svelte";
     import ChatSettingsModal from './ChatSettingsModal.svelte';
@@ -215,6 +215,77 @@
         catch (e) { return ""; }
     }
 
+    // ================================================= ИЗОБРАЖЕНИЯ ==============================================
+    const MAX_IMAGE_SIZE = 6 * 1024 * 1024;          // 6MB
+    const MAX_IMAGE_DIMENSION = 5712;                 // по большей стороне
+    const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+
+    // Прикреплённая картинка - максимум одна
+    let attachedImage: {
+        file: File;
+        previewUrl: string;   // blob: URL для optimistic
+        width: number;
+        height: number;
+    } | null = null;
+
+    let fileInputElement: HTMLInputElement;
+
+    // Открываем системный пикер
+    function triggerImagePicker() {
+        fileInputElement?.click();
+    }
+
+    // Валидация + чтение размеров. Только после этого кладём в состояние.
+    async function handleImageSelect(event: Event) {
+        const input = event.target as HTMLInputElement;
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+
+        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+            alert('Только JPEG, PNG или WebP');
+            return;
+        }
+        if (file.size > MAX_IMAGE_SIZE) {
+            alert('Файл больше 5 МБ');
+            return;
+        }
+
+        // Узнаём реальные размеры — без этого не проверить 5712px
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+
+        img.onload = () => {
+            if (img.width > MAX_IMAGE_DIMENSION || img.height > MAX_IMAGE_DIMENSION) {
+                URL.revokeObjectURL(url);
+                alert(`Максимальная сторона — ${MAX_IMAGE_DIMENSION}px`);
+                return;
+            }
+            // Если уже была прикреплена другая — освобождаем старый blob
+            removeAttachedImage();
+            attachedImage = {
+                file,
+                previewUrl: url,
+                width: img.width,
+                height: img.height,
+            };
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            alert('Не удалось прочитать изображение');
+        };
+        img.src = url;
+    }
+
+    // Удалить вложение (и освободить URL)
+    function removeAttachedImage() {
+        if (!attachedImage) return;
+        URL.revokeObjectURL(attachedImage.previewUrl);
+        attachedImage = null;
+    }
+
+    // =========================================== ANY =======================================================
+
     function scrollToBottomImmediate() {
         if (scrollContainer) scrollContainer.scrollTop = scrollContainer.scrollHeight;
     }
@@ -266,6 +337,7 @@
         if (recordingTimer) clearInterval(recordingTimer);
         if (audioPlayer) { audioPlayer.pause(); audioPlayer = null; }
         if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+        if (attachedImage) URL.revokeObjectURL(attachedImage.previewUrl);
         textareaElement?.blur();
     });
 
@@ -304,12 +376,40 @@
 
     function handleSend() {
         const text = newMessageText.trim();
-        if (!text) return;
+        const hasImage = !!attachedImage;
+        if (!text && !hasImage) return;
         const chatId = $appState.active_chat?.id;
         const overridesToSend = pendingOverrides || {
             temperature: currentTemperature, topP: currentTopP,
             frequencyPenalty: currentFrequencyPenalty, presencePenalty: currentPresencePenalty
         };
+
+        // === Ветка с картинкой ===
+        if (hasImage) {
+            // previewUrl НЕ ревокаем — store использует его в оптимистичном сообщении
+            appState.sendMessageWithImage(
+                attachedImage!.file,
+                text,
+                attachedImage!.previewUrl,
+                attachedImage!.width,
+                attachedImage!.height,
+                chatId ? null : pendingAiModelId,
+                chatId ? null : pendingImageAiModelId,
+                chatId ? null : overridesToSend,
+            );
+            attachedImage = null;
+            newMessageText = "";
+            if (textareaElement) textareaElement.style.height = 'auto';
+            isNearBottom = true;
+            pendingOverrides = null;
+            pendingAiModelId = null;
+            pendingImageAiModelId = null;
+            drafts.clear();
+            scrollToBottom();
+            return;
+        }
+
+        // === Текстовая ветка ===
         appState.sendMessage(
             text,
             chatId ? null : pendingAiModelId,
@@ -334,7 +434,7 @@
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-        if (event.key === 'Enter' && !event.shiftKey) {
+        if (event.key === 'Enter' && event.ctrlKey) {
             event.preventDefault();
             if (isGenerating) return;
             handleSend();
@@ -414,7 +514,6 @@
     </header>
 
     <!-- ЗОНА СООБЩЕНИЙ -->
-    <!-- 🖼️ WALLPAPER: добавлен relative z-10 -->
     <div bind:this={scrollContainer} on:scroll={handleScroll} class="relative z-10 flex-1 scrollbar-none overflow-y-auto" style="overscroll-behavior-y: contain; overflow-anchor: none;">
         <div class="px-3 pt-[68px] pb-[calc(72px+env(safe-area-inset-bottom,0px))] flex flex-col gap-2">
             <div class="h-2 w-full flex-shrink-0">
@@ -427,51 +526,94 @@
     </div>
 
     <!-- ФУТЕР -->
-    <footer class="absolute bottom-0 left-0 right-0 z-30 w-full px-3 pt-2 pb-2 bg-[#0f0f0f]/60 backdrop-blur-xl border-t border-white/5 flex items-end gap-2 pb-safe">
-        <div class="flex-1 bg-[#121212]/30 border border-white/5 rounded-[20px] px-3.5 py-2 flex items-center gap-2 focus-within:border-[#2481cc]/30 transition-all min-h-[44px]">
-            {#if isRecording}
-                <div class="flex-1 flex items-center gap-2 h-7 select-none">
-                    <div class="w-2 h-2 bg-red-500 rounded-full animate-pulse flex-shrink-0"></div>
-                    <span class="text-red-400 text-sm font-medium whitespace-nowrap flex-shrink-0">Запись</span>
-                    <span class="text-white text-sm font-mono ml-auto flex-shrink-0">{formatDuration(recordingElapsed)}</span>
-                    <span class="text-gray-500 text-xs flex-shrink-0">/ {formatDuration(MAX_RECORDING_SECONDS)}</span>
-                </div>
-            {:else if recordedAudioBlob}
-                <div class="flex-1 flex items-center gap-2 h-7 select-none">
-                    <button on:click={togglePlayback} class="w-7 h-7 rounded-full bg-[#2481cc] hover:bg-[#1f6fb0] active:scale-95 transition-all flex items-center justify-center flex-shrink-0 overflow-hidden" title={isPlaying ? "Пауза" : "Прослушать"}>
-                        {#if isPlaying}<span class="w-3.5 h-3.5 flex items-center justify-center"><Pause size={12} fill="white" class="text-white" /></span>
-                        {:else}<span class="w-3.5 h-3.5 flex items-center justify-center"><Play size={12} fill="white" class="text-white" /></span>{/if}
+    <footer class="absolute bottom-0 left-0 right-0 z-30 w-full px-3 pt-2 pb-2 bg-[#0f0f0f]/60 backdrop-blur-xl border-t border-white/5 pb-safe">
+
+        <!-- Превью прикреплённой картинки -->
+        {#if attachedImage}
+            <div class="mb-2 pl-1 flex">
+                <div class="relative inline-block">
+                    <img
+                            src={attachedImage.previewUrl}
+                            alt="Attachment preview"
+                            class="block h-16 w-16 object-cover rounded-xl border border-white/10 shadow-md"
+                    />
+                    <button
+                            type="button"
+                            on:click={removeAttachedImage}
+                            class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-black/70 backdrop-blur border border-white/20 flex items-center justify-center text-white hover:bg-red-500 active:scale-95 transition-all"
+                            title="Удалить"
+                    >
+                        <X size={12} strokeWidth={3} />
                     </button>
-                    <div class="flex-1 flex items-center gap-[2px] h-full overflow-hidden">
-                        {#each waveformBars as h, i}
-                            <div class="w-[2px] rounded-full transition-colors {(i / waveformBars.length) * 100 <= playbackProgress ? 'bg-[#2481cc]' : 'bg-white/25'}" style="height: {h}%"></div>
-                        {/each}
-                    </div>
-                    <span class="text-[10px] text-gray-400 font-mono flex-shrink-0 whitespace-nowrap">{formatDuration(recordedDuration)}</span>
-                    <button on:click={removeAudio} class="text-gray-500 hover:text-white transition-colors flex-shrink-0 p-1 flex items-center justify-center -mr-1" title="Удалить"><X size={14} /></button>
                 </div>
-            {:else}
-                <textarea bind:this={textareaElement} bind:value={newMessageText} on:input={handleInput} on:keydown={handleKeyDown} rows="1" placeholder="Message" class="flex-1 bg-transparent text-base font-medium focus:outline-none placeholder-gray-600 text-white resize-none h-7 max-h-[120px] py-0.5 leading-relaxed scrollbar-none block"></textarea>
-            {/if}
+            </div>
+        {/if}
+
+        <div class="flex items-end gap-2">
+
+            <div class="flex-1 bg-[#121212]/30 border border-white/5 rounded-[20px] px-3.5 py-2 flex items-center gap-2 focus-within:border-[#2481cc]/30 transition-all min-h-[44px]">
+                {#if isRecording}
+                    <div class="flex-1 flex items-center gap-2 h-7 select-none">
+                        <div class="w-2 h-2 bg-red-500 rounded-full animate-pulse flex-shrink-0"></div>
+                        <span class="text-red-400 text-sm font-medium whitespace-nowrap flex-shrink-0">Запись</span>
+                        <span class="text-white text-sm font-mono ml-auto flex-shrink-0">{formatDuration(recordingElapsed)}</span>
+                        <span class="text-gray-500 text-xs flex-shrink-0">/ {formatDuration(MAX_RECORDING_SECONDS)}</span>
+                    </div>
+                {:else if recordedAudioBlob}
+                    <div class="flex-1 flex items-center gap-2 h-7 select-none">
+                        <button on:click={togglePlayback} class="w-7 h-7 rounded-full bg-[#2481cc] hover:bg-[#1f6fb0] active:scale-95 transition-all flex items-center justify-center flex-shrink-0 overflow-hidden" title={isPlaying ? "Пауза" : "Прослушать"}>
+                            {#if isPlaying}<span class="w-3.5 h-3.5 flex items-center justify-center"><Pause size={12} fill="white" class="text-white" /></span>
+                            {:else}<span class="w-3.5 h-3.5 flex items-center justify-center"><Play size={12} fill="white" class="text-white" /></span>{/if}
+                        </button>
+                        <div class="flex-1 flex items-center gap-[2px] h-full overflow-hidden">
+                            {#each waveformBars as h, i}
+                                <div class="w-[2px] rounded-full transition-colors {(i / waveformBars.length) * 100 <= playbackProgress ? 'bg-[#2481cc]' : 'bg-white/25'}" style="height: {h}%"></div>
+                            {/each}
+                        </div>
+                        <span class="text-[10px] text-gray-400 font-mono flex-shrink-0 whitespace-nowrap">{formatDuration(recordedDuration)}</span>
+                        <button on:click={removeAudio} class="text-gray-500 hover:text-white transition-colors flex-shrink-0 p-1 flex items-center justify-center -mr-1" title="Удалить"><X size={14} /></button>
+                    </div>
+                {:else}
+                    <!-- Скрепка внутри input-строки -->
+                    <button
+                            type="button"
+                            on:click={triggerImagePicker}
+                            class="text-gray-400 hover:text-[#2481cc] active:scale-90 transition-all flex-shrink-0 p-0.5"
+                            title="Прикрепить изображение"
+                    >
+                        <Paperclip size={16} strokeWidth={1.5} />
+                    </button>
+                    <textarea bind:this={textareaElement} bind:value={newMessageText} on:input={handleInput} on:keydown={handleKeyDown} rows="1" placeholder="Message" class="flex-1 bg-transparent text-base font-medium focus:outline-none placeholder-gray-600 text-white resize-none h-7 max-h-[120px] py-0.5 leading-relaxed scrollbar-none block"></textarea>
+                {/if}
+            </div>
+
+            <div class="w-[40px] h-[40px] flex items-center justify-center flex-shrink-0 mb-[2px]">
+                {#if isRecording}
+                    <button on:click={stopRecording} class="p-2 flex items-center justify-center active:scale-95 transition-all" title="Остановить запись">
+                        <div class="w-6 h-6 bg-[#2481cc] rounded-md flex items-center justify-center shadow-lg shadow-[#2481cc]/30"><div class="w-2.5 h-2.5 bg-white rounded-[2px]"></div></div>
+                    </button>
+                {:else if recordedAudioBlob}
+                    <button on:click={handleSendAudio} class="text-[#2481cc] hover:scale-105 active:scale-95 transition-all p-2 flex items-center justify-center" title="Отправить аудио"><SendHorizontal size={20} /></button>
+                {:else if isAwaitingFirstToken}
+                    <button disabled class="p-2 flex items-center justify-center text-gray-500 cursor-not-allowed" title="Ожидание ответа"><Loader2 size={20} class="animate-spin" /></button>
+                {:else if isGenerating}
+                    <button on:click={handleStop} class="p-2 flex items-center justify-center transition-all {isTyping ? 'text-red-400 hover:text-red-300 hover:scale-105 active:scale-95' : 'text-gray-500 hover:text-gray-400'}" title={isTyping ? "Остановить генерацию" : "Отменить запрос"}><Square size={20} strokeWidth={2.5} fill={isTyping ? "currentColor" : "none"} /></button>
+                {:else if newMessageText.trim().length > 0 || attachedImage}
+                    <button on:click={handleSend} class="text-[#2481cc] hover:scale-105 active:scale-95 transition-all p-2 flex items-center justify-center" title="Отправить"><SendHorizontal size={20} /></button>
+                {:else}
+                    <button on:click={startRecording} class="text-[#2481cc] hover:scale-105 active:scale-95 transition-all p-2 flex items-center justify-center" title="Записать аудио"><Mic size={20} /></button>
+                {/if}
+            </div>
         </div>
 
-        <div class="w-[40px] h-[40px] flex items-center justify-center flex-shrink-0 mb-[2px]">
-            {#if isRecording}
-                <button on:click={stopRecording} class="p-2 flex items-center justify-center active:scale-95 transition-all" title="Остановить запись">
-                    <div class="w-6 h-6 bg-[#2481cc] rounded-md flex items-center justify-center shadow-lg shadow-[#2481cc]/30"><div class="w-2.5 h-2.5 bg-white rounded-[2px]"></div></div>
-                </button>
-            {:else if recordedAudioBlob}
-                <button on:click={handleSendAudio} class="text-[#2481cc] hover:scale-105 active:scale-95 transition-all p-2 flex items-center justify-center" title="Отправить аудио"><SendHorizontal size={20} /></button>
-            {:else if isAwaitingFirstToken}
-                <button disabled class="p-2 flex items-center justify-center text-gray-500 cursor-not-allowed" title="Ожидание ответа"><Loader2 size={20} class="animate-spin" /></button>
-            {:else if isGenerating}
-                <button on:click={handleStop} class="p-2 flex items-center justify-center transition-all {isTyping ? 'text-red-400 hover:text-red-300 hover:scale-105 active:scale-95' : 'text-gray-500 hover:text-gray-400'}" title={isTyping ? "Остановить генерацию" : "Отменить запрос"}><Square size={20} strokeWidth={2.5} fill={isTyping ? "currentColor" : "none"} /></button>
-            {:else if newMessageText.trim().length > 0}
-                <button on:click={handleSend} class="text-[#2481cc] hover:scale-105 active:scale-95 transition-all p-2 flex items-center justify-center" title="Отправить"><SendHorizontal size={20} /></button>
-            {:else}
-                <button on:click={startRecording} class="text-[#2481cc] hover:scale-105 active:scale-95 transition-all p-2 flex items-center justify-center" title="Записать аудио"><Mic size={20} /></button>
-            {/if}
-        </div>
+        <!-- Скрытый input для выбора картинки -->
+        <input
+                bind:this={fileInputElement}
+                type="file"
+                accept="image/jpeg,image/png,image/jpg,image/webp"
+                class="hidden"
+                on:change={handleImageSelect}
+        />
     </footer>
 
     <!-- Шторка выбора ChatSettings -->

@@ -4,7 +4,14 @@
 
 import { subscribe, send, initSession as initSessionCore } from './sockets/core';
 import { registerStreamingListeners, stopGeneration, retryLastMessage } from './sockets/streaming';
-import { registerChatListeners, sendMessage, sendVoiceMessage, downloadOriginalImage, sendImageToTelegram } from './sockets/chat';
+import {
+    registerChatListeners,
+    sendMessage,
+    sendVoiceMessage,
+    downloadOriginalImage,
+    sendImageToTelegram,
+    sendMessageWithImage
+} from './sockets/chat';
 import {registerPaymentListeners, createPaymentInvoice, resetPaymentState, refreshUserBalance} from './sockets/payment';
 import { goBack, goTo, requestDataForScreen } from './sockets/nav';
 
@@ -28,6 +35,7 @@ export const appState = {
     // --- Чаты ---
     sendMessage,
     sendVoiceMessage,
+    sendMessageWithImage,
     downloadOriginalImage,
     sendImageToTelegram,
 
