@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { MicVocal, Ban, RotateCw, SkipForward } from 'lucide-svelte';
+    import { MicVocal, Ban, RotateCw, SkipForward, X } from 'lucide-svelte';
     import { renderMarkdown } from '../../markdown';
     import Icons from './Icons.svelte';
     import { appState } from '../../../stores/socketStore';
@@ -377,15 +377,21 @@
         </div>
     {/if}
 {/each}
+
 <svelte:window
         on:pointerdown={(e) => {
-        if (!overviewState || !overviewState.isExpanded) return;
         const target = e.target as HTMLElement;
-        if (!target.closest('[data-overview-keep]')) {
+        if (target.closest('[data-overview-keep]')) return;
+
+        if (overviewState?.isExpanded) {
             closeImageOverview();
+        }
+        if (textOverview?.isExpanded) {
+            closeTextOverview();
         }
     }}
 />
+
 <!-- iOS стайл Оверлей IMAGE -->
 {#if overviewState}
     <div
@@ -450,7 +456,7 @@
         ></div>
 
         <!-- Контейнер контента -->
-        <div
+        <div    data-overview-keep
                 class="relative z-10 flex flex-col h-full transition-all duration-300 ease-out"
                 class:opacity-100={textOverview.isExpanded}
                 class:opacity-0={!textOverview.isExpanded}
@@ -461,16 +467,15 @@
             <button
                     type="button"
                     on:click={closeTextOverview}
-                    class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white hover:bg-white/20 active:scale-95 transition-all shadow-lg shadow-black/30"
+                    class="absolute top-16 right-6 z-20 w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/50
+           flex items-center justify-center text-white hover:bg-white/20 active:scale-95 transition-all shadow-lg shadow-black/30"
                     title="Закрыть"
             >
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X size={20} strokeWidth={2.5} class="shrink-0" />
             </button>
 
             <!-- Скроллящийся текст, выделяемый -->
-            <div class="flex-1 overflow-y-auto scrollbar-none px-5 pt-16 pb-8">
+            <div class="flex-1 overflow-y-auto scrollbar-none px-5 pt-24 pb-24">
                 <div
                         class="text-overlay-content text-sm leading-relaxed text-white/90 max-w-3xl mx-auto"
                         on:click={handleContentClick}
