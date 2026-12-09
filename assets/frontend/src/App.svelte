@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount } from 'svelte';
   // Импортируем наш единый подправленный монолит-стор
   import { appState } from './stores/socketStore';
   import { initTMA } from './lib/tma/init';
@@ -9,10 +9,49 @@
   import Chats from './lib/components/ChatsWindow.svelte';
   import Messenger from './lib/components/MessengerWindow.svelte';
   import Settings from './lib/components/SettingsWindow.svelte';
+  import AlertToast from "./lib/components/partials/AlertToast.svelte";
+  import {Globe} from "lucide-svelte";
 
   // Высота вьюпорта с учётом виртуальной клавиатуры.
   // 0 — означает "ещё не инициализировано", в этом случае используем 100dvh через CSS.
   let viewportHeight = 0;
+
+  // =================================================================================
+  // ------------------------- Алерты падения сети -----------------------------------
+  // =================================================================================
+  let isOfflineAlert = false;
+  let isOnlineAlert = false;
+  let isErrorAlert = false;    // ошибка сервера при реконнекте
+  let wasConnectedOnce = false;
+  let wasDisconnected = false; // переживает авто-скрытие offline-тоста, чтобы "back online" показывался даже на долгом реконнекте
+
+  // Реактивно отслеживаем статус socketStore
+  $: if ($appState?.status === 'connected') {
+    if (wasConnectedOnce && wasDisconnected) {
+      isOnlineAlert = true;
+    }
+    isOfflineAlert = false;
+    isErrorAlert = false;
+    wasDisconnected = false;
+    wasConnectedOnce = true;
+  } else if ($appState?.status === 'connecting' && wasConnectedOnce) {
+    isOnlineAlert = false;
+    isErrorAlert = false;
+    isOfflineAlert = true;
+    wasDisconnected = true;
+  } else if ($appState?.status === 'error' && wasConnectedOnce) {
+    isOnlineAlert = false;
+    isOfflineAlert = false;
+    isErrorAlert = true;
+    wasDisconnected = true;
+  }
+
+  // Класс индикатора сокета
+  $: socketIndicatorClass = $appState?.status === 'connected'
+          ? 'bg-emerald-400 animate-ping'
+          : $appState?.status === 'error'
+                  ? 'bg-red-500'
+                  : 'bg-amber-500';
 
   onMount(() => {
     initTMA();
@@ -30,15 +69,15 @@
 
     const updateHeight = () => {
       viewportHeight = isEditableFocused()
-              ? (vv?.height ?? window.innerHeight)   // клавиатура открыта — сжимаемся под неё
-              : window.innerHeight;                   // клавиатура не нужна — полная высота
+              ? (vv?.height ?? window.innerHeight)   // клавиатура открыта: сжимаемся под неё
+              : window.innerHeight;                   // клавиатура не нужна: полная высота
     };
 
-    // Клавиатура открывается/закрывается — пересчитываем
+    // Клавиатура открывается/закрывается: пересчитываем
     const onVV = () => updateHeight();
-    // Фокус появился/ушёл — пересчитываем немедленно, не дожидаясь vv.resize
+    // Фокус появился/ушёл: сразу пересчитываем, не дожидаясь vv.resize
     const onFocus = () => updateHeight();
-    // На всякий случай: поворот экрана и т.п.
+    // На всякий случай: поворот экрана и т.п...
     const onResize = () => updateHeight();
 
     vv?.addEventListener('resize', onVV);
@@ -61,7 +100,7 @@
   // Логика скрытия футера: читаем состояние экрана прямо из локального nav_context
   $: currentScreen = $appState.nav_context?.screen || 'chats';
 
-  // Перехват кликов из Футера: теперь навигацией рулит клиент через goTo!
+  // Перехват кликов из футера:  навигацией рулит клиент через goTo!
   function handleTabChange(e: CustomEvent<string>) {
     const targetTab = e.detail; // 'Chats', 'Agents', 'Settings'
     if (targetTab === 'Chats') appState.goTo({ screen: 'chats', params: {} });
@@ -71,35 +110,32 @@
   }
 </script>
 
-<!-- Основной контейнер с системным фоном.
-     height задаётся из visualViewport.height — так main сжимается вместе с клавиатурой
-     и футер с инпутом плавно поднимается, без скачка документа. -->
+<!-- Основной контейнер с системным фоном -->
 <main
         class="fixed top-0 left-0 right-0 flex flex-col bg-tg-bg text-tg-text overflow-hidden justify-center items-center"
         style="height: {viewportHeight > 0 ? viewportHeight + 'px' : '100dvh'};"
 >
 
-  <!-- Сценарий 1: Подключение или реконнект -->
-  {#if !$appState || $appState.status === 'connecting'}
+  <!-- Первый запуск и полноэкранный лоадер -->
+  {#if !wasConnectedOnce && (!$appState || $appState.status === 'connecting')}
     <div class="flex flex-col items-center gap-3">
       <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-500"></div>
       <p class="text-slate-400 animate-pulse">Connecting... Проверяем сеть...</p>
     </div>
 
-    <!-- Сценарий 2: Ошибка -->
-  {:else if $appState.status === 'error'}
+    <!-- Первый запуск падает с ошибкой: выдаем полноэкранную ошибку авторизации -->
+  {:else if !wasConnectedOnce && $appState?.status === 'error'}
     <div class="text-red-400 bg-red-950/50 border border-red-900 p-4 rounded-xl text-center">
       <h2 class="font-bold text-lg mb-1">Ошибка авторизации</h2>
       <p class="text-sm opacity-90">Отклонен сервером.</p>
     </div>
 
-    <!-- Сценарий 3: Полный коннект -->
+    <!-- Основной UI — показывается всё время, включая реконнект -->
   {:else}
-    <!-- Скрываем отступы футера, если мы внутри чата (inside_chat) или настроек, если это нужно (было 'pb-2' : 'pb-24') -->
     <div class="w-full flex-1 flex flex-col min-h-0 px-2 pt-1 pb-2">
 
-      <!-- Индикатор живого real-time сокета -->
-      <span class="w-2 h-2 bg-emerald-400 rounded-full animate-ping absolute top-2 right-2"></span>
+      <!-- Индикатор живого real-time сокета: зелёный-пульс / янтарный / красный -->
+      <span class="w-2 h-2 rounded-full absolute top-2 right-2 {socketIndicatorClass}"></span>
 
       <!-- Список чатов -->
       {#if currentScreen === 'chats'}
@@ -108,13 +144,11 @@
 
       <!-- Внутри конкретного диалога -->
       {#if currentScreen === 'inside_chat'}
-        <!-- По кнопке Назад вызываем метод appState.goBack() -->
         <Messenger on:back={() => appState.goBack()} />
       {/if}
 
       <!-- Новый чат -->
       {#if currentScreen === 'new_chat'}
-        <!-- По кнопке Назад вызываем метод appState.goBack() -->
         <Messenger on:back={() => appState.goBack()} />
       {/if}
 
@@ -133,4 +167,37 @@
       />
     {/if}
   {/if}
+
+  <!-- Алерт потери связи -->
+  <AlertToast
+          bind:show={isOfflineAlert}
+          title="Warning!"
+          ttl={3000}
+          text="Connection is lost! Reconnecting to server..."
+          accentColor="amber"
+  >
+    <Globe slot="icon" class="w-5 h-5 text-amber-400" />
+  </AlertToast>
+
+  <!-- Алерт успешного восстановления -->
+  <AlertToast
+          bind:show={isOnlineAlert}
+          ttl={3000}
+          title="Notify"
+          text="Connection success! You are back online."
+          accentColor="emerald"
+  >
+    <Globe slot="icon" class="w-5 h-5 text-emerald-400" />
+  </AlertToast>
+
+  <!-- Алерт ошибки сервера при реконнекте. -->
+  <AlertToast
+          bind:show={isErrorAlert}
+          ttl={99999}
+          title="Error"
+          text="Server connection error. Trying to reconnect..."
+          accentColor="red"
+  >
+    <Globe slot="icon" class="w-5 h-5 text-red-400" />
+  </AlertToast>
 </main>

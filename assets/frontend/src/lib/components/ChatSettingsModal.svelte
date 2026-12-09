@@ -164,28 +164,7 @@
 
             <div class="flex-1 overflow-y-auto px-6 pb-6 space-y-6 scrollbar-none">
 
-                <!-- 1. Модель оркестратора (ВСЕГДА видна, открывает модалку) -->
-                <div class="space-y-2">
-                    <label class="text-sm font-medium text-gray-400 ml-1">Модель оркестратора</label>
-                    <button
-                            on:click={() => openModelSelector('llm')}
-                            class="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all active:scale-[0.98]"
-                    >
-                        <div class="flex flex-col items-start min-w-0 flex-1">
-                            <span class="text-base font-semibold text-white truncate w-full">
-                                {selectedModel ? (selectedModel.display_name || selectedModel.model_name) : 'Выберите модель'}
-                            </span>
-                            {#if selectedModel}
-                                <span class="text-xs text-gray-400 truncate mt-0.5 w-full">
-                                    {selectedModel.display_description || 'Стандартная конфигурация'}
-                                </span>
-                            {/if}
-                        </div>
-                        <ChevronRight size={20} class="text-gray-500 shrink-0" />
-                    </button>
-                </div>
-
-                <!-- 2. Модель генерации (ТОЛЬКО если isImageSession, открывает модалку) -->
+                <!-- Модель генерации (видна если это isImageSession) -->
                 {#if isImageSession}
                     <div class="space-y-2">
                         <label class="text-sm font-medium text-gray-400 ml-1">Модель генерации</label>
@@ -208,8 +187,29 @@
                     </div>
                 {/if}
 
-                <!-- 3. Дополнительные настройки (СКРЫТЫ если isImageSession) -->
+                <!-- Настройки (если isImageSession то скрыто) -->
                 {#if !isImageSession}
+                    <!-- Модель ассистента (видна если это не isImageSession) -->
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium text-gray-400 ml-1">Выберите модель</label>
+                        <button
+                                on:click={() => openModelSelector('llm')}
+                                class="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all active:scale-[0.98]"
+                        >
+                            <div class="flex flex-col items-start min-w-0 flex-1">
+                            <span class="text-base font-semibold text-white truncate w-full">
+                                {selectedModel ? (selectedModel.display_name || selectedModel.model_name) : 'Выберите модель'}
+                            </span>
+                                {#if selectedModel}
+                                <span class="text-xs text-gray-400 truncate mt-0.5 w-full">
+                                    {selectedModel.display_description || 'Стандартная конфигурация'}
+                                </span>
+                                {/if}
+                            </div>
+                            <ChevronRight size={20} class="text-gray-500 shrink-0" />
+                        </button>
+                    </div>
+
                     <div class="space-y-2 pt-2">
                         <label class="text-sm font-medium text-gray-400 ml-1">Дополнительно</label>
                         <button

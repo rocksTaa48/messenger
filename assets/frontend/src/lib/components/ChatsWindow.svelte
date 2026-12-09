@@ -1,5 +1,19 @@
 <script lang="ts">
-    import { Search, X, Plus, Folder, FolderX, Trash2, Pencil, Pin, PinOff } from 'lucide-svelte';
+    import {
+        Search,
+        X,
+        Plus,
+        Folder,
+        FolderX,
+        Trash2,
+        Pencil,
+        Pin,
+        PinOff,
+        Zap,
+        Settings,
+        Files,
+        FolderPlus, Folders
+    } from 'lucide-svelte';
     import AddCategoryModal from './AddCategoryModal.svelte';
     import Chat from "./partials/Chat.svelte";
     import ChatContextMenu from './ChatContextMenu.svelte';
@@ -11,6 +25,7 @@
     import RenameModal from './RenameModal.svelte'
     import WebApp from "@twa-dev/sdk";
     import {onMount, onDestroy} from "svelte";
+    import HintToast from "./partials/HintToast.svelte";
 
     const dispatch = createEventDispatcher<{ selectChat: any }>();
 
@@ -311,7 +326,7 @@
                         on:click={() => isModalOpen = true}
                         class="w-10 h-10 text-gray-400 hover:text-[#2481cc] transition-colors border-b-2 border-transparent pb-1 transition-transform active:scale-95"
                 >
-                    <Plus size={22} />
+                    <FolderPlus size={22} />
                 </button>
             {:else}
                 <div class="w-10"></div>
@@ -467,6 +482,27 @@
             }}
     />
 </div>
+
+<HintToast
+        id="hint_hello_new_user_footer_v1"
+        title="Добро пожаловать!"
+        text="В меню вы можете выбрать вариант общения с AI моделью. Это может быть чат ассистент или генератор изображений"
+        accentColor="indigo"
+        position="bottom"
+>
+    <Zap slot="icon" class="w-5 h-5 text-emerald-400" />
+</HintToast>
+
+<HintToast
+        id="hint_hello_new_user_top_v1"
+        after="hint_hello_new_user_footer_v1"
+        title="Создавайте группы!"
+        text="Группируйте чаты в папки по смыслу, если это необходимо."
+        accentColor="indigo"
+        position="top"
+>
+    <Folders slot="icon" class="w-5 h-5 text-purple-400" />
+</HintToast>
 
 <style>
     .shadow-inner {

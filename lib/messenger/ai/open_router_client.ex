@@ -240,13 +240,10 @@ defmodule Messenger.Ai.OpenRouterClient do
            |> Map.new()
   end
 
-
-
-
   @doc"""
   Вызов функции текст -> текст для стриминга переписки в чате
   """
-  def call_streaming(attrs, on_token_fn) do
+  def call_streaming(attrs, on_token_fn, queue_timeout \\ 60_000) do
     api_key = Application.get_env(:messenger, :ai_providers)[:openrouter_api_key]
     url = "https://openrouter.ai/api/v1/chat/completions"
 
@@ -255,74 +252,107 @@ defmodule Messenger.Ai.OpenRouterClient do
     ai_profile = Map.fetch!(attrs, "ai_profile")
     summaries  = Map.get(attrs, "summaries")
 
-    Process.put(:stream_acc, %{content: "", usage: %{}, sse_buffer: "", halted: false})
+    # INIT -> Проверяем, не нажал ли юзер STOP еще до входа в очередь
+    if stop_requested?() do
+      {:halted, ""}
+    else
+      Process.put(:stream_acc, %{content: "", usage: %{}, sse_buffer: "", halted: false})
 
-    try do
-      case Req.post(url,
-             json: build_message_body(ai_model, ai_profile, summaries, context),
-             auth: {:bearer, api_key},
-             finch: [name: Messenger.OpenRouterFinch],
-             receive_timeout: 60_000,
-             headers: [
-               {"HTTP-Referer", "https://your-monorepo-app.com"},
-               {"X-Title", "Phoenix Svelte Chat"}
-             ],
-             into: fn
-               {:data, data}, acc ->
-                 if Process.get(:stream_acc).halted do
-                   {:halt, acc}
-                 else
-                   receive do
-                     :stop ->
-                       state = Process.get(:stream_acc)
-                       Process.put(:stream_acc, %{state | halted: true})
-                       {:halt, acc}
-                   after
-                     0 ->
-                       state = Process.get(:stream_acc)
-                       new_buffer = state.sse_buffer <> data
-                       parts = String.split(new_buffer, "\n\n")
-                       {events, [rest]} = Enum.split(parts, -1)
-
-                       new_state =
-                         Enum.reduce(events, state, fn event, current ->
-                           parse_sse_event(event, current, on_token_fn)
-                         end)
-
-                       Process.put(:stream_acc, %{new_state | sse_buffer: rest})
-                       {:cont, acc}
-                   end
-                 end
-
-               _other, acc ->
-                 {:cont, acc}
-             end
-           ) do
-        {:ok, _resp} ->
-          state = Process.get(:stream_acc, %{content: "", usage: %{}, halted: false})
-          if state.halted do
-            {:halted, state.content}
-          else
-            {:ok, %{content: state.content, usage: state.usage}}
-          end
-
-        {:error, reason} ->
-          # Если Req упал из-за сети, но мы при этом были halted, считаем это успешной остановкой
-          state = Process.get(:stream_acc, %{content: "", usage: %{}, halted: false})
-          if state.halted do
-            {:halted, state.content}
-          else
-            Error.classify_stream({:error, reason})
-          end
+      try do
+        # Занимаем слот в пуле (если все заняты, ожидаем здесь)
+        :poolboy.transaction(
+          :openrouter_pool,
+          fn _worker ->
+            # Пока ждали в очереди, юзер мог нажать STOP. Проверяем снова...
+            if stop_requested?() do
+              {:halted, ""}
+            else
+              req_stream(url, api_key, ai_model, ai_profile, summaries, context, on_token_fn)
+            end
+          end,
+          queue_timeout
+        )
+      catch
+        # Если очередь не двигалась дольше queue_timeout кидаем error
+        :exit, {:timeout, _} ->
+          Error.classify_stream({:error, :queue_timeout})
+      rescue
+        _ in ArgumentError ->
+          state = Process.get(:stream_acc, %{content: "", usage: %{}})
+          {:halted, state.content}
+      after
+        Process.delete(:stream_acc)
       end
-    rescue
-      _ in ArgumentError ->
-        state = Process.get(:stream_acc, %{content: "", usage: %{}})
-        {:halted, state.content}
-    after
-      Process.delete(:stream_acc)
     end
   end
+
+  defp req_stream(url, api_key, ai_model, ai_profile, summaries, context, on_token_fn) do
+    case Req.post(url,
+           json: build_message_body(ai_model, ai_profile, summaries, context),
+           auth: {:bearer, api_key},
+           finch: [name: Messenger.OpenRouterFinch],
+           receive_timeout: 60_000,
+           headers: [
+             {"HTTP-Referer", "https://your-monorepo-app.com"},
+             {"X-Title", "Phoenix Svelte Chat"}
+           ],
+           into: fn
+             {:data, data}, acc ->
+               if Process.get(:stream_acc).halted do
+                 {:halt, acc}
+               else
+                 receive do
+                   :stop ->
+                     state = Process.get(:stream_acc)
+                     Process.put(:stream_acc, %{state | halted: true})
+                     {:halt, acc}
+                 after
+                   0 ->
+                     state = Process.get(:stream_acc)
+                     new_buffer = state.sse_buffer <> data
+                     parts = String.split(new_buffer, "\n\n")
+                     {events, [rest]} = Enum.split(parts, -1)
+
+                     new_state =
+                       Enum.reduce(events, state, fn event, current ->
+                         parse_sse_event(event, current, on_token_fn)
+                       end)
+
+                     Process.put(:stream_acc, %{new_state | sse_buffer: rest})
+                     {:cont, acc}
+                 end
+               end
+
+             _other, acc ->
+               {:cont, acc}
+           end
+         ) do
+      {:ok, _resp} ->
+        state = Process.get(:stream_acc, %{content: "", usage: %{}, halted: false})
+        if state.halted do
+          {:halted, state.content}
+        else
+          {:ok, %{content: state.content, usage: state.usage}}
+        end
+
+      {:error, reason} ->
+        state = Process.get(:stream_acc, %{content: "", usage: %{}, halted: false})
+        if state.halted do
+          {:halted, state.content}
+        else
+          Error.classify_stream({:error, reason})
+        end
+    end
+  end
+
+  defp stop_requested? do
+    receive do
+      :stop -> true
+    after
+      0 -> false
+    end
+  end
+
 
   defp build_message_body(ai_model, ai_profile, summaries, context) do
     %{

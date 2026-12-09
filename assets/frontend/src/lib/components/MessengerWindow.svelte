@@ -1,12 +1,25 @@
 <script lang="ts">
     import { onMount, onDestroy, tick, beforeUpdate, afterUpdate } from 'svelte';
-    import { ChevronLeft, Mic, SendHorizontal, Loader2, Square, Settings, Play, Pause, X, Paperclip } from 'lucide-svelte';
+    import {
+        ChevronLeft,
+        Mic,
+        SendHorizontal,
+        Loader2,
+        Square,
+        Settings,
+        Play,
+        Pause,
+        X,
+        Paperclip,
+        Zap
+    } from 'lucide-svelte';
     import { appState } from '../../stores/socketStore';
     import Message from "./partials/Message.svelte";
     import ChatSettingsModal from './ChatSettingsModal.svelte';
     import { createDraftManager } from '../../lib/actions/draftText';
     import { wallpaper } from '../../stores/sockets/wallpaper';
     import WebApp from "@twa-dev/sdk";
+    import HintToast from "./partials/HintToast.svelte";
 
     let isChatSettingsOpen = false;
 
@@ -228,6 +241,11 @@
         height: number;
     } | null = null;
 
+    let attachedImageOverview: {
+        previewUrl: string;
+        isExpanded: boolean;
+    } | null = null;
+
     let fileInputElement: HTMLInputElement;
 
     // Открываем системный пикер
@@ -282,6 +300,25 @@
         if (!attachedImage) return;
         URL.revokeObjectURL(attachedImage.previewUrl);
         attachedImage = null;
+    }
+
+    async function openImageViewer() {
+        if (!attachedImage) return;
+
+        triggerHaptic();
+        attachedImageOverview = { previewUrl: attachedImage.previewUrl, isExpanded: false };
+        await tick();
+        requestAnimationFrame(() => {
+            if (attachedImageOverview) attachedImageOverview = { ...attachedImageOverview, isExpanded: true };
+        });
+    }
+
+    function closeImageViewer() {
+        if (!attachedImageOverview) return;
+        attachedImageOverview = { ...attachedImageOverview, isExpanded: false };
+        setTimeout(() => {
+            if (attachedImageOverview && !attachedImageOverview.isExpanded) attachedImageOverview = null;
+        }, 300);
     }
 
     // =========================================== ANY =======================================================
@@ -480,6 +517,12 @@
     function handleImageLoaded() {
         if (isNearBottom && scrollContainer) scrollToBottomImmediate();
     }
+    function triggerHaptic() {
+        const tg = (window as any).Telegram?.WebApp;
+        if (tg?.HapticFeedback) {
+            tg.HapticFeedback.impactOccurred('light');
+        }
+    }
 </script>
 
 <div class="relative flex flex-col h-full w-full min-w-0 bg-[#0f0f0f] rounded-[24px] text-white font-sans overflow-hidden">
@@ -535,19 +578,23 @@
                     <img
                             src={attachedImage.previewUrl}
                             alt="Attachment preview"
-                            class="block h-16 w-16 object-cover rounded-xl border border-white/10 shadow-md"
+                            class="block h-16 w-16 object-cover rounded-xl border border-white/10 shadow-md cursor-pointer active:scale-95 transition-transform"
+                            on:click={openImageViewer}
                     />
                     <button
                             type="button"
                             on:click={removeAttachedImage}
-                            class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-black/70 backdrop-blur border border-white/20 flex items-center justify-center text-white hover:bg-red-500 active:scale-95 transition-all"
+                            class="absolute -top-1.5 -right-1.5 z-10 w-5 h-5 p-0 rounded-full bg-black/70 backdrop-blur
+                     border border-white/20 flex items-center justify-center text-white hover:bg-red-500
+                      active:scale-95 transition-all"
                             title="Удалить"
                     >
-                        <X size={12} strokeWidth={3} />
+                        <X size={12} strokeWidth={2.5} class="shrink-0" />
                     </button>
                 </div>
             </div>
         {/if}
+
 
         <div class="flex items-end gap-2">
 
@@ -574,15 +621,17 @@
                         <button on:click={removeAudio} class="text-gray-500 hover:text-white transition-colors flex-shrink-0 p-1 flex items-center justify-center -mr-1" title="Удалить"><X size={14} /></button>
                     </div>
                 {:else}
-                    <!-- Скрепка внутри input-строки -->
-                    <button
-                            type="button"
-                            on:click={triggerImagePicker}
-                            class="text-gray-400 hover:text-[#2481cc] active:scale-90 transition-all flex-shrink-0 p-0.5"
-                            title="Прикрепить изображение"
-                    >
-                        <Paperclip size={16} strokeWidth={1.5} />
-                    </button>
+                    <!-- Скрепка внутри input-строки, пока не прикрепили изображение -->
+                    {#if !attachedImage}
+                        <button
+                                type="button"
+                                on:click={triggerImagePicker}
+                                class="text-gray-400 hover:text-[#2481cc] active:scale-90 transition-all flex-shrink-0 p-0.5"
+                                title="Прикрепить изображение"
+                        >
+                            <Paperclip size={16} strokeWidth={1.5} />
+                        </button>
+                    {/if}
                     <textarea bind:this={textareaElement} bind:value={newMessageText} on:input={handleInput} on:keydown={handleKeyDown} rows="1" placeholder="Message" class="flex-1 bg-transparent text-base font-medium focus:outline-none placeholder-gray-600 text-white resize-none h-7 max-h-[120px] py-0.5 leading-relaxed scrollbar-none block"></textarea>
                 {/if}
             </div>
@@ -616,6 +665,43 @@
         />
     </footer>
 
+    <!-- Модалка предпросмотра прикрепленного изображения -->
+    {#if attachedImage && attachedImageOverview}
+        <div class="fixed inset-0 z-[100] flex flex-col">
+            <!-- Размытый тёмный фон -->
+            <div
+                    class="absolute inset-0 bg-black/80 backdrop-blur-2xl transition-opacity duration-300 ease-out"
+                    class:opacity-100={attachedImageOverview.isExpanded}
+                    class:opacity-0={!attachedImageOverview.isExpanded}
+            ></div>
+
+            <!-- Картинка по центру -->
+            <div
+                    class="relative flex-1 flex items-center justify-center p-4 transition-opacity duration-300 ease-out"
+                    class:opacity-100={attachedImageOverview.isExpanded}
+                    class:opacity-0={!attachedImageOverview.isExpanded}
+            >
+                <button
+                        type="button"
+                        on:click={closeImageViewer}
+                        class="absolute top-16 right-6 z-20 w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/50
+                    flex items-center justify-center text-white hover:bg-white/20 active:scale-95 transition-all shadow-lg shadow-black/30"
+                        title="Закрыть"
+                >
+                    <X size={20} strokeWidth={2.5} class="shrink-0" />
+                </button>
+
+                <img
+                        src={attachedImageOverview.previewUrl}
+                        alt="Full size preview"
+                        data-overview-keep
+                        class="max-w-[95vw] max-h-[90vh] object-contain rounded-lg shadow-2xl select-none"
+                        draggable="false"
+                />
+            </div>
+        </div>
+    {/if}
+
     <!-- Шторка выбора ChatSettings -->
     <ChatSettingsModal
             bind:isOpen={isChatSettingsOpen}
@@ -631,6 +717,55 @@
             on:close={handleClose}
     />
 </div>
+{#if isImageSession}
+    <HintToast
+            id="hint_hello_new_user_image_session_chat_v1"
+            title="Добро пожаловать в генератор изображений!"
+            text="Это чат с генеративной AI моделью.
+            Она умеет только создавать изображения, или редактировать загруженные вами по описанию."
+            accentColor="indigo"
+            position="bottom"
+    >
+        <Zap slot="icon" class="w-5 h-5 text-emerald-400" />
+    </HintToast>
+    <HintToast
+            id="hint_settings_new_user_image_session_chat_v1"
+            after="hint_hello_new_user_image_session_chat_v1"
+            title="Окно настроек"
+            text="Здесь можно сменить модель."
+            accentColor="indigo"
+            position="top"
+    >
+        <Settings slot="icon" class="w-5 h-5 text-emerald-400" />
+    </HintToast>
+    {:else}
+    <HintToast
+            id="hint_hello_new_user_completion_chat_v1"
+            title="Добро пожаловать в чат бота!"
+            text="Это чат с AI ассистентом, он умеет понимать речь, текст и принимать изображения."
+            accentColor="indigo"
+            position="bottom"
+    >
+        <Zap slot="icon" class="w-5 h-5 text-emerald-400" />
+    </HintToast>
+    <HintToast
+            id="hint_settings_new_user_completion_chat_v1"
+            after="hint_hello_new_user_completion_chat_v1"
+            title="Окно настроек"
+            text="Здесь можно сменить модель и задать некоторые параметры отзывчивости."
+            accentColor="indigo"
+            position="top"
+    >
+        <Settings slot="icon" class="w-5 h-5 text-emerald-400" />
+    </HintToast>
+    {/if}
+<svelte:window
+        on:pointerdown={(e) => {
+            const target = e.target as HTMLElement;
+            if (target.closest('[data-overview-keep]')) return;
+            if (attachedImageOverview) closeImageViewer();
+        }}
+/>
 
 <style>
     .scrollbar-none::-webkit-scrollbar { display: none; }

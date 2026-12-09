@@ -13,12 +13,15 @@ defmodule Messenger.Application do
       {Phoenix.PubSub, name: Messenger.PubSub},
       {Finch,
         name: Messenger.OpenRouterFinch,
-        pools: %{
-          "https://openrouter.ai" => [
-            size: 100,
-            conn_max_idle_time: 20_000,  # таймаут на уровне соединения
-          ]
-        }},
+        pools: %{"https://openrouter.ai" => [size: 30]}
+      },
+      :poolboy.child_spec(:openrouter_pool,
+        [
+          {:name, {:local, :openrouter_pool}},
+          {:worker_module, Messenger.OpenRouterWorker},
+          {:size, 25},        # Максимум 25 одновременных стримов
+          {:max_overflow, 0}  # Строго не больше 25, лишних ставим в очередь
+        ]),
       {Registry, keys: :unique, name: Messenger.AgentRegistry}, # Для поиска по chat_id
 
       {DynamicSupervisor, name: Messenger.BillingSupervisor, strategy: :one_for_one}, # Супервизор биллинга

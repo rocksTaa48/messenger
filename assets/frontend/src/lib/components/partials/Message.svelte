@@ -468,7 +468,7 @@
                     type="button"
                     on:click={closeTextOverview}
                     class="absolute top-16 right-6 z-20 w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/50
-           flex items-center justify-center text-white hover:bg-white/20 active:scale-95 transition-all shadow-lg shadow-black/30"
+                    flex items-center justify-center text-white hover:bg-white/20 active:scale-95 transition-all shadow-lg shadow-black/30"
                     title="Закрыть"
             >
                 <X size={20} strokeWidth={2.5} class="shrink-0" />

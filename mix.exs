@@ -71,7 +71,8 @@ defmodule Messenger.MixProject do
       {:bcrypt_elixir, "~> 3.0"},
       {:cloak_ecto, "~> 1.3"},
       {:langchain, "~> 0.13.1"},
-      {:image, "~> 0.73.0"}
+      {:image, "~> 0.73.0"},
+      {:poolboy, "~> 1.5"}
     ]
   end
 
