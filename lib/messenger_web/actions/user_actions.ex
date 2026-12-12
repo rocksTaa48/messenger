@@ -49,7 +49,7 @@ defmodule MessengerWeb.Actions.UserActions do
       provider: "clusterpay",
       amount_original: amount,
       currency_original: "USDT",
-      amount_credits: CreditConverter.usd_to_credits(amount),
+      amount_credits: CreditConverter.usd_to_credits_raw(amount),
       status: "pending",
       external_order_id: custom_id,
       metadata: %{

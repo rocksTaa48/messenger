@@ -51,33 +51,33 @@
 
         <!-- ОКНО -->
         <div
-                class="relative z-10 w-full bg-[#1c1c1e] border border-white/10 rounded-[28px] shadow-2xl flex flex-col overflow-hidden overscroll-none"
+                class="relative z-10 w-full bg-tg-bg border border-tg-border rounded-[28px] shadow-2xl flex flex-col overflow-hidden overscroll-none"
                 style="max-height: 70dvh;"
                 transition:slide={{ y: 200, duration: 250 }}
         >
             <!-- ШАПКА -->
             <div class="flex justify-between items-center px-5 pt-5 pb-3 flex-shrink-0">
                 <div class="min-w-0">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <h3 class="text-lg font-bold text-tg-text flex items-center gap-2">
                         {title}
                     </h3>
-                    <p class="text-xs text-gray-500 mt-0.5">Выберите подходящую конфигурацию</p>
+                    <p class="text-xs text-tg-hint mt-0.5">Выберите подходящую конфигурацию</p>
                 </div>
                 <button
                         on:click={close}
-                        class="p-2 bg-white/5 rounded-full text-gray-400 hover:text-white transition-colors active:scale-95 flex-shrink-0 ml-3"
+                        class="p-2 bg-tg-card rounded-full text-tg-hint hover:text-tg-text transition-colors active:scale-95 flex-shrink-0 ml-3"
                 >
                     <X size={18} />
                 </button>
             </div>
 
             <!-- Разделитель -->
-            <div class="h-px bg-white/5 mx-5"></div>
+            <div class="h-px bg-tg-border mx-5"></div>
 
             <!-- СПИСОК МОДЕЛЕЙ -->
             <div class="flex-1 min-h-0 overflow-y-auto scrollbar-none px-2 py-3 space-y-1" style="-webkit-overflow-scrolling: touch;">
                 {#if models.length === 0}
-                    <div class="text-center text-gray-500 py-8 text-sm">Нет доступных моделей</div>
+                    <div class="text-center text-tg-hint py-8 text-sm">Нет доступных моделей</div>
                 {:else}
                     {#each models as model}
                         {@const isAccessible = isModelAccessible(model.tier)}
@@ -86,13 +86,13 @@
                         <button
                                 on:click={() => handleModelClick(model)}
                                 disabled={!isAccessible}
-                                class="w-full text-left p-3.5 flex items-center justify-between rounded-xl transition-colors overflow-hidden {isSelected ? 'bg-[#2481cc]/10 border border-[#2481cc]/20' : 'hover:bg-white/5 border border-transparent'} {!isAccessible ? 'opacity-60' : ''}"
+                                class="w-full text-left p-3.5 flex items-center justify-between rounded-xl transition-colors overflow-hidden {isSelected ? 'bg-tg-link/10 border border-tg-link/25' : 'hover:bg-tg-card-hover border border-transparent'} {!isAccessible ? 'opacity-60' : ''}"
                         >
                             <div class="flex flex-col min-w-0 flex-1 pr-3">
-                                <span class="text-sm font-semibold text-white truncate block w-full">
+                                <span class="text-sm font-semibold text-tg-text truncate block w-full">
                                     {model.display_name || model.model_name || 'Без имени'}
                                 </span>
-                                <span class="text-xs text-gray-400 truncate mt-0.5 block w-full">
+                                <span class="text-xs text-tg-hint truncate mt-0.5 block w-full">
                                     {model.display_description || 'Стандартная конфигурация'}
                                 </span>
                             </div>
@@ -103,8 +103,8 @@
                                         Upgrade
                                     </span>
                                 {:else if isSelected}
-                                    <div class="w-6 h-6 rounded-full bg-[#2481cc] flex items-center justify-center shrink-0">
-                                        <Check size={14} class="text-white" strokeWidth={3} />
+                                    <div class="w-6 h-6 rounded-full bg-tg-link flex items-center justify-center shrink-0">
+                                        <Check size={14} class="text-tg-bg" strokeWidth={3} />
                                     </div>
                                 {/if}
                             </div>

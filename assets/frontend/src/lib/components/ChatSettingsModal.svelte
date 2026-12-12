@@ -145,19 +145,19 @@
     <div class="fixed inset-0 z-[100] overflow-hidden pointer-events-auto">
         <div on:click={close} class="absolute inset-0 bg-black/60 backdrop-blur-sm" transition:fade={{ duration: 150 }}></div>
 
-        <div class="absolute bottom-0 left-0 right-0 bg-[#1c1c1e] border-t border-white/10 rounded-t-[32px] shadow-2xl flex flex-col transition-all duration-300 ease-out max-h-[85dvh]"
+        <div class="absolute bottom-0 left-0 right-0 bg-tg-bg border-t border-tg-hint/15 rounded-t-[32px] shadow-2xl flex flex-col transition-all duration-300 ease-out max-h-[85dvh]"
              transition:fly={{ y: '100%', duration: 300 }}
         >
             <div class="w-full flex justify-center pt-3 pb-1 flex-shrink-0">
-                <div class="w-12 h-1.5 bg-white/10 rounded-full"></div>
+                <div class="w-12 h-1.5 bg-tg-hint/30 rounded-full"></div>
             </div>
 
             <div class="flex justify-between items-center px-6 py-3 flex-shrink-0">
-                <h3 class="text-xl font-bold text-white flex items-center gap-2">
-                    <Sparkles size={20} class="text-[#2481cc]" />
+                <h3 class="text-xl font-bold text-tg-text flex items-center gap-2">
+                    <Sparkles size={20} class="text-tg-link" />
                     Настройки ИИ
                 </h3>
-                <button on:click={close} class="p-2 bg-white/5 rounded-full text-gray-400 hover:text-white transition-colors active:scale-95">
+                <button on:click={close} class="p-2 bg-tg-card rounded-full text-tg-hint hover:text-tg-text transition-colors active:scale-95">
                     <X size={20} />
                 </button>
             </div>
@@ -167,22 +167,22 @@
                 <!-- Модель генерации (видна если это isImageSession) -->
                 {#if isImageSession}
                     <div class="space-y-2">
-                        <label class="text-sm font-medium text-gray-400 ml-1">Модель генерации</label>
+                        <label class="text-sm font-medium text-tg-hint ml-1">Модель генерации</label>
                         <button
                                 on:click={() => openModelSelector('image')}
-                                class="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all active:scale-[0.98]"
+                                class="w-full flex items-center justify-between p-4 rounded-2xl bg-tg-card border border-tg-hint/15 hover:bg-tg-card-hover transition-all active:scale-[0.98]"
                         >
                             <div class="flex flex-col items-start min-w-0 flex-1">
-                                <span class="text-base font-semibold text-white truncate w-full">
+                                <span class="text-base font-semibold text-tg-text truncate w-full">
                                     {selectedImageAiModel ? (selectedImageAiModel.display_name || selectedImageAiModel.model_name) : 'Выберите модель'}
                                 </span>
                                 {#if selectedImageAiModel}
-                                    <span class="text-xs text-gray-400 truncate mt-0.5 w-full">
+                                    <span class="text-xs text-tg-hint truncate mt-0.5 w-full">
                                         {selectedImageAiModel.display_description || 'Стандартная конфигурация'}
                                     </span>
                                 {/if}
                             </div>
-                            <ChevronRight size={20} class="text-gray-500 shrink-0" />
+                            <ChevronRight size={20} class="text-tg-hint shrink-0" />
                         </button>
                     </div>
                 {/if}
@@ -191,53 +191,53 @@
                 {#if !isImageSession}
                     <!-- Модель ассистента (видна если это не isImageSession) -->
                     <div class="space-y-2">
-                        <label class="text-sm font-medium text-gray-400 ml-1">Выберите модель</label>
+                        <label class="text-sm font-medium text-tg-hint ml-1">Выберите модель</label>
                         <button
                                 on:click={() => openModelSelector('llm')}
-                                class="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all active:scale-[0.98]"
+                                class="w-full flex items-center justify-between p-4 rounded-2xl bg-tg-card border border-tg-hint/15 hover:bg-tg-card-hover transition-all active:scale-[0.98]"
                         >
                             <div class="flex flex-col items-start min-w-0 flex-1">
-                            <span class="text-base font-semibold text-white truncate w-full">
+                            <span class="text-base font-semibold text-tg-text truncate w-full">
                                 {selectedModel ? (selectedModel.display_name || selectedModel.model_name) : 'Выберите модель'}
                             </span>
                                 {#if selectedModel}
-                                <span class="text-xs text-gray-400 truncate mt-0.5 w-full">
+                                <span class="text-xs text-tg-hint truncate mt-0.5 w-full">
                                     {selectedModel.display_description || 'Стандартная конфигурация'}
                                 </span>
                                 {/if}
                             </div>
-                            <ChevronRight size={20} class="text-gray-500 shrink-0" />
+                            <ChevronRight size={20} class="text-tg-hint shrink-0" />
                         </button>
                     </div>
 
                     <div class="space-y-2 pt-2">
-                        <label class="text-sm font-medium text-gray-400 ml-1">Дополнительно</label>
+                        <label class="text-sm font-medium text-tg-hint ml-1">Дополнительно</label>
                         <button
                                 on:click={openParamsModal}
-                                class="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all active:scale-[0.98]"
+                                class="w-full flex items-center justify-between p-4 rounded-2xl bg-tg-card border border-tg-hint/15 hover:bg-tg-card-hover transition-all active:scale-[0.98]"
                         >
                             <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-[#2481cc]/10 flex items-center justify-center">
-                                    <Settings2 size={20} class="text-[#2481cc]" />
+                                <div class="w-10 h-10 rounded-xl bg-tg-link/10 flex items-center justify-center">
+                                    <Settings2 size={20} class="text-tg-link" />
                                 </div>
                                 <div class="flex flex-col items-start">
-                                    <span class="text-sm font-semibold text-white">Параметры генерации</span>
-                                    <span class="text-xs text-gray-400">Temperature, Top P и штрафы</span>
+                                    <span class="text-sm font-semibold text-tg-text">Параметры генерации</span>
+                                    <span class="text-xs text-tg-hint">Temperature, Top P и штрафы</span>
                                 </div>
                             </div>
-                            <ChevronRight size={20} class="text-gray-500" />
+                            <ChevronRight size={20} class="text-tg-hint" />
                         </button>
                     </div>
                 {/if}
             </div>
 
-            <div class="p-6 pt-2 border-t border-white/5 bg-[#1c1c1e] flex-shrink-0 pb-8 safe-area-bottom">
+            <div class="p-6 pt-2 border-t border-tg-hint/15 bg-tg-bg flex-shrink-0 pb-8 safe-area-bottom">
                 <button
                         on:click={() => {
                             handleMainApply();
                             handleMenuClick();
                         }} disabled={!selectedAiModelId || (isImageSession && !selectedImageAiModelId)}
-                        class="w-full bg-[#2481cc] disabled:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-lg shadow-[#2481cc]/20"
+                        class="w-full bg-tg-button disabled:bg-tg-hint/30 disabled:text-tg-hint/60 disabled:cursor-not-allowed text-tg-button-text font-bold py-4 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-lg shadow-tg-button/20"
                 >
                     Применить
                 </button>

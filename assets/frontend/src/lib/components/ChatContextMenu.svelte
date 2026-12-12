@@ -56,21 +56,21 @@
 
         <!-- Контейнер модального окна -->
         <div
-                class="absolute bottom-0 left-0 right-0 bg-[#1c1c1e] border-t border-white/10 rounded-t-[32px] p-6 shadow-2xl flex flex-col overflow-hidden overscroll-none"
+                class="absolute bottom-0 left-0 right-0 bg-tg-bg border-t border-tg-hint/15 rounded-t-[32px] p-6 shadow-2xl flex flex-col overflow-hidden overscroll-none"
                 style="max-height: 85dvh;"
                 transition:slide={{ y: 500, duration: 300 }}
         >
             <!-- Полоска сверху -->
-            <div class="w-12 h-1.5 bg-white/10 rounded-full mx-auto mb-5 flex-shrink-0"></div>
+            <div class="w-12 h-1.5 bg-tg-hint/30 rounded-full mx-auto mb-5 flex-shrink-0"></div>
 
             <!-- Шапка -->
             <div class="flex justify-between items-center mb-6 flex-shrink-0">
-                <h3 class="text-lg font-bold text-white truncate pr-4">
+                <h3 class="text-lg font-bold text-tg-text truncate pr-4">
                     {chatTitle || 'Действия с чатом'}
                 </h3>
                 <button
                         on:click={() => { close(); triggerHaptic(); }}
-                        class="p-2 bg-white/5 rounded-full text-gray-400 hover:text-white transition-colors active:scale-95 flex-shrink-0"
+                        class="p-2 bg-tg-card rounded-full text-tg-hint hover:text-tg-text transition-colors active:scale-95 flex-shrink-0"
                 >
                     <X size={20} />
                 </button>
@@ -84,15 +84,15 @@
                                 on:click={() => handleActionClick(action)}
                                 class="flex items-center gap-4 p-4 rounded-2xl border transition-all text-left w-full active:scale-[0.99]
                             {action.isDanger
-                                ? 'bg-red-500/10 border-red-500/20 hover:bg-red-500/15'
-                                : 'bg-white/[0.03] border-white/5 hover:bg-white/[0.06]'}"
+                                ? 'bg-tg-destructive/10 border-tg-destructive/20 hover:bg-tg-destructive/15'
+                                : 'bg-tg-card border-tg-hint/15 hover:bg-tg-secondary-bg/70'}"
                         >
                             <svelte:component
                                     this={action.icon}
                                     size={20}
-                                    class={action.isDanger ? 'text-red-400' : 'text-gray-400'}
+                                    class={action.isDanger ? 'text-tg-destructive' : 'text-tg-hint'}
                             />
-                            <span class="text-sm font-semibold {action.isDanger ? 'text-red-400' : 'text-white'}">
+                            <span class="text-sm font-semibold {action.isDanger ? 'text-tg-destructive' : 'text-tg-text'}">
                                 {action.label}
                             </span>
                         </button>
@@ -103,7 +103,7 @@
             <div class="pt-2 flex-shrink-0 pb-safe">
                 <button
                         on:click={() => { close(); triggerHaptic(); }}
-                        class="w-full bg-white/5 text-white font-semibold py-4 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all border border-white/5 hover:bg-white/10"
+                        class="w-full bg-tg-card text-tg-text font-semibold py-4 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all border border-tg-hint/15 hover:bg-tg-card-hover"
                 >
                     Отмена
                 </button>

@@ -50,7 +50,7 @@
 {#if show}
     <div
             transition:fly={{ y: position === 'top' ? -20 : 20, duration: 250 }}
-            class="fixed {positionStyles[position]} z-50 mx-auto max-w-md overflow-hidden rounded-2xl bg-[#18181b]/95 border border-white/10 p-4 shadow-2xl backdrop-blur-md"
+            class="fixed {positionStyles[position]} z-50 mx-auto max-w-md overflow-hidden rounded-2xl bg-tg-card border border-tg-border p-4 shadow-2xl backdrop-blur-md"
     >
         <!-- Градиентный блик слева -->
         <div
@@ -67,12 +67,12 @@
 
             <div class="flex flex-col gap-0.5">
                 {#if title}
-                    <h4 class="text-sm font-semibold text-white leading-tight">
+                    <h4 class="text-sm font-semibold text-tg-text leading-tight">
                         {title}
                     </h4>
                 {/if}
                 {#if text}
-                    <p class="text-xs text-zinc-400 leading-relaxed">
+                    <p class="text-xs text-tg-hint leading-relaxed">
                         {text}
                     </p>
                 {/if}
@@ -81,7 +81,7 @@
 
         <!--  progress bar по нижней кромке, если задан ttl -->
         {#if ttl && ttl > 0}
-            <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-white/5">
+            <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-tg-border">
                 <div
                         class="h-full {barStyles[accentColor]} origin-left animate-shrink"
                         style="animation-duration: {ttl}ms;"

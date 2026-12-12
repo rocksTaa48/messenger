@@ -57,7 +57,7 @@
 {#if isVisible}
     <div
             transition:fly={{ y: position === 'top' ? -20 : 20, duration: 250 }}
-            class="fixed {positionStyles[position]} z-50 mx-auto max-w-md overflow-hidden rounded-2xl bg-[#18181b]/95 border border-white/10 p-4 shadow-2xl backdrop-blur-md"
+            class="fixed {positionStyles[position]} z-50 mx-auto max-w-md overflow-hidden rounded-2xl bg-tg-card border border-tg-border p-4 shadow-2xl backdrop-blur-md"
     >
         <div
                 class="pointer-events-none absolute inset-0 bg-gradient-to-r {glowStyles[accentColor]}"
@@ -73,11 +73,11 @@
 
                 <div class="flex flex-col gap-1">
                     {#if title}
-                        <h4 class="text-sm font-semibold text-white leading-tight">
+                        <h4 class="text-sm font-semibold text-tg-text leading-tight">
                             {title}
                         </h4>
                     {/if}
-                    <p class="text-xs text-zinc-400 leading-relaxed">
+                    <p class="text-xs text-tg-hint leading-relaxed">
                         {text}
                     </p>
                 </div>
@@ -89,7 +89,7 @@
                         triggerHaptic();
                     }}
                     aria-label="Закрыть подсказку"
-                    class="shrink-0 rounded-full p-1 text-zinc-500 bg-white/5 hover:text-zinc-200 transition active:scale-90"
+                    class="shrink-0 rounded-full p-1 text-tg-hint bg-tg-card-hover hover:text-tg-text transition active:scale-90"
             >
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />

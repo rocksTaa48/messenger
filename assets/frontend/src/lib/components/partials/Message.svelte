@@ -203,19 +203,19 @@
 {#each messages as msg (msg.id)}
     {#if msg.role === 'assistant'}
         <div class="group flex w-full flex-col items-start max-w-[85%] mb-4">
-            <div class="w-8 h-8 rounded-full bg-[#2481cc] flex items-center justify-center text-white shadow-sm mb-2">
+            <div class="w-8 h-8 rounded-full bg-tg-link flex items-center justify-center text-tg-bg shadow-sm mb-2">
                 <Icons provider={getProvider(msg.ai_model_id)} size={16} />
             </div>
 
             {#if msg.status === 'error'}
                 <!-- Ошибка: показываем бабл и кнопку Retry -->
-                <div class="w-full px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-red-500/10 border-red-500/20 text-red-200 rounded-tl-sm">
+                <div class="w-full px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-tg-destructive/10 border-tg-destructive/25 text-tg-destructive rounded-tl-sm">
                     <div class="leading-relaxed flex items-center justify-between gap-3">
                         <span class="flex-1">{msg.image_error || msg.error || 'Ошибка генерации'}</span>
                         <button
                                 type="button"
                                 on:click={() => appState.retryLastMessage(msg.id)}
-                                class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-red-500/20 hover:bg-red-500/30 active:bg-red-500/40 text-red-200 transition-colors shrink-0"
+                                class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-tg-destructive/15 hover:bg-tg-destructive/25 active:bg-tg-destructive/35 text-tg-destructive transition-colors shrink-0"
                                 title="Повторить"
                         >
                             <span class="flex items-center justify-center">
@@ -231,7 +231,7 @@
                         use:imageOverview={{
             onOpen: (detail) => openImageOverview(msg, detail)
         }}
-                        class="relative w-full max-w-[280px] rounded-[20px] overflow-hidden border border-white/5 shadow-md bg-black/20 select-none touch-pan-y transition-transform duration-200 active:scale-[0.98]"
+                        class="relative w-full max-w-[280px] rounded-[20px] overflow-hidden border border-tg-border shadow-md bg-black/20 select-none touch-pan-y transition-transform duration-200 active:scale-[0.98]"
                         class:opacity-0={overviewState?.msg.id === msg.id}
                         style={msg.image_width && msg.image_height ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};` : 'aspect-ratio: 1 / 1;'}
                 >
@@ -261,17 +261,17 @@
 
             {:else if msg.is_pending}
                 <!-- Скелетон только для картинки (is_pending ставится только для image_session) -->
-                <div class="w-full max-w-[280px] rounded-[20px] border border-white/5 bg-white/[0.03] p-1.5 flex flex-col relative overflow-hidden"
+                <div class="w-full max-w-[280px] rounded-[20px] border border-tg-border bg-tg-card p-1.5 flex flex-col relative overflow-hidden"
                      style={msg.image_width && msg.image_height ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};` : 'aspect-ratio: 1 / 1;'}>
-                    <div class="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/[0.04] to-transparent skew-x-12"></div>
-                    <div class="flex-1 bg-white/[0.02] rounded-[14px] flex items-center justify-center relative z-10">
-                        <svg class="w-8 h-8 text-white/10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 002-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                    <div class="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-tg-text/[0.08] to-transparent skew-x-12"></div>
+                    <div class="flex-1 bg-tg-card/50 rounded-[14px] flex items-center justify-center relative z-10">
+                        <svg class="w-8 h-8 text-tg-hint/40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 002-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                     </div>
                 </div>
 
             {:else}
                 <!-- Текст (включая is_streaming, status === 'pending', skipped, completed, aborted) -->
-                <div class="w-full px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-white/[0.03] border-white/5 text-gray-200 rounded-tl-sm">
+                <div class="w-full px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-tg-card border-tg-border text-tg-text rounded-tl-sm">
                     <div class="message-content"
                          on:click={handleContentClick}
                          use:longPressText={{ text: msg.content, onOpen: openTextOverview }}
@@ -286,7 +286,7 @@
                         <span class="text-[9px] font-bold opacity-40">{formatTime(msg.created_at)}</span>
                         <div class="flex items-center gap-1">
                             {#if msg.status === 'skipped'}
-                                <span class="text-[9px] font-bold opacity-40 flex items-center gap-1 text-yellow-400/60" title="Пропущено">
+                                <span class="text-[9px] font-bold opacity-40 flex items-center gap-1 text-yellow-500/70" title="Пропущено">
                                     <SkipForward size={12} strokeWidth={2.5} />
                                 </span>
                             {/if}
@@ -307,7 +307,7 @@
             <!-- Прикреплённое пользователем изображение -->
             {#if msg.image_url}
                 <div
-                        class="relative max-w-[280px] w-full rounded-[20px] overflow-hidden border border-[#2481cc]/30 shadow-md bg-black/20 select-none"
+                        class="relative max-w-[280px] w-full rounded-[20px] overflow-hidden border border-tg-link/30 shadow-md bg-black/20 select-none"
                         style={msg.image_width && msg.image_height
                                 ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};`
                                 : 'aspect-ratio: 1 / 1;'}
@@ -323,7 +323,7 @@
                     {#if !msg.content}
                         <div class="absolute bottom-1.5 right-2 flex items-center gap-1 select-none">
                             {#if msg.status === 'skipped'}
-                                <span class="text-[9px] font-bold opacity-60 flex items-center gap-1 text-yellow-400/80" title="Пропущено">
+                                <span class="text-[9px] font-bold opacity-60 flex items-center gap-1 text-yellow-500/80" title="Пропущено">
                                     <SkipForward size={11} strokeWidth={2.5} />
                                 </span>
                             {/if}
@@ -337,7 +337,7 @@
 
             <!-- Текстовый пузырь: показываем только если есть текст -->
             {#if msg.content}
-                <div class="max-w-[85%] px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-[#2481cc]/20 border-[#2481cc]/30 text-white rounded-tr-sm">
+                <div class="max-w-[85%] px-4 py-2.5 text-xs font-medium border rounded-[20px] relative break-words shadow-md text-left bg-tg-button/20 border-tg-button/30 text-tg-text rounded-tr-sm">
                     <div class="message-content" on:click={handleContentClick}>
                         <p class="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                     </div>
@@ -345,7 +345,7 @@
                         <span class="text-[9px] font-bold opacity-40">{formatTime(msg.created_at)}</span>
                         <div class="flex items-center gap-1">
                             {#if msg.status === 'skipped'}
-                                <span class="text-[9px] font-bold opacity-40 flex items-center gap-1 text-yellow-400/60" title="Пропущено">
+                                <span class="text-[9px] font-bold opacity-40 flex items-center gap-1 text-yellow-500/70" title="Пропущено">
                                     <SkipForward size={12} strokeWidth={2.5} />
                                 </span>
                             {/if}
@@ -361,11 +361,11 @@
 
             {#if msg.status === 'error' && !awaiting}
                 <div class="flex items-center gap-2 px-2 py-1">
-                    <span class="text-[10px] font-medium text-red-400/80">{msg.error || 'Не удалось отправить'}</span>
+                    <span class="text-[10px] font-medium text-tg-destructive/80">{msg.error || 'Не удалось отправить'}</span>
                     <button
                             type="button"
                             on:click={() => appState.retryLastMessage(msg.id)}
-                            class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-500/20 hover:bg-red-500/30 active:bg-red-500/40 text-red-200 transition-colors shrink-0"
+                            class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-tg-destructive/15 hover:bg-tg-destructive/25 active:bg-tg-destructive/35 text-tg-destructive transition-colors shrink-0"
                             title="Повторить"
                     >
                         <span class="flex items-center justify-center">
@@ -431,11 +431,11 @@
             <button type="button"
                     on:click={() => handleDownloadFromOverview(overviewState.msg)}
                     class="relative w-18 h-18 rounded-full overflow-hidden border border-white/80 flex
-                     items-center justify-center text-white shadow-xl bg-[#2481cc]/70 hover:bg-[#2481cc]/80
+                     items-center justify-center text-white shadow-xl bg-tg-button/70 hover:bg-tg-button/80
                       active:scale-90 transition-[background-color,transform] duration-150"
                     title="Отправить в Telegram"
             >
-                <div class="absolute inset-0 bg-[#2481cc] filter blur-xl -z-10"></div>
+                <div class="absolute inset-0 bg-tg-button filter blur-xl -z-10"></div>
 
                 <svg class="w-8 h-8 relative z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -486,7 +486,6 @@
         </div>
     </div>
 {/if}
-
 <style>
     /* Сброс отступов по краям бабла — иначе первый/последний <p> раздувают пузырь */
     .message-content :global(> *:first-child) { margin-top: 0; }

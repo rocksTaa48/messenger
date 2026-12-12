@@ -34,7 +34,8 @@
 
     $: currentAiModelId = pendingAiModelId || $appState.active_chat?.ai_model_id || $appState.ai_model?.id || null;
     $: currentImageAiModelId = pendingImageAiModelId || $appState.active_chat?.image_session?.ai_model_id || $appState.image_session?.ai_model_id || null;
-
+    $: online = $appState?.status === 'connected'
+    $: offline = !online;
     $: currentTemperature = pendingOverrides?.temperature ?? $appState.active_chat?.profile_overrides?.temperature ?? $appState.profile_overrides?.temperature ?? 0.7;
     $: currentTopP = pendingOverrides?.topP ?? $appState.active_chat?.profile_overrides?.top_p ?? $appState.profile_overrides?.top_p ?? 1.0;
     $: currentFrequencyPenalty = pendingOverrides?.frequencyPenalty ?? $appState.active_chat?.profile_overrides?.frequency_penalty ?? $appState.profile_overrides?.frequency_penalty ?? 0.0;
@@ -525,22 +526,22 @@
     }
 </script>
 
-<div class="relative flex flex-col h-full w-full min-w-0 bg-[#0f0f0f] rounded-[24px] text-white font-sans overflow-hidden">
+<div class="relative flex flex-col h-full w-full min-w-0 bg-tg-bg rounded-[24px] text-tg-text font-sans overflow-hidden">
     <!-- WALLPAPER -->
     <div class="chat-wallpaper chat-wallpaper--{$wallpaper} absolute inset-0 z-0 pointer-events-none" aria-hidden="true"></div>
 
     <!-- ШАПКА ЧАТА -->
     <header class="absolute top-0 left-0 right-0 z-30 px-3 pt-3 pb-2 flex items-center gap-2 pointer-events-none">
-        <div on:click={() => appState.goBack()} class="pointer-events-auto cursor-pointer w-11 h-11 rounded-full bg-[#0f0f0f]/60 backdrop-blur-xl border border-white/5 shadow-lg shadow-black/30 text-[#2481cc] hover:bg-[#2c2c2e]/80 active:scale-95 transition-all flex items-center justify-center flex-shrink-0">
+        <div on:click={() => appState.goBack()} class="pointer-events-auto cursor-pointer w-11 h-11 rounded-full bg-tg-card backdrop-blur-xl border border-tg-border shadow-lg shadow-black/20 text-tg-link hover:bg-tg-card-hover active:scale-95 transition-all flex items-center justify-center flex-shrink-0">
             <span class="mr-0.75 px-3.5 py-3.5"><ChevronLeft size={22} strokeWidth={2.5} /></span>
         </div>
-        <div class="pointer-events-auto flex-1 min-w-0 h-11 rounded-full bg-[#0f0f0f]/60 backdrop-blur-xl border border-white/5 shadow-lg shadow-black/30 flex items-center justify-center px-5">
+        <div class="pointer-events-auto flex-1 min-w-0 h-11 rounded-full bg-tg-card backdrop-blur-xl border border-tg-border shadow-lg shadow-black/20 flex items-center justify-center px-5">
             <div class="flex flex-col items-center min-w-0 leading-tight">
-                <span class="text-[13px] font-bold tracking-tight truncate max-w-full transition-all duration-300 {isThinking ? 'text-[#2481cc]/80 animate-pulse' : 'text-white'}">
+                <span class="text-[13px] font-bold tracking-tight truncate max-w-full transition-all duration-300 {isThinking ? 'text-tg-link/80 animate-pulse' : 'text-tg-text'}">
                     {chatName}
                     {#if isThinking}<span class="inline-block animate-pulse">...</span>{/if}
                 </span>
-                <span class="text-[10px] font-medium transition-colors duration-300 {(isGenerating || (isImageSession && isAwaitingFirstToken)) ? 'text-[#2481cc]' : 'text-emerald-400/80'}">
+                <span class="text-[10px] font-medium transition-colors duration-300 {(isGenerating || (isImageSession && isAwaitingFirstToken)) ? 'text-tg-link' : 'text-emerald-500/80'}">
                     {#if isImageSession && isAwaitingFirstToken}
                         <span class="inline-flex items-center gap-1"><span class="animate-pulse">generating</span><span class="flex gap-0.5"><span class="w-1 h-1 bg-current rounded-full animate-bounce" style="animation-delay: 0s"></span><span class="w-1 h-1 bg-current rounded-full animate-bounce" style="animation-delay: 0.2s"></span><span class="w-1 h-1 bg-current rounded-full animate-bounce" style="animation-delay: 0.4s"></span></span></span>
                     {:else if isTyping}
@@ -551,7 +552,7 @@
                 </span>
             </div>
         </div>
-        <div on:click={() => { isChatSettingsOpen = true; if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('light'); }} class="pointer-events-auto w-11 h-11 rounded-full bg-[#0f0f0f]/60 backdrop-blur-xl border border-white/5 shadow-lg shadow-black/30 text-gray-400 hover:text-white hover:bg-[#2c2c2e]/80 active:scale-95 transition-all flex items-center justify-center flex-shrink-0 cursor-pointer">
+        <div on:click={() => { isChatSettingsOpen = true; if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('light'); }} class="pointer-events-auto w-11 h-11 rounded-full bg-tg-card backdrop-blur-xl border border-tg-border shadow-lg shadow-black/20 text-tg-hint hover:text-tg-text hover:bg-tg-card-hover active:scale-95 transition-all flex items-center justify-center flex-shrink-0 cursor-pointer">
             <Settings size={20} strokeWidth={2.5} />
         </div>
     </header>
@@ -561,7 +562,7 @@
         <div class="px-3 pt-[68px] pb-[calc(72px+env(safe-area-inset-bottom,0px))] flex flex-col gap-2">
             <div class="h-2 w-full flex-shrink-0">
                 {#if isLoadingMoreMessages && activeChat?.has_more_messages}
-                    <div class="flex justify-center py-3"><span class="text-gray-500 text-xs animate-pulse">Загрузка истории...</span></div>
+                    <div class="flex justify-center py-3"><span class="text-tg-hint text-xs animate-pulse">Загрузка истории...</span></div>
                 {/if}
             </div>
             <Message {messages} {isImageSession} {aiModels} {formatTime} on:imageLoaded={handleImageLoaded} />
@@ -569,7 +570,7 @@
     </div>
 
     <!-- ФУТЕР -->
-    <footer class="absolute bottom-0 left-0 right-0 z-30 w-full px-3 pt-2 pb-2 bg-[#0f0f0f]/60 backdrop-blur-xl border-t border-white/5 pb-safe">
+    <footer class="absolute bottom-0 left-0 right-0 z-30 w-full px-3 pt-2 pb-2 bg-tg-bg/80 backdrop-blur-xl border-t border-tg-border pb-safe">
 
         <!-- Превью прикреплённой картинки -->
         {#if attachedImage}
@@ -578,15 +579,13 @@
                     <img
                             src={attachedImage.previewUrl}
                             alt="Attachment preview"
-                            class="block h-16 w-16 object-cover rounded-xl border border-white/10 shadow-md cursor-pointer active:scale-95 transition-transform"
+                            class="block h-16 w-16 object-cover rounded-xl border border-tg-border shadow-md cursor-pointer active:scale-95 transition-transform"
                             on:click={openImageViewer}
                     />
                     <button
                             type="button"
                             on:click={removeAttachedImage}
-                            class="absolute -top-1.5 -right-1.5 z-10 w-5 h-5 p-0 rounded-full bg-black/70 backdrop-blur
-                     border border-white/20 flex items-center justify-center text-white hover:bg-red-500
-                      active:scale-95 transition-all"
+                            class="absolute -top-1.5 -right-1.5 z-10 w-5 h-5 p-0 rounded-full bg-black/70 backdrop-blur border border-white/20 flex items-center justify-center text-white hover:bg-tg-destructive active:scale-95 transition-all"
                             title="Удалить"
                     >
                         <X size={12} strokeWidth={2.5} class="shrink-0" />
@@ -595,67 +594,119 @@
             </div>
         {/if}
 
-
         <div class="flex items-end gap-2">
 
-            <div class="flex-1 bg-[#121212]/30 border border-white/5 rounded-[20px] px-3.5 py-2 flex items-center gap-2 focus-within:border-[#2481cc]/30 transition-all min-h-[44px]">
+            <div class="flex-1 bg-tg-card border border-tg-border rounded-[20px] px-3.5 py-2 flex items-center gap-2 focus-within:border-tg-link/30 transition-all min-h-[44px]">
                 {#if isRecording}
+                    <!-- Запись идёт -->
                     <div class="flex-1 flex items-center gap-2 h-7 select-none">
-                        <div class="w-2 h-2 bg-red-500 rounded-full animate-pulse flex-shrink-0"></div>
-                        <span class="text-red-400 text-sm font-medium whitespace-nowrap flex-shrink-0">Запись</span>
-                        <span class="text-white text-sm font-mono ml-auto flex-shrink-0">{formatDuration(recordingElapsed)}</span>
-                        <span class="text-gray-500 text-xs flex-shrink-0">/ {formatDuration(MAX_RECORDING_SECONDS)}</span>
+                        <div class="w-2 h-2 bg-tg-destructive rounded-full animate-pulse flex-shrink-0"></div>
+                        <span class="text-tg-destructive text-sm font-medium whitespace-nowrap flex-shrink-0">Запись</span>
+                        <span class="text-tg-text text-sm font-mono ml-auto flex-shrink-0">{formatDuration(recordingElapsed)}</span>
+                        <span class="text-tg-hint text-xs flex-shrink-0">/ {formatDuration(MAX_RECORDING_SECONDS)}</span>
                     </div>
+
                 {:else if recordedAudioBlob}
+                    <!-- Аудио готово: прослушать можно, отправить только если онлайн -->
                     <div class="flex-1 flex items-center gap-2 h-7 select-none">
-                        <button on:click={togglePlayback} class="w-7 h-7 rounded-full bg-[#2481cc] hover:bg-[#1f6fb0] active:scale-95 transition-all flex items-center justify-center flex-shrink-0 overflow-hidden" title={isPlaying ? "Пауза" : "Прослушать"}>
-                            {#if isPlaying}<span class="w-3.5 h-3.5 flex items-center justify-center"><Pause size={12} fill="white" class="text-white" /></span>
-                            {:else}<span class="w-3.5 h-3.5 flex items-center justify-center"><Play size={12} fill="white" class="text-white" /></span>{/if}
+                        <button
+                                on:click={togglePlayback}
+                                class="w-7 h-7 rounded-full bg-tg-button hover:brightness-110 active:scale-95 transition-all flex items-center justify-center flex-shrink-0 overflow-hidden"
+                                title={isPlaying ? "Пауза" : "Прослушать"}
+                        >
+                            {#if isPlaying}
+                                <span class="w-3.5 h-3.5 flex items-center justify-center"><Pause size={12} fill="currentColor" class="text-tg-button-text" /></span>
+                            {:else}
+                                <span class="w-3.5 h-3.5 flex items-center justify-center"><Play size={12} fill="currentColor" class="text-tg-button-text" /></span>
+                            {/if}
                         </button>
                         <div class="flex-1 flex items-center gap-[2px] h-full overflow-hidden">
                             {#each waveformBars as h, i}
-                                <div class="w-[2px] rounded-full transition-colors {(i / waveformBars.length) * 100 <= playbackProgress ? 'bg-[#2481cc]' : 'bg-white/25'}" style="height: {h}%"></div>
+                                <div class="w-[2px] rounded-full transition-colors {(i / waveformBars.length) * 100 <= playbackProgress ? 'bg-tg-button' : 'bg-tg-text/25'}" style="height: {h}%"></div>
                             {/each}
                         </div>
-                        <span class="text-[10px] text-gray-400 font-mono flex-shrink-0 whitespace-nowrap">{formatDuration(recordedDuration)}</span>
-                        <button on:click={removeAudio} class="text-gray-500 hover:text-white transition-colors flex-shrink-0 p-1 flex items-center justify-center -mr-1" title="Удалить"><X size={14} /></button>
+                        <span class="text-[10px] text-tg-hint font-mono flex-shrink-0 whitespace-nowrap">{formatDuration(recordedDuration)}</span>
+                        <button on:click={removeAudio} class="text-tg-hint hover:text-tg-text transition-colors flex-shrink-0 p-1 flex items-center justify-center -mr-1" title="Удалить"><X size={14} /></button>
                     </div>
+
                 {:else}
-                    <!-- Скрепка внутри input-строки, пока не прикрепили изображение -->
+                    <!-- Скрепка: disabled offline -->
                     {#if !attachedImage}
                         <button
                                 type="button"
                                 on:click={triggerImagePicker}
-                                class="text-gray-400 hover:text-[#2481cc] active:scale-90 transition-all flex-shrink-0 p-0.5"
-                                title="Прикрепить изображение"
+                                disabled={offline}
+                                class="transition-all flex-shrink-0 p-0.5 {offline ? 'text-tg-hint/50 cursor-not-allowed' : 'text-tg-hint hover:text-tg-link active:scale-90'}"
+                                title={offline ? 'Нет соединения' : 'Прикрепить изображение'}
                         >
                             <Paperclip size={16} strokeWidth={1.5} />
                         </button>
                     {/if}
-                    <textarea bind:this={textareaElement} bind:value={newMessageText} on:input={handleInput} on:keydown={handleKeyDown} rows="1" placeholder="Message" class="flex-1 bg-transparent text-base font-medium focus:outline-none placeholder-gray-600 text-white resize-none h-7 max-h-[120px] py-0.5 leading-relaxed scrollbar-none block"></textarea>
+
+                    <!-- Textarea активна даже без сети: юзер может писать сообщение -->
+                    <textarea
+                            bind:this={textareaElement}
+                            bind:value={newMessageText}
+                            on:input={handleInput}
+                            on:keydown={handleKeyDown}
+                            rows="1"
+                            placeholder="Message"
+                            class="flex-1 bg-transparent text-base font-medium focus:outline-none placeholder-tg-hint text-tg-text resize-none h-7 max-h-[120px] py-0.5 leading-relaxed scrollbar-none block"
+                    ></textarea>
                 {/if}
             </div>
 
             <div class="w-[40px] h-[40px] flex items-center justify-center flex-shrink-0 mb-[2px]">
                 {#if isRecording}
+                    <!-- Stop recording всегда активна: пусть остановит -->
                     <button on:click={stopRecording} class="p-2 flex items-center justify-center active:scale-95 transition-all" title="Остановить запись">
-                        <div class="w-6 h-6 bg-[#2481cc] rounded-md flex items-center justify-center shadow-lg shadow-[#2481cc]/30"><div class="w-2.5 h-2.5 bg-white rounded-[2px]"></div></div>
+                        <div class="w-6 h-6 bg-tg-button rounded-md flex items-center justify-center shadow-lg shadow-tg-button/30"><div class="w-2.5 h-2.5 bg-tg-button-text rounded-[2px]"></div></div>
                     </button>
+
                 {:else if recordedAudioBlob}
-                    <button on:click={handleSendAudio} class="text-[#2481cc] hover:scale-105 active:scale-95 transition-all p-2 flex items-center justify-center" title="Отправить аудио"><SendHorizontal size={20} /></button>
+                    <!-- Send Audio: не активна offline -->
+                    <button
+                            on:click={handleSendAudio}
+                            disabled={offline}
+                            class="transition-all p-2 flex items-center justify-center {offline ? 'text-tg-hint/50 cursor-not-allowed' : 'text-tg-link hover:scale-105 active:scale-95'}"
+                            title={offline ? 'Нет соединения' : 'Отправить аудио'}
+                    >
+                        <SendHorizontal size={20} />
+                    </button>
+
                 {:else if isAwaitingFirstToken}
-                    <button disabled class="p-2 flex items-center justify-center text-gray-500 cursor-not-allowed" title="Ожидание ответа"><Loader2 size={20} class="animate-spin" /></button>
+                    <!-- disabled в оригинале -->
+                    <button disabled class="p-2 flex items-center justify-center text-tg-hint/50 cursor-not-allowed" title="Ожидание ответа"><Loader2 size={20} class="animate-spin" /></button>
+
                 {:else if isGenerating}
-                    <button on:click={handleStop} class="p-2 flex items-center justify-center transition-all {isTyping ? 'text-red-400 hover:text-red-300 hover:scale-105 active:scale-95' : 'text-gray-500 hover:text-gray-400'}" title={isTyping ? "Остановить генерацию" : "Отменить запрос"}><Square size={20} strokeWidth={2.5} fill={isTyping ? "currentColor" : "none"} /></button>
+                    <!-- Stop generation оставляем активной всегда -->
+                    <button on:click={handleStop} class="p-2 flex items-center justify-center transition-all {isTyping ? 'text-tg-destructive hover:opacity-80 hover:scale-105 active:scale-95' : 'text-tg-hint hover:text-tg-text'}" title={isTyping ? "Остановить генерацию" : "Отменить запрос"}><Square size={20} strokeWidth={2.5} fill={isTyping ? "currentColor" : "none"} /></button>
+
                 {:else if newMessageText.trim().length > 0 || attachedImage}
-                    <button on:click={handleSend} class="text-[#2481cc] hover:scale-105 active:scale-95 transition-all p-2 flex items-center justify-center" title="Отправить"><SendHorizontal size={20} /></button>
+                    <!-- Send видна, но серая если offline -->
+                    <button
+                            on:click={handleSend}
+                            disabled={offline}
+                            class="transition-all p-2 flex items-center justify-center {offline ? 'text-tg-hint/50 cursor-not-allowed' : 'text-tg-link hover:scale-105 active:scale-95'}"
+                            title={offline ? 'Нет соединения' : 'Отправить'}
+                    >
+                        <SendHorizontal size={20} />
+                    </button>
+
                 {:else}
-                    <button on:click={startRecording} class="text-[#2481cc] hover:scale-105 active:scale-95 transition-all p-2 flex items-center justify-center" title="Записать аудио"><Mic size={20} /></button>
+                    <!-- Mic: disabled если offline -->
+                    <button
+                            on:click={startRecording}
+                            disabled={offline}
+                            class="transition-all p-2 flex items-center justify-center {offline ? 'text-tg-hint/50 cursor-not-allowed' : 'text-tg-link hover:scale-105 active:scale-95'}"
+                            title={offline ? 'Нет соединения' : 'Записать аудио'}
+                    >
+                        <Mic size={20} />
+                    </button>
                 {/if}
             </div>
         </div>
 
-        <!-- Скрытый input для выбора картинки -->
         <input
                 bind:this={fileInputElement}
                 type="file"

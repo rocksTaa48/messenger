@@ -315,7 +315,7 @@
 
 </script>
 
-<div class="flex flex-col h-full w-full bg-[#0f0f0f] rounded-[24px] p-2 text-white font-sans border border-white/5 shadow-2xl overflow-hidden">
+<div class="flex flex-col h-full w-full bg-tg-bg rounded-[24px] p-2 text-tg-text font-sans border border-tg-hint/15 shadow-2xl overflow-hidden">
 
     <!-- ЗАГОЛОВОК ОКНА -->
     <div class="px-2 pt-2 select-none">
@@ -324,7 +324,7 @@
             {#if !isSearchOpen}
                 <button
                         on:click={() => isModalOpen = true}
-                        class="w-10 h-10 text-gray-400 hover:text-[#2481cc] transition-colors border-b-2 border-transparent pb-1 transition-transform active:scale-95"
+                        class="w-10 h-10 text-tg-hint hover:text-tg-link transition-colors border-b-2 border-transparent pb-1 transition-transform active:scale-95"
                 >
                     <FolderPlus size={22} />
                 </button>
@@ -333,24 +333,24 @@
             {/if}
 
             {#if !isSearchOpen}
-                <p class="text-[28px] font-semibold tracking-tight text-gray-900 dark:text-white transition-opacity duration-200">
+                <p class="text-[28px] font-semibold tracking-tight text-tg-text transition-opacity duration-200">
                     Chats
                 </p>
             {:else}
                 <div class="flex-1 relative mx-2 transition-all duration-300">
-                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400 dark:text-gray-500">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-tg-hint">
                         <Search size={16} />
                     </span>
                     <input
                             type="text"
                             bind:value={searchQuery}
                             placeholder="Search chats..."
-                            class="w-full pl-9 pr-8 py-1.5 bg-gray-100 dark:bg-[#242f3d] rounded-xl text-sm focus:outline-none placeholder-gray-400 dark:placeholder-gray-500 text-white border border-transparent focus:border-[#2481cc]/30"
+                            class="w-full pl-9 pr-8 py-1.5 bg-tg-secondary-bg rounded-xl text-sm focus:outline-none placeholder-tg-hint text-tg-text border border-transparent focus:border-tg-link/30"
                     />
                     {#if searchQuery.length > 0}
                         <button
                                 on:click={() => searchQuery = ""}
-                                class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-400 hover:text-white"
+                                class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-tg-hint hover:text-tg-text"
                         >
                             <X size={14} />
                         </button>
@@ -369,7 +369,7 @@
                             }
                         }
                     }}
-                    class="text-[#2481cc] hover:opacity-80 transition-opacity p-1 transition-transform active:scale-95"
+                    class="text-tg-link hover:opacity-80 transition-opacity p-1 transition-transform active:scale-95"
             >
                 {#if !isSearchOpen}
                     <Search size={22} />
@@ -385,14 +385,14 @@
 
         <!-- ЛЕНТА ПАПОК -->
         <div class="sticky top-0 z-10 -mx-2 px-1 py-1 mb-2">
-            <div class="rounded-[32px] overflow-hidden border border-white/5 bg-[#121212]/10 backdrop-blur-2xl">
+            <div class="rounded-[32px] overflow-hidden border border-tg-hint/15 bg-tg-card backdrop-blur-2xl">
                 <div class="flex items-center gap-2 overflow-x-auto whitespace-nowrap scrollbar-none px-3 py-2 touch-pan-x">
                     <!-- КНОПКА ALL -->
                     <button
                             class="h-8 px-4 rounded-full text-[13px] font-medium transition-all duration-200 flex items-center justify-center select-none active:scale-95 shrink-0
                         {activeCategoryId === null
-                            ? 'bg-white/10 text-white backdrop-blur-2xl'
-                            : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'}"
+                            ? 'bg-tg-secondary-bg/90 text-tg-text backdrop-blur-2xl'
+                            : 'text-tg-hint hover:text-tg-text hover:bg-tg-card'}"
                             on:click={() => appState.goTo({ screen: 'chats' })}
                     >
                         All
@@ -410,8 +410,8 @@
                                     on:click={() => handleGroupClick(group)}
                                     class="h-8 px-4 rounded-full text-[13px] font-medium transition-all duration-200 flex items-center justify-center select-none active:scale-95 shrink-0
                                 {isActive
-                                    ? 'bg-white/10 text-white backdrop-blur-2xl'
-                                    : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'}"
+                                    ? 'bg-tg-card text-tg-text backdrop-blur-2xl'
+                                    : 'text-tg-hint hover:text-tg-text hover:bg-tg-card/60'}"
                             >
                                 {group.title}
                             </button>
@@ -434,26 +434,26 @@
                         class="w-full h-2"
                 >
                     {#if isLoadingMore}
-                        <div class="w-full text-center py-4 text-xs text-slate-500 animate-pulse">
+                        <div class="w-full text-center py-4 text-xs text-tg-hint animate-pulse">
                             Подгружаем старые чаты...
                         </div>
                     {:else}
-                        <div class="w-full text-center py-4 text-[10px] text-gray-600">
+                        <div class="w-full text-center py-4 text-[10px] text-tg-hint/80">
                             ⬇️ Прокрутите для загрузки
                         </div>
                     {/if}
                 </div>
             {:else if $appState.chats_list.length > 0}
-                <div class="w-full text-center py-4 text-[10px] text-gray-600">
+                <div class="w-full text-center py-4 text-[10px] text-tg-hint/80">
                     📦 Все чаты загружены
                 </div>
             {/if}
         {:else}
-            <p class="text-center text-xs text-slate-500 animate-pulse">Диалогов больше нет...</p>
+            <p class="text-center text-xs text-tg-hint animate-pulse">Диалогов больше нет...</p>
         {/if}
     </div>
 
-    <!-- Все твои модалки остаются здесь без изменений -->
+    <!-- Модалки -->
     <AddCategoryModal bind:isOpen={isModalOpen} on:add={handleAddCategory} />
     <ChatContextMenu bind:isOpen={isContextMenuOpen} chatTitle={contextMenuChatTitle} actions={contextMenuActions} />
     <ChatsFoldersModal bind:isOpen={isFoldersModalOpen} chatId={folderModalChatId} chatTitle={folderModalChatTitle} />
@@ -515,7 +515,7 @@
         -ms-overflow-style: none;
         scrollbar-width: none;
     }
-     button {
-         transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-     }
+    button {
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
 </style>

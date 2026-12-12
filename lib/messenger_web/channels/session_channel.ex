@@ -237,29 +237,32 @@ defmodule MessengerWeb.SessionChannel do
     {:noreply, socket}
   end
 
-  # 0. Фолбэк от неожиданного сообщения
-  @impl true
-  def handle_info(msg, socket) do
-    # Можно оставить просто IO.inspect для отладки, или вообще убрать, если не нужно.
-    IO.inspect(msg, label: "⚠️ Неожиданное сообщение в SessionChannel (PubSub)")
-    {:noreply, socket}
-  end
-
+  # 12. Инвойс на оплату успешно создан
   @impl true
   def handle_info({:payment_invoice_created, payload}, socket) do
     push(socket, "payment:invoice_created", payload)
     {:noreply, socket}
   end
 
+  # 13. Ошибка оплаты
   @impl true
   def handle_info({:payment_error, payload}, socket) do
     push(socket, "payment:error", payload)
     {:noreply, socket}
   end
 
+  # 14. Оплата успешно произведена
   @impl true
   def handle_info({:payment_completed, payload}, socket) do
     push(socket, "payment:completed", payload)
+    {:noreply, socket}
+  end
+
+  # 0. Фолбэк от неожиданного сообщения
+  @impl true
+  def handle_info(msg, socket) do
+    # Можно оставить просто IO.inspect для отладки, или вообще убрать, если не нужно.
+    IO.inspect(msg, label: "⚠️ Неожиданное сообщение в SessionChannel (PubSub)")
     {:noreply, socket}
   end
 end

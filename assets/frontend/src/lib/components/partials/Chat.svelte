@@ -32,13 +32,13 @@
     }
   })}
         class="chat {isImageSession ? 'chat-image-session' : 'chat-text-session'} flex items-center gap-4 py-2.5 px-3
-         border rounded-[24px] cursor-pointer transition-all active:scale-[0.99] relative
+         border rounded-[24px] cursor-pointer transition-all active:scale-[0.99] relative bg-tg-card
          {isImageSession
-            ? 'bg-gradient-to-r from-fuchsia-500/[0.06] via-purple-500/[0.03] to-transparent border-purple-400/15 hover:from-fuchsia-500/[0.10] hover:via-purple-500/[0.05] hover:border-purple-400/25'
-            : 'bg-gradient-to-r from-sky-500/[0.05] via-sky-400/[0.03] to-transparent border-sky-500/15 hover:from-sky-500/[0.09] hover:via-sky-400/[0.05] hover:border-sky-500/25'}"
+            ? 'bg-gradient-to-r from-fuchsia-500/[0.08] via-purple-500/[0.04] to-transparent border-purple-400/25 hover:from-fuchsia-500/[0.14] hover:via-purple-500/[0.07] hover:border-purple-400/40'
+            : 'bg-gradient-to-r from-sky-500/[0.06] via-sky-400/[0.03] to-transparent border-sky-500/25 hover:from-sky-500/[0.12] hover:via-sky-400/[0.06] hover:border-sky-500/40'}"
 >
 
-    <!-- 🖼️ IMAGE SESSION — аватар с градиентом и мозаикой мини-фото -->
+    <!-- аватар с градиентом и мозаикой мини-фото -->
     {#if isImageSession}
         <div class="relative w-12 h-12 flex-shrink-0">
             <div class="w-full h-full rounded-2xl overflow-hidden relative
@@ -59,13 +59,13 @@
             </div>
             <!-- Sparkle-бейдж -->
             <div class="absolute -bottom-1 -right-1 w-[18px] h-[18px] rounded-full
-                        bg-[#0f0f0f] flex items-center justify-center
+                        bg-tg-card flex items-center justify-center
                         ring-1 ring-fuchsia-400/50">
                 <Sparkles size={9} class="text-fuchsia-400" strokeWidth={2.5} fill="currentColor" />
             </div>
         </div>
     {:else}
-        <!-- 💬 TEXT CHAT — аватар провайдера + нейтральный shadow для pop -->
+        <!-- аватар провайдера + нейтральный shadow для pop -->
         <div class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0
                     shadow-md shadow-black/25 ring-1 ring-white/10
                     {aiModel?.color || 'bg-slate-600'}">
@@ -82,21 +82,21 @@
     <!-- Текстовый блок (Название и последнее сообщение) -->
     <div class="flex-1 min-w-0">
         <div class="flex justify-between items-baseline mb-1">
-            <p class="text-sm font-extralight text-white truncate pr-2">
+            <p class="text-sm font-extralight text-tg-text truncate pr-2">
                 {chat.title}
             </p>
-            <span class="text-[10px] text-gray-500 font-medium whitespace-nowrap">
+            <span class="text-[10px] text-tg-hint font-medium whitespace-nowrap">
                 {chat.id}
             </span>
         </div>
         {#if isImageSession}
             <!-- 🖼️ Image session: last_message не нужен — показываем метку -->
-            <p class="text-xs text-purple-300/70 truncate pr-4 flex items-center gap-1">
+            <p class="text-xs text-fuchsia-500/80 dark:text-purple-300/70 truncate pr-4 flex items-center gap-1">
                 <Sparkles size={10} class="text-fuchsia-400 flex-shrink-0" strokeWidth={2.5} />
                 <span>Image session</span>
             </p>
         {:else}
-            <p class="text-xs text-gray-400 truncate pr-4">
+            <p class="text-xs text-tg-hint truncate pr-4">
                 {chat.last_message || "Нет сообщений"}
             </p>
         {/if}
@@ -104,7 +104,7 @@
 
     <!-- Правый блок: Статус закреплен или нет -->
     {#if chat.is_pinned}
-        <div class="absolute top-0 right-2 text-[#2481cc] text-sm">
+        <div class="absolute top-0 right-2 text-tg-link text-sm">
             📌
         </div>
     {/if}
@@ -112,14 +112,14 @@
     <!-- Правый блок: Статус и счетчик непрочитанных -->
     <div class="absolute bottom-2 right-2 min-w-[20px]">
         {#if chat.status === 'unread' && chat.unread_count > 0}
-            <span class="bg-[#2481cc] text-white text-[10px] font-bold rounded-full h-4.5 min-w-[18px] flex items-center
+            <span class="bg-tg-link text-tg-bg text-[10px] font-bold rounded-full h-4.5 min-w-[18px] flex items-center
             justify-center px-1 animate-pulse"
             >
                 {chat.unread_count}
             </span>
         {:else}
             <!-- Иконка двойной галочки, если прочитано -->
-            <span class="text-[#2481cc] opacity-80">
+            <span class="text-tg-link opacity-80">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7M5 13l4 4L19 7" />
                 </svg>
@@ -136,7 +136,7 @@
         -webkit-touch-callout: none;
     }
 
-    /* 🖼️ IMAGE SESSION — микро-паттерн "фото-рамки" в правой части ряда */
+    /* микро-паттерн "фото-рамки" в правой части ряда */
     .chat-image-session::before {
         content: '';
         position: absolute;
@@ -151,7 +151,7 @@
         -webkit-mask: linear-gradient(to right, transparent 40%, black 85%);
     }
 
-    /* 💬 TEXT CHAT — микро-паттерн "пузыри сообщений" в правой части ряда */
+    /* микро-паттерн "пузыри сообщений" в правой части ряда */
     .chat-text-session::before {
         content: '';
         position: absolute;

@@ -1,48 +1,73 @@
 import WebApp from "@twa-dev/sdk";
-import { writable } from 'svelte/store';
+import { writable } from "svelte/store";
 
 export const tmaTheme = writable({
     isDark: false,
     ready: false,
 });
 
+function applyThemeVars(params: Record<string, string>) {
+    const root = document.documentElement;
+    // Сначала сбросим все наши переменные, чтобы не осталось «призраков» из прошлой темы
+    for (let i = root.style.length - 1; i >= 0; i--) {
+        const prop = root.style[i];
+        if (prop.startsWith("--tg-theme-")) {
+            root.style.removeProperty(prop);
+        }
+    }
+    // Потом накатим свежие
+    for (const [key, value] of Object.entries(params)) {
+        root.style.setProperty(`--tg-theme-${key.replace(/_/g, "-")}`, value);
+    }
+}
+
 export function initTMA() {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     const tg = WebApp;
 
     const updateUI = () => {
-        const isDark = tg.colorScheme === 'dark';
+        console.log('[TMA] updateUI', {
+            colorScheme: tg.colorScheme,
+            bg: tg.themeParams?.bg_color,
+        });
+        const isDark = tg.colorScheme === "dark";
 
-        // Добавляем класс для стандартных dark: классов Tailwind
-        document.documentElement.classList.toggle('dark', isDark);
+        // Класс dark для тех мест, где ещё пригодится dark: в Tailwind
+        document.documentElement.classList.toggle("dark", isDark);
 
-        // Красим системную шапку и фон контейнера в цвета темы
-        tg.setHeaderColor('bg_color');
-        tg.setBackgroundColor('bg_color');
+        // Красим системную шапку и фон
+        tg.setHeaderColor("bg_color");
+        tg.setBackgroundColor("bg_color");
 
-        // Обновляем стор
+        // Обновляем CSS-переменные из themeParams
+        if (tg.themeParams) {
+            applyThemeVars(tg.themeParams);
+        }
+
         tmaTheme.set({ isDark, ready: true });
     };
 
-    // Если мы в Telegram
     if (tg.initData) {
         tg.ready();
-        tg.expand(); // Разворачиваем на всю высоту
-
+        tg.expand();
         updateUI();
 
-        // Следим за изменениями настроек пользователя
-        tg.onEvent('themeChanged', updateUI);
+        // При смене темы Telegram присылает событие
+        tg.onEvent("themeChanged", () => {
+            // themeParams уже обновились, перечитываем
+            if (tg.themeParams) applyThemeVars(tg.themeParams);
+            updateUI();
+        });
     } else {
-        // Если открыли просто в браузере
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        // Фолбэк для браузера
+        const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
         const checkSystem = () => {
-            document.documentElement.classList.toggle('dark', mediaQuery.matches);
-            tmaTheme.set({ isDark: mediaQuery.matches, ready: true });
+            const dark = mediaQuery.matches;
+            document.documentElement.classList.toggle("dark", dark);
+            tmaTheme.set({ isDark: dark, ready: true });
         };
         checkSystem();
-        mediaQuery.addEventListener('change', checkSystem);
+        mediaQuery.addEventListener("change", checkSystem);
     }
 }
-

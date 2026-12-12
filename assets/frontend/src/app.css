@@ -24,18 +24,21 @@
 
 
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+    font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    --tg-theme-bg-color: #ffffff;
+    --tg-theme-secondary-bg-color: #f4f4f5;
+    --tg-theme-text-color: #000000;
+    --tg-theme-hint-color: #707579;
+    --tg-theme-link-color: #2481cc;
+    --tg-theme-button-color: #2481cc;
+    --tg-theme-button-text-color: #ffffff;
+    --tg-theme-header-bg-color: #ffffff;
+    --tg-theme-section-bg-color: #ffffff;
+    --tg-theme-destructive-text-color: #e53935;
 }
 
 a {
@@ -137,89 +140,118 @@ button:focus-visible {
    ============================================================ */
 
 .chat-wallpaper {
-  background-color: #0f0f0f;
-  background-repeat: no-repeat;
-  background-position: 0 0;
-  background-size: 100% 100%;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: 0 0;
+    background-size: 100% 100%;
 }
 
-/* 1. Оригинальная сине-фиолетовая (Mesh) */
+/* ==================== DARK ==================== */
+
+/* Mesh — дефолт тёмной темы */
 .chat-wallpaper--mesh {
-  background-image:
-          radial-gradient(ellipse at 15% 10%, rgba(36, 129, 204, 0.22) 0%, transparent 55%),
-          radial-gradient(ellipse at 85% 20%, rgba(91, 77, 196, 0.20) 0%, transparent 55%),
-          radial-gradient(ellipse at 50% 95%, rgba(36, 129, 204, 0.15) 0%, transparent 60%),
-          radial-gradient(ellipse at 50% 50%, #0f1a2a 0%, #0f0f0f 100%);
+    background-image:
+            radial-gradient(ellipse at 15% 10%, rgba(36, 129, 204, 0.22) 0%, transparent 55%),
+            radial-gradient(ellipse at 85% 20%, rgba(91, 77, 196, 0.20) 0%, transparent 55%),
+            radial-gradient(ellipse at 50% 95%, rgba(36, 129, 204, 0.15) 0%, transparent 60%),
+            radial-gradient(ellipse at 50% 50%, #16202e 0%, #15171a 100%);
 }
 
-/* 2. Северное сияние (изумруд и бирюза) */
+/* Aurora — изумруд и бирюза */
 .chat-wallpaper--aurora {
-  background-image:
-          radial-gradient(ellipse at 20% 15%, rgba(16, 185, 129, 0.20) 0%, transparent 55%),
-          radial-gradient(ellipse at 80% 30%, rgba(6, 182, 212, 0.18) 0%, transparent 55%),
-          radial-gradient(ellipse at 40% 90%, rgba(5, 150, 105, 0.15) 0%, transparent 60%),
-          radial-gradient(ellipse at 50% 50%, #0d1f1d 0%, #0f0f0f 100%);
+    background-image:
+            radial-gradient(ellipse at 20% 15%, rgba(16, 185, 129, 0.20) 0%, transparent 55%),
+            radial-gradient(ellipse at 80% 30%, rgba(6, 182, 212, 0.18) 0%, transparent 55%),
+            radial-gradient(ellipse at 40% 90%, rgba(5, 150, 105, 0.15) 0%, transparent 60%),
+            radial-gradient(ellipse at 50% 50%, #13221f 0%, #15171a 100%);
 }
 
-/* 3. Тёмный закат (бордовый и янтарный) */
-.chat-wallpaper--sunset {
-  background-image:
-          radial-gradient(ellipse at 85% 15%, rgba(225, 29, 72, 0.20) 0%, transparent 55%),
-          radial-gradient(ellipse at 20% 80%, rgba(217, 119, 6, 0.18) 0%, transparent 55%),
-          radial-gradient(ellipse at 50% 50%, rgba(159, 18, 57, 0.12) 0%, transparent 65%),
-          radial-gradient(ellipse at 50% 50%, #1f1116 0%, #0f0f0f 100%);
-}
-
-/* 4. Киберпанк (неон-маджента и электрик) */
+/* Cyberpunk — неон-маджента и электрик */
 .chat-wallpaper--cyber {
-  background-image:
-          radial-gradient(ellipse at 10% 20%, rgba(217, 70, 239, 0.20) 0%, transparent 50%),
-          radial-gradient(ellipse at 90% 80%, rgba(56, 189, 248, 0.20) 0%, transparent 55%),
-          radial-gradient(ellipse at 50% 50%, #191024 0%, #0f0f0f 100%);
+    background-image:
+            radial-gradient(ellipse at 10% 20%, rgba(217, 70, 239, 0.20) 0%, transparent 50%),
+            radial-gradient(ellipse at 90% 80%, rgba(56, 189, 248, 0.20) 0%, transparent 55%),
+            radial-gradient(ellipse at 50% 50%, #1d1528 0%, #15171a 100%);
 }
 
-/* 5. Ночной лес (глубокий зелёный и оливковый) */
-.chat-wallpaper--forest {
-  background-image:
-          radial-gradient(ellipse at 25% 15%, rgba(34, 197, 94, 0.16) 0%, transparent 55%),
-          radial-gradient(ellipse at 80% 85%, rgba(132, 204, 22, 0.12) 0%, transparent 55%),
-          radial-gradient(ellipse at 50% 50%, #101c14 0%, #0f0f0f 100%);
-}
-
-/* 6. Аметист (глубокий фиолетовый и индиго) */
+/* Amethyst — глубокий фиолетовый и индиго */
 .chat-wallpaper--amethyst {
-  background-image:
-          radial-gradient(ellipse at 75% 10%, rgba(139, 92, 246, 0.22) 0%, transparent 55%),
-          radial-gradient(ellipse at 20% 75%, rgba(79, 70, 229, 0.18) 0%, transparent 55%),
-          radial-gradient(ellipse at 50% 50%, #161126 0%, #0f0f0f 100%);
+    background-image:
+            radial-gradient(ellipse at 75% 10%, rgba(139, 92, 246, 0.22) 0%, transparent 55%),
+            radial-gradient(ellipse at 20% 75%, rgba(79, 70, 229, 0.18) 0%, transparent 55%),
+            radial-gradient(ellipse at 50% 50%, #1c152c 0%, #15171a 100%);
 }
 
-/* 7. Магма (тёплый оранжевый и терракота) */
-.chat-wallpaper--magma {
-  background-image:
-          radial-gradient(ellipse at 15% 85%, rgba(234, 88, 12, 0.20) 0%, transparent 55%),
-          radial-gradient(ellipse at 85% 20%, rgba(185, 28, 28, 0.16) 0%, transparent 55%),
-          radial-gradient(ellipse at 50% 50%, #1f140f 0%, #0f0f0f 100%);
+/* ==================== LIGHT ==================== */
+/* Все светлые — на серой базе, БЕЗ белого. Самая светлая ≈ #d4d7dc. */
+
+/* Gray — дефолт светлой темы */
+.chat-wallpaper--gray {
+    background-image:
+            radial-gradient(ellipse at 15% 10%, rgba(36, 129, 204, 0.10) 0%, transparent 55%),
+            radial-gradient(ellipse at 85% 20%, rgba(91, 77, 196, 0.08) 0%, transparent 55%),
+            radial-gradient(ellipse at 50% 95%, rgba(36, 129, 204, 0.06) 0%, transparent 60%),
+            radial-gradient(ellipse at 50% 50%, #d9dde3 0%, #b8bdc5 100%);
 }
 
-/* 8. Глубокий океан (синий кобальт и циан) */
-.chat-wallpaper--ocean {
-  background-image:
-          radial-gradient(ellipse at 50% 0%, rgba(14, 165, 233, 0.22) 0%, transparent 60%),
-          radial-gradient(ellipse at 80% 90%, rgba(29, 78, 216, 0.20) 0%, transparent 55%),
-          radial-gradient(ellipse at 50% 50%, #0c1926 0%, #0f0f0f 100%);
+/* Sakura — розово-серый */
+.chat-wallpaper--sakura {
+    background-image:
+            radial-gradient(ellipse at 20% 15%, rgba(244, 114, 182, 0.14) 0%, transparent 55%),
+            radial-gradient(ellipse at 80% 30%, rgba(251, 146, 60, 0.10) 0%, transparent 55%),
+            radial-gradient(ellipse at 50% 90%, rgba(244, 114, 182, 0.08) 0%, transparent 60%),
+            radial-gradient(ellipse at 50% 50%, #e6dade 0%, #c8bcc2 100%);
 }
 
-/* 9. Графит и золото (строгий тёмный с тёплым бликом) */
-.chat-wallpaper--gold {
-  background-image:
-          radial-gradient(ellipse at 80% 15%, rgba(234, 179, 8, 0.14) 0%, transparent 50%),
-          radial-gradient(ellipse at 20% 85%, rgba(161, 161, 170, 0.10) 0%, transparent 55%),
-          radial-gradient(ellipse at 50% 50%, #1a1814 0%, #0f0f0f 100%);
+/* Mint — зелёно-серый */
+.chat-wallpaper--mint {
+    background-image:
+            radial-gradient(ellipse at 20% 15%, rgba(16, 185, 129, 0.14) 0%, transparent 55%),
+            radial-gradient(ellipse at 80% 30%, rgba(6, 182, 212, 0.10) 0%, transparent 55%),
+            radial-gradient(ellipse at 50% 90%, rgba(16, 185, 129, 0.08) 0%, transparent 60%),
+            radial-gradient(ellipse at 50% 50%, #dce2de 0%, #bfc7c2 100%);
 }
 
-.chat-wallpaper--none {
-  background-image: none;
+/* Lavender — фиолетово-серый */
+.chat-wallpaper--lavender {
+    background-image:
+            radial-gradient(ellipse at 75% 10%, rgba(139, 92, 246, 0.14) 0%, transparent 55%),
+            radial-gradient(ellipse at 20% 75%, rgba(79, 70, 229, 0.10) 0%, transparent 55%),
+            radial-gradient(ellipse at 50% 50%, #e0dce8 0%, #c2bccc 100%);
 }
 
 
+/* ============================================================
+   TMA SYSTEM COLORS
+   ============================================================ */
+.dark {
+    --tg-theme-bg-color: #17212b;
+    --tg-theme-secondary-bg-color: #232e3c;
+    --tg-theme-text-color: #ffffff;
+    --tg-theme-hint-color: #708499;
+    --tg-theme-link-color: #6ab2f2;
+    --tg-theme-button-color: #5288c1;
+    --tg-theme-button-text-color: #ffffff;
+    --tg-theme-header-bg-color: #17212b;
+    --tg-theme-section-bg-color: #232e3c;
+    --tg-theme-destructive-text-color: #ff6b6b;
+}
+
+@theme {
+    --color-tg-bg: var(--tg-theme-bg-color);
+    --color-tg-secondary-bg: var(--tg-theme-secondary-bg-color);
+    --color-tg-text: var(--tg-theme-text-color);
+    --color-tg-hint: var(--tg-theme-hint-color);
+    --color-tg-link: var(--tg-theme-link-color);
+    --color-tg-button: var(--tg-theme-button-color);
+    --color-tg-button-text: var(--tg-theme-button-text-color);
+    --color-tg-section-bg: var(--tg-theme-section-bg-color);
+    --color-tg-header-bg: var(--tg-theme-header-bg-color);
+    --color-tg-destructive: var(--tg-theme-destructive-text-color);
+    --color-tg-card:         color-mix(in srgb, var(--tg-theme-text-color) 8%, transparent);
+    --color-tg-card-hover:   color-mix(in srgb, var(--tg-theme-text-color) 12%, transparent);
+    --color-tg-card-active:  color-mix(in srgb, var(--tg-theme-text-color) 16%, transparent);
+    --color-tg-border:        color-mix(in srgb, var(--tg-theme-text-color) 15%, transparent);
+    --color-tg-border-strong: color-mix(in srgb, var(--tg-theme-text-color) 25%, transparent);
+}
+@custom-variant dark (&:where(.dark, .dark *));

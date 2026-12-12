@@ -80,7 +80,7 @@
 
         <!-- ОКНО В ОКНЕ -->
         <div
-                class="relative z-10 w-full bg-[#1c1c1e] border border-white/10 rounded-[28px] shadow-2xl flex flex-col overflow-hidden overscroll-none"
+                class="relative z-10 w-full bg-tg-bg border border-tg-border rounded-[28px] shadow-2xl flex flex-col overflow-hidden overscroll-none"
                 style="max-height: 70dvh;"
                 transition:slide={{ y: 200, duration: 250 }}
         >
@@ -88,18 +88,18 @@
             <!-- ШАПКА -->
             <div class="flex justify-between items-center px-5 pt-5 pb-3 flex-shrink-0">
                 <div class="min-w-0">
-                    <h3 class="text-lg font-bold text-white">{modalTitle}</h3>
+                    <h3 class="text-lg font-bold text-tg-text">{modalTitle}</h3>
                 </div>
                 <button
                         on:click={() => { close(); triggerHaptic(); }}
-                        class="p-2 bg-white/5 rounded-full text-gray-400 hover:text-white transition-colors active:scale-95 flex-shrink-0 ml-3"
+                        class="p-2 bg-tg-card rounded-full text-tg-hint hover:text-tg-text transition-colors active:scale-95 flex-shrink-0 ml-3"
                 >
                     <X size={18} />
                 </button>
             </div>
 
             <!-- Разделитель -->
-            <div class="h-px bg-white/5 mx-5"></div>
+            <div class="h-px bg-tg-border mx-5"></div>
 
             <!-- КОНТЕНТ: ПОЛЕ ВВОДА -->
             <div class="flex-1 min-h-0 flex flex-col justify-center px-5 py-6">
@@ -109,11 +109,11 @@
                         on:keydown={handleKeydown}
                         type="text"
                         placeholder="Введите новое название..."
-                        class="w-full px-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl text-base text-white
-                           focus:outline-none focus:border-[#2481cc] focus:bg-white/[0.07] transition-all
-                           placeholder-gray-600"
+                        class="w-full px-4 py-3.5 bg-tg-card border border-tg-border rounded-2xl text-base text-tg-text
+                           focus:outline-none focus:border-tg-link focus:bg-tg-card-hover transition-all
+                           placeholder-tg-hint"
                 />
-                <p class="text-xs text-gray-500 mt-2 px-1">
+                <p class="text-xs text-tg-hint mt-2 px-1">
                     {newTitle.trim().length === 0 ? 'Название не может быть пустым' : `${newTitle.trim().length}/32 символов`}
                 </p>
             </div>
@@ -122,15 +122,15 @@
             <div class="px-5 pb-5 pt-2 flex-shrink-0 flex gap-3">
                 <button
                         on:click={() => { close(); triggerHaptic(); }}
-                        class="flex-1 bg-white/5 text-white font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all border border-white/5 hover:bg-white/10"
+                        class="flex-1 bg-tg-card text-tg-text font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all border border-tg-border hover:bg-tg-card-hover"
                 >
                     Отмена
                 </button>
                 <button
                         on:click={handleSave}
                         disabled={newTitle.trim().length === 0}
-                        class="flex-1 bg-[#2481cc] text-white font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all
-                               disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-[#2481cc]/20"
+                        class="flex-1 bg-tg-button text-tg-button-text font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all
+                               disabled:bg-tg-card disabled:text-tg-hint disabled:cursor-not-allowed shadow-lg shadow-tg-button/20"
                 >
                     <Check size={18} />
                     Сохранить

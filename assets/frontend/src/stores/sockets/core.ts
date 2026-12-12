@@ -22,6 +22,42 @@ export function send(event: string, payload: object = {}) {
 
 export type ChannelListenerRegistrar = (channel: Channel) => void;
 
+
+
+
+
+
+// =======================================================================================================
+// ---------------------------------------------- Подключение --------------------------------------------
+// =======================================================================================================
+
+// Сколько connected должен продержаться, чтобы мы в него поверили
+const STABLE_CONNECTED_MS = 2500;
+
+// --------------------------------------- Модульные таймеры ---------------------------------------------
+let connectedTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearConnectedTimer() {
+    if (connectedTimer) {
+        clearTimeout(connectedTimer);
+        connectedTimer = null;
+    }
+}
+
+// ------------------ Применяем данные, а статус connected ставим с задержкой на стабильность ------------
+function applyServerStateAndScheduleConnected(
+    serverState: Partial<Omit<AppState, 'nav_context' | 'nav_history' | 'status'>>
+) {
+    update(state => ({ ...state, ...serverState }));    // данные -> мгновенно
+    clearConnectedTimer();
+    connectedTimer = setTimeout(() => {
+        connectedTimer = null;
+        // Проверяем что socket действительно жив к этому моменту
+        if (!socket?.isConnected()) return;
+        update(state => ({ ...state, status: 'connected' }));   // статус -> по факту
+    }, STABLE_CONNECTED_MS);
+}
+
 export function initSession(initData: string, registerListeners: ChannelListenerRegistrar) {
     if (socket) return;
 
@@ -29,28 +65,59 @@ export function initSession(initData: string, registerListeners: ChannelListener
         params: { initData },
         reconnectAfterMs: (tries) => [1000, 2000, 5000, 10000, 30000][tries - 1] || 30000,
         timeout: 10000,
+        heartbeatIntervalMs: 5000,
     });
 
-    socket.onClose(() => update(state => ({ ...state, status: 'connecting' })));
-    socket.onError(() => update(state => ({ ...state, status: 'error' })));
+    socket.onOpen(() => {
+        // транспорт поднялся, выжидаем проверку на стабильный connected.
+        // Статус ставить будем когда дождёмся sync/join и grace-периода.
+        // Одновременно предупредим возможный "залипший" error.
+        update(state => state.status === 'error'
+            ? { ...state, status: 'connecting' }
+            : state);
+    });
+
+    socket.onClose(() => {
+        clearConnectedTimer();                     // <- отменяем отложенный connected
+        update(state => ({ ...state, status: 'connecting' }));
+    });
+
+    socket.onError(() => {
+        clearConnectedTimer();
+        update(state => ({ ...state, status: 'error' }));
+    });
+
     socket.connect();
 
     channel = socket.channel('session:lobby', () => {
         return { nav_context: get(store).nav_context };
     });
 
-    // Базовая синхронизация при подключении
-    channel.on('sync', (serverState: Partial<Omit<AppState, 'nav_context' | 'nav_history' | 'status'>>) => {
-        update(state => ({ ...state, ...serverState, status: 'connected' }));
+    // Сервер может пушить sync -> данные применяем сразу, а статус по grace
+    channel.on('sync', (serverState) => {
+        applyServerStateAndScheduleConnected(serverState);
+    });
+
+    // Канал умер / отвалился иначе status останется "connected" при мёртвом канале
+    channel.onError(() => {
+        clearConnectedTimer();
+        update(state => ({ ...state, status: 'error' }));
+    });
+    channel.onClose(() => {
+        clearConnectedTimer();
+        update(state => ({ ...state, status: 'connecting' }));
     });
 
     channel.join()
-        .receive('ok', (initialServerState: Partial<Omit<AppState, 'nav_context' | 'nav_history' | 'status'>>) => {
+        .receive('ok', (initialServerState) => {
             console.log('Авторизация и восстановление сессии в Elixir успешны!');
-            update(state => ({ ...state, ...initialServerState, status: 'connected' }));
+            // На реконнекте колбэк тоже отработает! Поэтому используем ту же функцию которая не ставит "connected" сразу.
+            applyServerStateAndScheduleConnected(initialServerState);
         })
-        .receive('error', () => update(state => ({ ...state, status: 'error' })));
+        .receive('error', () => {
+            clearConnectedTimer();
+            update(state => ({ ...state, status: 'error' }));
+        });
 
-    // Регистрируем слушателей всех доменов
     registerListeners(channel);
 }

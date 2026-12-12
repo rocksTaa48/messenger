@@ -28,9 +28,8 @@ defmodule Messenger.CreditConverter do
   @doc """
   USD -> credits для аудита без royalty
   """
-  def usd_to_credits_raw(nil), do: Decimal.new(0)
-  def usd_to_credits_raw(%Decimal{} = usd) do
-    usd
+  def usd_to_credits_raw(usd) do
+    to_decimal(usd)
     |> Decimal.mult(@credits_per_usd)
     |> Decimal.round(6, :half_up)
   end
@@ -42,4 +41,16 @@ defmodule Messenger.CreditConverter do
   def credits_to_usd(%Decimal{} = c), do: Decimal.div(c, @credits_per_usd)
   def credits_to_usd(c), do: credits_to_usd(Decimal.new(to_string(c)))
   def to_api(%Decimal{} = d), do: Decimal.to_string(d, :normal)
+
+  defp to_decimal(nil), do: Decimal.new(0)
+  defp to_decimal(%Decimal{} = d), do: d
+  defp to_decimal(i) when is_integer(i), do: Decimal.new(i)
+  defp to_decimal(f) when is_float(f), do: f |> Float.to_string() |> Decimal.new()
+  defp to_decimal(s) when is_binary(s) do
+    case Decimal.parse(String.trim(s)) do
+      {d, ""} -> d
+      _       -> Decimal.new(0)
+    end
+  end
+  defp to_decimal(_), do: Decimal.new(0)
 end

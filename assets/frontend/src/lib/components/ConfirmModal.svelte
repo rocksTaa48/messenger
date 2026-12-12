@@ -49,28 +49,28 @@
 
         <!-- ОКНО -->
         <div
-                class="relative z-10 w-full max-w-sm bg-[#1c1c1e] border border-white/10 rounded-[28px] shadow-2xl flex flex-col overflow-hidden overscroll-none"
+                class="relative z-10 w-full max-w-sm bg-tg-bg border border-tg-border rounded-[28px] shadow-2xl flex flex-col overflow-hidden overscroll-none"
                 transition:slide={{ y: 40, duration: 250 }}
         >
             <!-- ШАПКА -->
             <div class="flex flex-col items-center px-6 pt-6 pb-2 flex-shrink-0">
                 {#if isDanger}
-                    <div class="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
-                        <AlertTriangle size={24} class="text-red-500" />
+                    <div class="w-12 h-12 rounded-full bg-tg-destructive/10 flex items-center justify-center mb-4">
+                        <AlertTriangle size={24} class="text-tg-destructive" />
                     </div>
                 {/if}
-                <h3 class="text-xl font-bold text-white text-center">{title}</h3>
+                <h3 class="text-xl font-bold text-tg-text text-center">{title}</h3>
             </div>
 
             <!-- КОНТЕНТ -->
             <div class="px-6 py-4 flex-shrink-0">
-                <p class="text-sm text-gray-400 text-center leading-relaxed">
+                <p class="text-sm text-tg-hint text-center leading-relaxed">
                     {message}
                 </p>
             </div>
 
             <!-- Разделитель -->
-            <div class="h-px bg-white/5 mx-6"></div>
+            <div class="h-px bg-tg-border mx-6"></div>
 
             <!-- НИЖНИЕ КНОПКИ -->
             <div class="px-6 pb-6 pt-4 flex-shrink-0 flex gap-3">
@@ -78,7 +78,7 @@
                         on:click={() => {
                             handleCancel();
                             handleMenuClick()
-                        }} class="flex-1 bg-white/5 text-white font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all border border-white/5 hover:bg-white/10"
+                        }} class="flex-1 bg-tg-card text-tg-text font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all border border-tg-border hover:bg-tg-card-hover"
                 >
                     {cancelText}
                 </button>
@@ -86,10 +86,10 @@
                         on:click={() => {
                             handleConfirm();
                             handleMenuClick()
-                        }} class="flex-1 font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-lg
+                        }} class="flex-1 font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-lg hover:brightness-110
                                {isDanger
-                                   ? 'bg-red-500 text-white hover:bg-red-600 shadow-red-500/20'
-                                   : 'bg-[#2481cc] text-white hover:bg-[#1a6bb5] shadow-[#2481cc]/20'}"
+                                   ? 'bg-tg-destructive text-tg-bg shadow-tg-destructive/20'
+                                   : 'bg-tg-button text-tg-button-text shadow-tg-button/20'}"
                 >
                     {confirmText}
                 </button>

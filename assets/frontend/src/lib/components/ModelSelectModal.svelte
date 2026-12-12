@@ -68,34 +68,34 @@
         <div on:click={close} class="absolute inset-0 bg-black/70 backdrop-blur-md" transition:fade={{ duration: 150 }}></div>
 
         <!-- Окно выбора нейросети -->
-        <div class="relative z-10 w-full max-w-sm bg-[#1c1c1e] border border-white/10 rounded-[28px] shadow-2xl flex flex-col overflow-hidden overscroll-none" style="max-height: 75dvh;" transition:scale={{ start: 0.95, duration: 200 }}>
+        <div class="relative z-10 w-full max-w-sm bg-tg-bg border border-tg-border rounded-[28px] shadow-2xl flex flex-col overflow-hidden overscroll-none" style="max-height: 75dvh;" transition:scale={{ start: 0.95, duration: 200 }}>
 
             <!-- Шапка модалки -->
             <div class="flex justify-between items-center px-5 pt-5 pb-3 flex-shrink-0">
                 <div class="min-w-0">
-                    <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
-                        <Cpu size={15} class="text-[#2481cc]" />
+                    <h3 class="text-sm font-bold text-tg-text flex items-center gap-1.5">
+                        <Cpu size={15} class="text-tg-link" />
                         Модель для: {presetTitle}
                     </h3>
-                    <p class="text-xs text-gray-500 mt-0.5">Выберите базовый ИИ-движок</p>
+                    <p class="text-xs text-tg-hint mt-0.5">Выберите базовый ИИ-движок</p>
                 </div>
-                <button on:click={() => { close(); triggerHaptic(); }} class="p-2 bg-white/5 rounded-full text-gray-400 hover:text-white transition-colors active:scale-95 flex-shrink-0">
+                <button on:click={() => { close(); triggerHaptic(); }} class="p-2 bg-tg-card rounded-full text-tg-hint hover:text-tg-text transition-colors active:scale-95 flex-shrink-0">
                     <X size={16} />
                 </button>
             </div>
 
             <!-- Разделитель -->
-            <div class="h-px bg-white/5 mx-5"></div>
+            <div class="h-px bg-tg-border mx-5"></div>
 
             <!-- Табы подписок -->
             <div class="px-5 pt-3 pb-2 flex-shrink-0">
-                <div class="flex bg-white/5 p-1 rounded-xl border border-white/5">
+                <div class="flex bg-tg-card p-1 rounded-xl border border-tg-border">
                     {#each ['free', 'premium', 'ultimate'] as tier}
                         <button
                                 type="button"
                                 on:click={() => handleTabClick(tier as Tier)}
                                 class="flex-1 text-center py-1.5 text-xs font-semibold rounded-lg transition-all capitalize
-                            {activeTab === tier ? 'bg-[#2481cc] text-white shadow-sm' : 'text-gray-400 hover:text-white'}"
+                            {activeTab === tier ? 'bg-tg-button text-tg-button-text shadow-sm' : 'text-tg-hint hover:text-tg-text'}"
                         >
                             {tier}
                         </button>
@@ -112,28 +112,28 @@
                             type="button"
                             on:click={() => handleModelSelect(model.id)}
                             class="w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all duration-150 active:scale-[0.99]
-                           {isSelected ? 'bg-[#2481cc]/10 border-[#2481cc]/40' : 'bg-white/5 border-transparent hover:bg-white/10'}"
+                           {isSelected ? 'bg-tg-link/10 border-tg-link/40' : 'bg-tg-card border-transparent hover:bg-tg-card-hover'}"
                     >
                         <div class="flex flex-col min-w-0 pr-2">
-                            <span class="text-xs font-semibold text-white">{model.name}</span>
-                            <span class="text-[11px] text-gray-400 mt-0.5 line-clamp-1">{model.description}</span>
+                            <span class="text-xs font-semibold text-tg-text">{model.name}</span>
+                            <span class="text-[11px] text-tg-hint mt-0.5 line-clamp-1">{model.description}</span>
                         </div>
 
                         <div class="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 transition-all
-                            {isSelected ? 'bg-[#2481cc] text-white' : 'bg-white/10 text-transparent'}">
+                            {isSelected ? 'bg-tg-link text-tg-bg' : 'bg-tg-card-hover text-transparent'}">
                             <Check size={10} strokeWidth={3} />
                         </div>
                     </button>
                 {:else}
-                    <div class="text-center text-xs text-gray-500 py-6">
+                    <div class="text-center text-xs text-tg-hint py-6">
                         В этом плане пока нет моделей
                     </div>
                 {/each}
             </div>
 
             <!-- Кнопка сохранения -->
-            <div class="p-4 border-t border-white/5 bg-[#1c1c1e] flex-shrink-0">
-                <button on:click={handleSave} class="w-full bg-[#2481cc] text-white font-bold py-2.5 rounded-xl flex items-center justify-center text-xs active:scale-[0.98] transition-all">
+            <div class="p-4 border-t border-tg-border bg-tg-bg flex-shrink-0">
+                <button on:click={handleSave} class="w-full bg-tg-button text-tg-button-text font-bold py-2.5 rounded-xl flex items-center justify-center text-xs active:scale-[0.98] transition-all">
                     Выбрать модель
                 </button>
             </div>
