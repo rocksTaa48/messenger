@@ -191,15 +191,15 @@ defmodule Messenger.Ai.ImageGeneration do
   defp build_image_attrs(attrs) do
     IO.inspect(attrs, label: "INSPECT ATTRS IMAGE_GENERATOR")
 
-    ai_profile = Map.get(attrs, "ai_profile", %{})
+    image_overrides = Map.get(attrs, "image_overrides", %{})
 
     base =
       %{
         "prompt" => Map.fetch!(attrs, "image_prompt"),
         "image_ai_model" => Map.fetch!(attrs, "image_ai_model").openrouter_model_id,
-        "ai_profile" => %{
-          resolution: Map.get(ai_profile, "resolution", "1K"),
-          aspect_ratio: Map.get(ai_profile, "aspect_ratio", "1:1")
+        "image_overrides" => %{
+          resolution: Map.get(image_overrides, "resolution", "1K"),
+          aspect_ratio: Map.get(image_overrides, "aspect_ratio", "1:1")
         }
       }
 

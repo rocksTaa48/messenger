@@ -11,6 +11,8 @@
   import Settings from './lib/components/SettingsWindow.svelte';
   import AlertToast from "./lib/components/partials/AlertToast.svelte";
   import {Globe} from "lucide-svelte";
+  import loaderWebp from "../src/assets/loader.webp"
+
 
   // Высота вьюпорта с учётом виртуальной клавиатуры.
   // 0 — означает "ещё не инициализировано", в этом случае используем 100dvh через CSS.
@@ -118,9 +120,15 @@
 
   <!-- Первый запуск и полноэкранный лоадер -->
   {#if !wasConnectedOnce && (!$appState || $appState.status === 'connecting')}
-    <div class="flex flex-col items-center gap-3">
-      <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-500"></div>
-      <p class="text-slate-400 animate-pulse">Connecting... Проверяем сеть...</p>
+    <div class="flex flex-col items-center">
+      <img
+              src={loaderWebp}
+              alt="Loading..."
+              class="w-48 h-48 object-contain translate-y-[64px] relative z-20 pointer-events-none"
+      />
+      <p class="text-slate-400 animate-pulse relative z-10">
+        Connecting... Проверяем сеть...
+      </p>
     </div>
 
     <!-- Первый запуск падает с ошибкой: выдаем полноэкранную ошибку авторизации -->

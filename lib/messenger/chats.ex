@@ -491,6 +491,7 @@ defmodule Messenger.Chats do
     content = Map.get(attrs, "content")
     is_audio = Map.get(attrs, "is_audio",false)
     is_image_session = Map.get(attrs, "is_image_session", false)
+    image_overrides = Map.get(attrs, "image_overrides", %{})
     thumb_storage_key = Map.get(attrs, "thumb_storage_key", nil)
     thumb_width = Map.get(attrs, "thumb_width", nil)
     thumb_height = Map.get(attrs, "thumb_height", nil)
@@ -526,7 +527,8 @@ defmodule Messenger.Chats do
             repo.insert(ImageSession.changeset(
               %ImageSession{}, %{
                 "chat_id" => chat.id,
-                "ai_model_id" => String.to_integer(to_string(image_ai_model_id))
+                "ai_model_id" => String.to_integer(to_string(image_ai_model_id)),
+                "overrides" => image_overrides
               })
             )
           else
@@ -583,6 +585,21 @@ defmodule Messenger.Chats do
                 }
               }
             ))
+          else
+            {:ok, nil}
+          end
+        end)
+
+        |> Multi.run(:image_session, fn repo, _changes ->
+          if is_image_session do
+            case repo.get_by(ImageSession, chat_id: chat.id) do
+              nil ->
+                {:error, :image_session_not_found}
+              image_session ->
+                image_session
+                |> ImageSession.changeset(%{"overrides" => image_overrides})
+                |> repo.update()
+            end
           else
             {:ok, nil}
           end

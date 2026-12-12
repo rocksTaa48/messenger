@@ -1,7 +1,8 @@
 <script lang="ts">
   import {
     Sun, Moon, Settings, ChevronRight, Shield,
-    HelpCircle, MessageSquare, BarChart3, Coins
+    HelpCircle, MessageSquare, BarChart3, Coins,
+    RotateCcw
   } from 'lucide-svelte';
   import { fade } from 'svelte/transition';
   import {onMount} from "svelte";
@@ -10,7 +11,19 @@
   import PayMode from "./partials/PayMode.svelte"
   import {refreshUserBalance} from "../../stores/sockets/payment";
   import { wallpaper, WALLPAPERS } from "../../stores/sockets/wallpaper";
-  import { tmaTheme } from '../tma/init'
+  import ConfirmModal from '../components/ConfirmModal.svelte';
+
+  let isResetHintsModalOpen = false;
+
+  function openResetHintsModal() {
+    isResetHintsModalOpen = true;
+    triggerHaptic();
+  }
+
+  function handleConfirmResetHints() {
+    localStorage.removeItem('tma_dismissed_hints');
+    location.reload();
+  }
 
   let isProcessing = false;
   let isPayModeOpen = false;
@@ -176,12 +189,19 @@
       console.log('Открываем Telegram Stars');
     }
   }
+
+  function triggerHaptic() {
+    const tg = (window as any).Telegram?.WebApp;
+    if (tg?.HapticFeedback) {
+      tg.HapticFeedback.impactOccurred('light');
+    }
+  }
 </script>
 
 <div class="flex flex-col h-full w-full bg-tg-bg rounded-[24px] text-tg-text font-sans border border-tg-border shadow-2xl overflow-hidden">
 
   <header class="px-3 pt-2 pb-1 shrink-0">
-    <p class="text-[28px] font-semibold tracking-tight">Settings</p>
+    <p class="text-[26px] font-semibold tracking-tight">Settings</p>
   </header>
 
   <div class="flex-1 overflow-y-auto pb-4 pb-24 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden space-y-4 px-3">
@@ -389,7 +409,49 @@
       </div>
     </section>
 
+    <section>
+      <h2 class="text-[10px] font-semibold uppercase tracking-wider text-tg-hint mb-1.5 px-1">Support</h2>
+      <div class="rounded-2xl bg-tg-card border border-tg-border overflow-hidden">
+        {#each supportRows as item, i}
+          {#if i > 0}<div class="h-px bg-tg-border mx-3"></div>{/if}
+          <button on:click={item.onClick} class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-tg-card-hover active:bg-tg-card-active transition-colors">
+            <div class="flex items-center gap-2.5">
+              <svelte:component this={item.icon} size={16} class="text-tg-hint" />
+              <span class="text-sm">{item.label}</span>
+            </div>
+            <ChevronRight size={16} class="text-tg-hint shrink-0" />
+          </button>
+        {/each}
+      </div>
+    </section>
+
+    <!-- Секция сброса -->
+    <section>
+      <div class="rounded-2xl bg-tg-card border border-tg-border overflow-hidden">
+        <button
+                on:click={openResetHintsModal}
+                class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-tg-card-hover active:bg-tg-card-active transition-colors"
+        >
+          <div class="flex items-center gap-2.5">
+            <RotateCcw size={16} class="text-tg-destructive" />
+            <span class="text-sm text-tg-destructive">Сбросить состояние</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
   </div>
 </div>
 
 <PayMode bind:isOpen={isPayModeOpen} on:pay={handlePayRequest} />
+
+<!-- Модальное окно подтверждения -->
+<ConfirmModal
+        bind:isOpen={isResetHintsModalOpen}
+        title="Сброс состояния"
+        message="Все скрытые подсказки вновь появятся, а приложение будет перезагружено. Продолжить?"
+        confirmText="Сбросить"
+        cancelText="Отмена"
+        isDanger={true}
+        on:confirm={handleConfirmResetHints}
+/>

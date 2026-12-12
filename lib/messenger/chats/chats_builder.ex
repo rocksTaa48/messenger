@@ -57,13 +57,33 @@ defmodule Messenger.Chats.ChatsBuilder do
           |> Map.merge(user_overrides)
           |> Map.merge(overrides)
 
-        current_image_session = if data.is_image_session, do: %ImageSession{ai_model_id: current_image_ai_model.id}, else: %{}
+        current_image_session =
+          if data.is_image_session do
+            image_overrides = Map.get(data, :image_overrides) || %{}
+
+            %ImageSession{
+              ai_model_id: current_image_ai_model.id,
+              overrides: image_overrides
+            }
+          else
+            %{}
+          end
+
         {:ok, %{ai_model: current_ai_model, image_session: current_image_session, ai_profile: current_ai_profile}}
 
       chat ->
         current_chat_ai_profile = chat.profile_overrides || %{}
         current_chat_model_id = chat.ai_model_id
-        current_chat_image_session = if chat.is_image_session, do: chat.image_session, else: %{}
+
+        current_chat_image_session =
+          if chat.is_image_session do
+            new_overrides = Map.get(data, :image_overrides) || %{}
+            session = chat.image_session
+            existing_overrides = Map.get(session, :overrides) || %{}
+            Map.put(session, :overrides, Map.merge(existing_overrides, new_overrides))
+          else
+            %{}
+          end
 
         current_ai_model =
           with nil <- Enum.find(available_user_models, fn m -> m.id == current_chat_model_id end),

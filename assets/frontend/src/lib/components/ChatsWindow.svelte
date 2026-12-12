@@ -66,16 +66,10 @@
         observer?.observe(sentinelRef);
     }
 
-    let isSearchOpen = false;
-    let searchQuery = "";
     let isModalOpen = false;
     let isFoldersModalOpen = false;
     let folderModalChatId: string | null = null;
     let folderModalChatTitle = '';
-
-    $: if (isSearchOpen) {
-        appState.send("chat:click_search_chats", { query: searchQuery });
-    }
 
     function handleAddCategory(event: CustomEvent<string>) {
         const name = event.detail;
@@ -319,64 +313,20 @@
 
     <!-- ЗАГОЛОВОК ОКНА -->
     <div class="px-2 pt-2 select-none">
-        <!-- ВЕРХНЯЯ ПАНЕЛЬ: ЗАГОЛОВОК / ПОИСК -->
-        <div class="flex items-center justify-between mb-2 h-10">
-            {#if !isSearchOpen}
-                <button
-                        on:click={() => isModalOpen = true}
-                        class="w-10 h-10 text-tg-hint hover:text-tg-link transition-colors border-b-2 border-transparent pb-1 transition-transform active:scale-95"
-                >
-                    <FolderPlus size={22} />
-                </button>
-            {:else}
-                <div class="w-10"></div>
-            {/if}
-
-            {#if !isSearchOpen}
-                <p class="text-[28px] font-semibold tracking-tight text-tg-text transition-opacity duration-200">
-                    Chats
-                </p>
-            {:else}
-                <div class="flex-1 relative mx-2 transition-all duration-300">
-                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-tg-hint">
-                        <Search size={16} />
-                    </span>
-                    <input
-                            type="text"
-                            bind:value={searchQuery}
-                            placeholder="Search chats..."
-                            class="w-full pl-9 pr-8 py-1.5 bg-tg-secondary-bg rounded-xl text-sm focus:outline-none placeholder-tg-hint text-tg-text border border-transparent focus:border-tg-link/30"
-                    />
-                    {#if searchQuery.length > 0}
-                        <button
-                                on:click={() => searchQuery = ""}
-                                class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-tg-hint hover:text-tg-text"
-                        >
-                            <X size={14} />
-                        </button>
-                    {/if}
-                </div>
-            {/if}
-
-            <button on:click={() => {
-                        isSearchOpen = !isSearchOpen;
-                        if (!isSearchOpen) {
-                            searchQuery = "";
-                            if (activeCategoryId === null) {
-                                appState.goTo({ screen: 'chats' });
-                            } else {
-                                appState.goTo({ screen: 'chats', params: { group_id: activeCategoryId } });
-                            }
-                        }
-                    }}
-                    class="text-tg-link hover:opacity-80 transition-opacity p-1 transition-transform active:scale-95"
+        <!-- ВЕРХНЯЯ ПАНЕЛЬ: ЗАГОЛОВОК -->
+        <div class="flex items-center justify-between h-10">
+            <button
+                    on:click={() => isModalOpen = true}
+                    class="w-10 h-10 text-tg-hint hover:text-tg-link transition-colors border-b-2 border-transparent pb-1 transition-transform active:scale-95"
             >
-                {#if !isSearchOpen}
-                    <Search size={22} />
-                {:else}
-                    <span class="text-sm font-normal">Cancel</span>
-                {/if}
+                <FolderPlus size={22} />
             </button>
+
+            <p class="text-[26px] font-semibold tracking-tight text-tg-text">
+                Chats
+            </p>
+
+            <div class="w-10"></div>
         </div>
     </div>
 
@@ -388,10 +338,10 @@
             <div class="rounded-[32px] overflow-hidden border border-tg-hint/15 bg-tg-card backdrop-blur-2xl">
                 <div class="flex items-center gap-2 overflow-x-auto whitespace-nowrap scrollbar-none px-3 py-2 touch-pan-x">
                     <!-- КНОПКА ALL -->
-                    <button
-                            class="h-8 px-4 rounded-full text-[13px] font-medium transition-all duration-200 flex items-center justify-center select-none active:scale-95 shrink-0
+                    <button class="h-8 px-4 rounded-full text-[13px] font-medium transition-all duration-200 flex
+                             items-center justify-center select-none active:scale-95 shrink-0
                         {activeCategoryId === null
-                            ? 'bg-tg-secondary-bg/90 text-tg-text backdrop-blur-2xl'
+                            ? 'bg-tg-secondary-bg/5 text-tg-text backdrop-blur-2xl'
                             : 'text-tg-hint hover:text-tg-text hover:bg-tg-card'}"
                             on:click={() => appState.goTo({ screen: 'chats' })}
                     >

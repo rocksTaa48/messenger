@@ -26,6 +26,7 @@ defmodule Messenger.Chats.PayloadParams do
     field :format, :string
     field :base64, :string
     field :is_image_session, :boolean, default: false
+    field :image_overrides, :map, default: %{}
     field :thumb_storage_key, :string
     field :image_width, :integer
     field :image_height, :integer
@@ -51,6 +52,7 @@ defmodule Messenger.Chats.PayloadParams do
       :ai_model_id,
       :ai_transcript_model_id,
       # image_session
+      :image_overrides,
       :is_image_session,
       :thumb_storage_key,
       :image_width,
@@ -59,6 +61,7 @@ defmodule Messenger.Chats.PayloadParams do
       :profile_overrides
     ])
     |> update_change(:profile_overrides, &sanitize_overrides/1)
+    |> update_change(:image_overrides, &sanitize_image_overrides/1)
     |> validate_number(:chat_id, greater_than: 0)
     |> validate_number(:group_id, greater_than: 0)
     |> validate_number(:duration_seconds, greater_than: 0)
@@ -88,6 +91,9 @@ defmodule Messenger.Chats.PayloadParams do
     end)
   end
 
+  # ======================================================================================
+  # --------------------------------- COMPLETION OVERRIDES -------------------------------
+  # ======================================================================================
   defp sanitize_overrides(_), do: %{}
 
   defp value_override({:float, min, max}, v) when is_number(v) do
@@ -105,4 +111,33 @@ defmodule Messenger.Chats.PayloadParams do
   end
 
   defp value_override(_spec, _v), do: :drop
+
+  # ======================================================================================
+  # ----------------------------------- IMAGE OVERRIDES ----------------------------------
+  # ======================================================================================
+
+  @image_override_spec %{
+    "aspect_ratio" => {:enum, ~w(9:16 3:4 1:1 4:3 16:9)}
+  }
+
+  defp sanitize_image_overrides(raw) when is_map(raw) do
+    Enum.reduce(@image_override_spec, %{}, fn {key, spec}, acc ->
+      with {:ok, value} <- Map.fetch(raw, key),
+           {:ok, v} <- value_image_override(spec, value) do
+        Map.put(acc, key, v)
+      else
+        _ -> acc
+      end
+    end)
+  end
+
+  defp image_override_spec("aspect_ratio"), do: {:enum, @aspect_ratios}
+  defp image_override_spec(_), do: nil
+
+  defp value_image_override({:enum, allowed}, v) when is_binary(v) do
+    if v in allowed, do: {:ok, v}, else: :drop
+  end
+
+  defp value_image_override(_spec, _v), do: :drop
+
 end

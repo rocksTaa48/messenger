@@ -93,6 +93,7 @@ defmodule Messenger.Ai.CreateOrchestratorMessage do
     request_id = Map.fetch!(attrs, "request_id")
     chat_id = Map.get(attrs, "chat_id")
     image_ai_model = Map.fetch!(attrs, "image_ai_model")
+    image_overrides = Map.get(attrs, "image_overrides", %{})
 
     real_cost = AiClient.cost_from_usage(usage, ai_model)
 
@@ -148,6 +149,7 @@ defmodule Messenger.Ai.CreateOrchestratorMessage do
           "image_prompt" => content,
           "message_id" => message_id,
           "chat_id" => chat_id,
+          "image_overrides" => image_overrides,
           "reference_image" => reference_image
         })
 

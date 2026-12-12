@@ -82,6 +82,7 @@ defmodule Messenger.Chats.MessageSender do
       "ai_model" => ai_model,
       "ai_profile" => serialized_profile,
       "image_ai_model" => AiProfiles.get_ai_model(image_session.ai_model_id),
+      "image_overrides" => image_session.overrides || %{},
       "context" => Chats.get_orchestrator_context(chat.id),
       "content" => user_msg.content,
       "temp_id" => temp_id,
@@ -105,6 +106,7 @@ defmodule Messenger.Chats.MessageSender do
 
     ImageGeneration.start_generation(current_user, %{
       "image_ai_model" => AiProfiles.get_ai_model(image_session.ai_model_id),
+      "image_overrides" => image_session.overrides || %{},
       "image_prompt" => assistant_msg.content,
       "message_id" => assistant_msg.id,
       "chat_id" => chat.id,
@@ -201,6 +203,7 @@ defmodule Messenger.Chats.MessageSender do
     ai_model = Map.fetch!(attrs, "ai_model")
     ai_profile = Map.fetch!(attrs, "ai_profile")
     image_ai_model_id = Map.fetch!(attrs, "image_session").ai_model_id
+    image_overrides = Map.get(attrs, "image_session").overrides
     chat_id = Map.get(attrs, "chat_id")
     content = Map.get(attrs, "content")
     is_audio = Map.get(attrs, "is_audio")
@@ -222,6 +225,7 @@ defmodule Messenger.Chats.MessageSender do
       "is_audio" => is_audio,
       "image_ai_model_id" => image_ai_model_id,
       "is_image_session" => true,
+      "image_overrides" => image_overrides,
       "thumb_storage_key" => thumb_storage_key,
       "thumb_width" => thumb_width,
       "thumb_height" => thumb_height
@@ -253,6 +257,7 @@ defmodule Messenger.Chats.MessageSender do
           "ai_model" => ai_model,
           "ai_profile" => serialized_ai_profile,
           "image_ai_model" => image_ai_model,
+          "image_overrides" => image_overrides,
           "context" => context,
           "content" => content,
           "temp_id" => temp_id,

@@ -78,7 +78,8 @@ export function sendMessage(
     text: string,
     aiModelId: string | null = null,
     imageAiModelId: string | null = null,
-    profileOverrides?: { temperature: number, topP: number, frequencyPenalty: number, presencePenalty: number }
+    profileOverrides?: { temperature: number, topP: number, frequencyPenalty: number, presencePenalty: number },
+    imageOverrides?: { aspect_ratio?: string }
 ) {
     if (!text.trim()) return;
 
@@ -134,6 +135,7 @@ export function sendMessage(
             profile_overrides: overrides,
             is_image_session: isImageSession
         }),
+        ...(imageOverrides ? { image_overrides: imageOverrides } : {}),
     });
 
     if (!pushRequest) {

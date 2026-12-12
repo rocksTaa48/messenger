@@ -11,7 +11,8 @@
         Pause,
         X,
         Paperclip,
-        Zap
+        Zap,
+        Check,
     } from 'lucide-svelte';
     import { appState } from '../../stores/socketStore';
     import Message from "./partials/Message.svelte";
@@ -40,6 +41,46 @@
     $: currentTopP = pendingOverrides?.topP ?? $appState.active_chat?.profile_overrides?.top_p ?? $appState.profile_overrides?.top_p ?? 1.0;
     $: currentFrequencyPenalty = pendingOverrides?.frequencyPenalty ?? $appState.active_chat?.profile_overrides?.frequency_penalty ?? $appState.profile_overrides?.frequency_penalty ?? 0.0;
     $: currentPresencePenalty = pendingOverrides?.presencePenalty ?? $appState.active_chat?.profile_overrides?.presence_penalty ?? $appState.profile_overrides?.presence_penalty ?? 0.0;
+
+    // =============================================================================================================
+    // -------------------------------------- ASPECT RATIO для image session ---------------------------------------
+    // =============================================================================================================
+    const ASPECT_OPTIONS = ['9:16', '3:4', '1:1', '4:3', '16:9'] as const;
+    type AspectRatio = (typeof ASPECT_OPTIONS)[number];
+
+    const ASPECT_SHAPES: Record<AspectRatio, string> = {
+        '9:16': 'w-[7px] h-[12px]',
+        '3:4': 'w-[8px] h-[11px]',
+        '1:1': 'w-[10px] h-[10px]',
+        '4:3': 'w-[11px] h-[8px]',
+        '16:9': 'w-[12px] h-[7px]'
+    };
+
+    const DEFAULT_ASPECT_RATIO: AspectRatio = '1:1';
+
+    let imageAspectRatio: AspectRatio = DEFAULT_ASPECT_RATIO;
+    let isAspectMenuOpen = false;
+    let lastAspectChatId: string | null | undefined = undefined;
+
+    // Синхронизация aspect_ratio из бэка, смотрим image_session.overrides.
+    $: {
+        const cid = activeChat?.id || null;   // '' → null, null → null
+        const backendAspect =
+            activeChat?.image_session?.overrides?.aspect_ratio
+            || (cid ? $appState.image_session?.overrides?.aspect_ratio : null)
+            || DEFAULT_ASPECT_RATIO;
+
+        if (isImageSession && cid !== lastAspectChatId) {
+            lastAspectChatId = cid;
+            imageAspectRatio = backendAspect as AspectRatio;
+        }
+    }
+
+    function pickAspect(ratio: AspectRatio) {
+        imageAspectRatio = ratio;
+        isAspectMenuOpen = false;
+        triggerHaptic();
+    }
 
     function handleAiModelSelect(event: CustomEvent<{
         aiModelId: string | null;
@@ -416,11 +457,17 @@
         const text = newMessageText.trim();
         const hasImage = !!attachedImage;
         if (!text && !hasImage) return;
+        if (offline) return
         const chatId = $appState.active_chat?.id;
+
+        // Дополнительные настройки чата
         const overridesToSend = pendingOverrides || {
             temperature: currentTemperature, topP: currentTopP,
             frequencyPenalty: currentFrequencyPenalty, presencePenalty: currentPresencePenalty
         };
+
+        // Дополнительные настройки генерации изображения
+        const imageOverridesToSend = isImageSession ? { aspect_ratio: imageAspectRatio } : undefined;
 
         // === Ветка с картинкой ===
         if (hasImage) {
@@ -452,7 +499,8 @@
             text,
             chatId ? null : pendingAiModelId,
             chatId ? null : pendingImageAiModelId,
-            chatId ? null : overridesToSend
+            chatId ? null : overridesToSend,
+            imageOverridesToSend,
         );
         newMessageText = "";
         if (textareaElement) textareaElement.style.height = 'auto';
@@ -552,7 +600,11 @@
                 </span>
             </div>
         </div>
-        <div on:click={() => { isChatSettingsOpen = true; if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('light'); }} class="pointer-events-auto w-11 h-11 rounded-full bg-tg-card backdrop-blur-xl border border-tg-border shadow-lg shadow-black/20 text-tg-hint hover:text-tg-text hover:bg-tg-card-hover active:scale-95 transition-all flex items-center justify-center flex-shrink-0 cursor-pointer">
+        <div on:click={() => { isChatSettingsOpen = true; if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('light'); }}
+             class="pointer-events-auto w-11 h-11 rounded-full bg-tg-card backdrop-blur-xl border border-tg-border shadow-lg
+              shadow-black/20 text-tg-hint hover:text-tg-text hover:bg-tg-card-hover active:scale-95 transition-all
+              flex items-center justify-center flex-shrink-0 cursor-pointer"
+        >
             <Settings size={20} strokeWidth={2.5} />
         </div>
     </header>
@@ -568,6 +620,63 @@
             <Message {messages} {isImageSession} {aiModels} {formatTime} on:imageLoaded={handleImageLoaded} />
         </div>
     </div>
+
+    <!-- ДРОПАП СООТНОШЕНИЯ СТОРОН -->
+    {#if isImageSession}
+        <div
+                class="absolute right-1.5 bottom-[calc(70px+env(safe-area-inset-bottom,0px))] z-20"
+                data-aspect-menu
+        >
+            <div class="relative">
+                <button
+                        type="button"
+                        on:click={() => (isAspectMenuOpen = !isAspectMenuOpen)}
+                        class="inline-flex items-center rounded-full gap-1 bg-tg-card/60 hover:bg-tg-card/80
+                       backdrop-blur-md text-tg-text text-[10px] font-medium border border-tg-border ring-1 ring-black/10
+                       shadow-lg shadow-black/10 active:scale-95 transition-all"
+                        title="Соотношение сторон"
+                        aria-haspopup="menu"
+                        aria-expanded={isAspectMenuOpen}
+                >
+                <span class="w-3 h-3 flex items-center justify-center flex-shrink-0">
+                    <span class="block border-[1.5px] border-current rounded-[3px] opacity-85 transition-all {ASPECT_SHAPES[imageAspectRatio]}"></span>
+                </span>
+                    <span class="font-mono font-bold text-[10px]">{imageAspectRatio}</span>
+                </button>
+
+                {#if isAspectMenuOpen}
+                    <div
+                            class="absolute bottom-full right-0 mb-1.5 z-40 min-w-[96px] rounded-xl
+                           bg-tg-card/80 backdrop-blur-xl border border-tg-border/60
+                           shadow-lg shadow-black/25 overflow-hidden py-0.5"
+                            role="menu"
+                    >
+                        {#each ASPECT_OPTIONS as ratio}
+                            <button
+                                    type="button"
+                                    on:click={() => pickAspect(ratio)}
+                                    class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] font-medium transition-colors
+                                   {imageAspectRatio === ratio
+                                     ? 'text-tg-link bg-tg-link/15'
+                                     : 'text-tg-text hover:bg-tg-card-hover/60'}"
+                                    role="menuitem"
+                            >
+                            <span class="inline-flex items-center gap-2">
+                                <span class="w-3.5 h-3.5 flex items-center justify-center flex-shrink-0">
+                                    <span class="block border-[1.5px] border-current rounded-[2px] opacity-85 {ASPECT_SHAPES[ratio]}"></span>
+                                </span>
+                                <span class="font-mono">{ratio}</span>
+                            </span>
+                                {#if imageAspectRatio === ratio}
+                                    <Check size={11} strokeWidth={3} />
+                                {/if}
+                            </button>
+                        {/each}
+                    </div>
+                {/if}
+            </div>
+        </div>
+    {/if}
 
     <!-- ФУТЕР -->
     <footer class="absolute bottom-0 left-0 right-0 z-30 w-full px-3 pt-2 pb-2 bg-tg-bg/80 backdrop-blur-xl border-t border-tg-border pb-safe">
@@ -596,7 +705,7 @@
 
         <div class="flex items-end gap-2">
 
-            <div class="flex-1 bg-tg-card border border-tg-border rounded-[20px] px-3.5 py-2 flex items-center gap-2 focus-within:border-tg-link/30 transition-all min-h-[44px]">
+            <div class="flex-1 bg-tg-card border border-tg-border rounded-[20px] px-3.5 py-1 flex items-center gap-2 focus-within:border-tg-link/30 transition-all min-h-[44px]">
                 {#if isRecording}
                     <!-- Запись идёт -->
                     <div class="flex-1 flex items-center gap-2 h-7 select-none">
@@ -815,6 +924,7 @@
             const target = e.target as HTMLElement;
             if (target.closest('[data-overview-keep]')) return;
             if (attachedImageOverview) closeImageViewer();
+            if (isAspectMenuOpen && !target.closest('[data-aspect-menu]')) isAspectMenuOpen = false;
         }}
 />
 
