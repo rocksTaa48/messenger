@@ -309,7 +309,7 @@
 
 </script>
 
-<div class="flex flex-col h-full w-full bg-tg-bg rounded-[24px] p-2 text-tg-text font-sans border border-tg-hint/15 shadow-2xl overflow-hidden">
+<div class="flex flex-col h-full w-full bg-tg-bg rounded-[48px] px-1 text-tg-text font-sans border border-tg-hint/15 shadow-2xl overflow-hidden">
 
     <!-- ЗАГОЛОВОК ОКНА -->
     <div class="px-2 pt-2 select-none">
@@ -317,7 +317,8 @@
         <div class="flex items-center justify-between h-10">
             <button
                     on:click={() => isModalOpen = true}
-                    class="w-10 h-10 text-tg-hint hover:text-tg-link transition-colors border-b-2 border-transparent pb-1 transition-transform active:scale-95"
+                    class="w-10 h-10 text-tg-link transition-colors border-b-2 border-transparent
+                     pb-1 transition-transform active:scale-95"
             >
                 <FolderPlus size={22} />
             </button>
@@ -341,7 +342,7 @@
                     <button class="h-8 px-4 rounded-full text-[13px] font-medium transition-all duration-200 flex
                              items-center justify-center select-none active:scale-95 shrink-0
                         {activeCategoryId === null
-                            ? 'bg-tg-secondary-bg/5 text-tg-text backdrop-blur-2xl'
+                            ? 'bg-tg-secondary-bg/5 text-tg-link backdrop-blur-2xl'
                             : 'text-tg-hint hover:text-tg-text hover:bg-tg-card'}"
                             on:click={() => appState.goTo({ screen: 'chats' })}
                     >
@@ -360,7 +361,7 @@
                                     on:click={() => handleGroupClick(group)}
                                     class="h-8 px-4 rounded-full text-[13px] font-medium transition-all duration-200 flex items-center justify-center select-none active:scale-95 shrink-0
                                 {isActive
-                                    ? 'bg-tg-card text-tg-text backdrop-blur-2xl'
+                                    ? 'bg-tg-card text-tg-link backdrop-blur-2xl'
                                     : 'text-tg-hint hover:text-tg-text hover:bg-tg-card/60'}"
                             >
                                 {group.title}
@@ -440,7 +441,7 @@
         accentColor="indigo"
         position="bottom"
 >
-    <Zap slot="icon" class="w-5 h-5 text-emerald-400" />
+    <Zap slot="icon" class="w-5 h-5 text-tg-link/60" />
 </HintToast>
 
 <HintToast
@@ -451,7 +452,7 @@
         accentColor="indigo"
         position="top"
 >
-    <Folders slot="icon" class="w-5 h-5 text-purple-400" />
+    <Folders slot="icon" class="w-5 h-5 text-tg-link/60" />
 </HintToast>
 
 <style>

@@ -7,7 +7,6 @@ defmodule MessengerWeb.TranscriptionController do
 
   def upload(conn, %{"audio" => %Plug.Upload{} = upload} = params) do
     current_user = conn.assigns.current_user
-
     is_image_session =
       case Map.get(params, "is_image_session") do
         "true" -> true
@@ -48,7 +47,8 @@ defmodule MessengerWeb.TranscriptionController do
       "format"              => format,
       "ai_transcript_model_id" => ai_transcript_model.id,
       "image_ai_model_id" => params["image_ai_model_id"] || nil,
-      "profile_overrides"   => params["profile_overrides"] || %{}
+      "profile_overrides"   => params["profile_overrides"] || %{},
+      "image_overrides" => params["image_overrides"] || %{}
     }
 
     with {:ok, data} <- PayloadParams.build(precompleted_params),

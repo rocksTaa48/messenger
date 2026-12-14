@@ -90,6 +90,7 @@ defmodule Messenger.Ai.ImageGeneration do
               "thumb_height" => thumb_ref.height,
               "thumb_width" => thumb_ref.width,
               "model" => image_ai_model.openrouter_model_id,
+              "ai_model_id" => image_ai_model.id,
               "usage" => usage
             }
           }
@@ -116,7 +117,8 @@ defmodule Messenger.Ai.ImageGeneration do
             media_type: thumb_ref.media_type,
             image_height: thumb_ref.height,
             image_width: thumb_ref.width,
-            chat_image_id: chat_image_id
+            chat_image_id: chat_image_id,
+            image_ai_model_id: image_ai_model.id,
           }}
         )
 
@@ -189,8 +191,6 @@ defmodule Messenger.Ai.ImageGeneration do
   end
 
   defp build_image_attrs(attrs) do
-    IO.inspect(attrs, label: "INSPECT ATTRS IMAGE_GENERATOR")
-
     image_overrides = Map.get(attrs, "image_overrides", %{})
 
     base =

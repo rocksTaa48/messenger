@@ -79,7 +79,7 @@ defmodule Messenger.Chats.MessageSender do
   defp retry_orchestrator(current_user, chat, user_msg, ai_model, serialized_profile, image_session, temp_id) do
     CreateOrchestratorMessage.start_generation(current_user, %{
       "chat_id" => chat.id,
-      "ai_model" => ai_model,
+      "ai_model" => AiProfiles.get_default_system_ai_model("orchestrator"), # AI_MODEL больше не нужна! Провести рефакторинг!
       "ai_profile" => serialized_profile,
       "image_ai_model" => AiProfiles.get_ai_model(image_session.ai_model_id),
       "image_overrides" => image_session.overrides || %{},
@@ -254,7 +254,7 @@ defmodule Messenger.Chats.MessageSender do
 
         CreateOrchestratorMessage.start_generation(current_user, %{
           "chat_id" => chat.id,
-          "ai_model" => ai_model,
+          "ai_model" => AiProfiles.get_default_system_ai_model("orchestrator"), # AI_MODEL больше не нужна! Провести рефакторинг!
           "ai_profile" => serialized_ai_profile,
           "image_ai_model" => image_ai_model,
           "image_overrides" => image_overrides,

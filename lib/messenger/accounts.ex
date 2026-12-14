@@ -368,7 +368,11 @@ defmodule Messenger.Accounts do
     case Repo.get_by(Transaction, generation_id: attrs.generation_id) do
       nil ->
         Multi.new()
-        |> Multi.insert(:chat_image, ChatImage.changeset(%ChatImage{}, Map.put(attrs.image_attrs, "message_id", attrs.message_id)))
+        |> Multi.insert(:chat_image,
+             ChatImage.changeset(%ChatImage{}, Map.put(
+               attrs.image_attrs, "message_id",
+               attrs.message_id))
+           )
         |> Multi.insert(:transaction, fn %{chat_image: ci} ->
           Transaction.changeset(%Transaction{}, %{
             user_id: user_id,

@@ -808,6 +808,11 @@ default_for_title = Repo.insert!(%DefaultModel{
   ai_model_id: model_mistral_small.id
 })
 
+default_for_orchestrator = Repo.insert!(%DefaultModel{
+  task: "orchestrator",
+  ai_model_id: model_mistral_small.id
+})
+
 IO.puts("✅  Seed's успешно завершен! Создано:")
 IO.puts("   - #{Repo.aggregate(AiModel, :count)} моделей")
 IO.puts("   - #{Repo.aggregate(Prompt, :count)} промптов")

@@ -1,26 +1,53 @@
-import { createTonPay } from "@ton-pay/ui/vanilla";
-import { createTonPayTransfer, TON } from "@ton-pay/api";
+const MANIFEST_URL = "https://serveousercontent.com";
+const RECIPIENT_ADDR = "0Q...твой-тестовый-адрес...";
 
-const MANIFEST_URL = "https://locorum.serveousercontent.com/tonconnect-manifest.json";
-const RECIPIENT_ADDR = "0Q...твой-тестовый-адрес..."; // ← ОБЯЗАТЕЛЬНО поменяй
+let sdkPromise: Promise<{
+    tonPayUI: any;
+    createTonPayTransfer: typeof import("@ton-pay/api").createTonPayTransfer;
+}> | null = null;
 
-console.log('[tonpay] module loaded');
+function loadSDK() {
+    if (!sdkPromise) {
+        sdkPromise = (async () => {
+            console.log('[tonpay] background loading started...');
+            const [{ createTonPay }, { createTonPayTransfer }] = await Promise.all([
+                import("@ton-pay/ui/vanilla"),
+                import("@ton-pay/api"),
+            ]);
 
-export const tonPayUI = createTonPay({
-    manifestUrl: MANIFEST_URL,
-});
+            const tonPayUI = createTonPay({
+                manifestUrl: MANIFEST_URL,
+            });
 
-console.log('[tonpay] createTonPay result:', tonPayUI);
+            console.log('[tonpay] SDK ready in background');
+            return { tonPayUI, createTonPayTransfer };
+        })().catch((err) => {
+            // Сбрасываем кэш если не удалось скачать или инициализировать сам SDK
+            sdkPromise = null;
+            console.error('[tonpay] SDK init failed:', err);
+            throw err;
+        });
+    }
+    return sdkPromise;
+}
+
+// Вызываем функцию один раз после старта приложения
+export function preloadTonPay() {
+    // Даем основному UI отрендериться 5 сек
+    setTimeout(() => {
+        loadSDK().catch(() => {}); // глушим unhandled rejection в фоне, ошибка обработается при клике
+    }, 5000);
+}
 
 export async function initiateTonPay(amount: number, asset: string = "TON") {
     console.log('[tonpay] initiateTonPay called:', { amount, asset });
-    console.log('[tonpay] tonPayUI:', tonPayUI);
-    console.log('[tonpay] tonPayUI.pay type:', typeof tonPayUI?.pay);
 
     try {
-        const result = await tonPayUI.pay(async (senderAddr: string) => {
-            console.log('[tonpay] factory called, senderAddr:', senderAddr);
+        // Если фон уже всё скачал то все отрендерится мгновенно
+        // Если юзер нажал кнопку в первую же секунду после входа, то просто подождет окончания загрузки.
+        const { tonPayUI, createTonPayTransfer } = await loadSDK();
 
+        const result = await tonPayUI.pay(async (senderAddr: string) => {
             const transfer = await createTonPayTransfer(
                 {
                     amount,
@@ -30,22 +57,13 @@ export async function initiateTonPay(amount: number, asset: string = "TON") {
                 },
                 { chain: "testnet" }
             );
-
-            console.log('[tonpay] transfer built:', transfer);
             return transfer;
         });
 
         console.log('[tonpay] ✅ result:', result);
         return result;
     } catch (error) {
-        console.error('[tonpay] ❌ caught:', error);
-        console.error('[tonpay] error type:', typeof error);
-        if (error instanceof Error) {
-            console.error('[tonpay] message:', error.message);
-            console.error('[tonpay] stack:', error.stack);
-        } else {
-            console.error('[tonpay] raw:', JSON.stringify(error, null, 2));
-        }
+        console.error('[tonpay] ❌ payment error:', error);
         throw error;
     }
 }

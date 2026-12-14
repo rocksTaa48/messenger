@@ -12,6 +12,11 @@
   import AlertToast from "./lib/components/partials/AlertToast.svelte";
   import {Globe} from "lucide-svelte";
   import loaderWebp from "../src/assets/loader.webp"
+  import { preloadTonPay } from './lib/tma/tonpay';
+
+  onMount(() => {
+    preloadTonPay();
+  });
 
 
   // Высота вьюпорта с учётом виртуальной клавиатуры.
@@ -140,7 +145,7 @@
 
     <!-- Основной UI — показывается всё время, включая реконнект -->
   {:else}
-    <div class="w-full flex-1 flex flex-col min-h-0 px-2 pt-1 pb-2">
+    <div class="w-full flex-1 flex flex-col min-h-0 px-1 pt-1 pb-1">
 
       <!-- Индикатор живого real-time сокета: зелёный-пульс / янтарный / красный -->
       <span class="w-2 h-2 rounded-full absolute top-2 right-2 {socketIndicatorClass}"></span>

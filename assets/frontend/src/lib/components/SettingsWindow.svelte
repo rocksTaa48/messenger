@@ -12,6 +12,7 @@
   import {refreshUserBalance} from "../../stores/sockets/payment";
   import { wallpaper, WALLPAPERS } from "../../stores/sockets/wallpaper";
   import ConfirmModal from '../components/ConfirmModal.svelte';
+  import UserProfileSettingsModal from './UserProfileSettingsModal.svelte'
 
   let isResetHintsModalOpen = false;
 
@@ -34,7 +35,7 @@
   type Row = { label: string; icon: IconComponent; onClick: () => void };
 
   // Бэк отдаёт credits (Decimal → JSON-строка) + cost_usd/tokens для админки.
-  // Фронт берёт ТОЛЬКО credits — о USD не знает.
+  // Фронт берёт ТОЛЬКО credits о USD фронт не знает.
   type RawUsage = {
     ai_model_id: number | string;
     credits: string | number;
@@ -171,8 +172,6 @@
     }
   }
 
-  const onEditProfile = () => console.log('Edit profile');
-
   async function handlePayRequest(event: CustomEvent<{ method: string }>) {
     const method = event.detail.method;
     if (method === 'tonpay') {
@@ -190,6 +189,28 @@
     }
   }
 
+  let isProfileModalOpen = false;
+
+  function onEditProfile() {
+    isProfileModalOpen = true;
+    triggerHaptic();
+  }
+
+  function handleSaveProfile(payload: any) {
+    // Здесь ты отправляешь обновленные данные на бэк через сокет или fetch
+    // Например:
+    const push = appState.send('user:update_profile', payload);
+
+    push?.receive('ok', () => {
+      console.log('Профиль успешно обновлен');
+      // Опционально: обновить локальный стейт, если бэк не шлет апдейт сам
+    });
+
+    push?.receive('error', (err) => {
+      console.error('Ошибка обновления профиля:', err);
+    });
+  }
+
   function triggerHaptic() {
     const tg = (window as any).Telegram?.WebApp;
     if (tg?.HapticFeedback) {
@@ -198,7 +219,7 @@
   }
 </script>
 
-<div class="flex flex-col h-full w-full bg-tg-bg rounded-[24px] text-tg-text font-sans border border-tg-border shadow-2xl overflow-hidden">
+<div class="flex flex-col h-full w-full bg-tg-bg rounded-[48px] text-tg-text font-sans border border-tg-border shadow-2xl overflow-hidden">
 
   <header class="px-3 pt-2 pb-1 shrink-0">
     <p class="text-[26px] font-semibold tracking-tight">Settings</p>
@@ -454,4 +475,10 @@
         cancelText="Отмена"
         isDanger={true}
         on:confirm={handleConfirmResetHints}
+/>
+
+<UserProfileSettingsModal
+        bind:isOpen={isProfileModalOpen}
+        on:save={handleSaveProfile}
+        on:close={() => { isProfileModalOpen = false; }}
 />

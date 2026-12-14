@@ -27,10 +27,10 @@
     });
 
     const glowStyles = {
-        indigo: 'from-indigo-500/20 via-transparent to-transparent',
-        emerald: 'from-emerald-500/20 via-transparent to-transparent',
-        rose: 'from-rose-500/20 via-transparent to-transparent',
-        amber: 'from-amber-500/20 via-transparent to-transparent'
+        indigo: 'from-indigo-500/30 via-transparent to-transparent',
+        emerald: 'from-emerald-500/30 via-transparent to-transparent',
+        rose: 'from-rose-500/30 via-transparent to-transparent',
+        amber: 'from-amber-500/30 via-transparent to-transparent'
     };
 
     // Цвета для полоски прогресс-бара снизу
@@ -50,7 +50,8 @@
 {#if show}
     <div
             transition:fly={{ y: position === 'top' ? -20 : 20, duration: 250 }}
-            class="fixed {positionStyles[position]} z-50 mx-auto max-w-md overflow-hidden rounded-2xl bg-tg-card border border-tg-border p-4 shadow-2xl backdrop-blur-md"
+            class="fixed {positionStyles[position]} z-50 mx-auto max-w-md overflow-hidden rounded-2xl
+             bg-tg-card border border-tg-border p-4 shadow-2xl backdrop-blur-xl"
     >
         <!-- Градиентный блик слева -->
         <div

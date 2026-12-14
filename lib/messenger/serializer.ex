@@ -23,14 +23,15 @@ defmodule Messenger.Serializer do
         _ -> nil
       end
 
-    {image_url, media_type, thumb_height, thumb_width} =
+    {image_url, media_type, thumb_height, thumb_width, ai_model_id} =
       case image do
-        nil -> {nil, nil, nil, nil}
+        nil -> {nil, nil, nil, nil, nil}
         # Подгружаем пожатые файлы, что бы сокет не прихуел
         img -> {"/images/generated/#{img.thumb_storage_key}",
                  img.metadata["thumb_media_type"] || "image/png",
                  img.metadata["thumb_height"],
-                 img.metadata["thumb_width"]
+                 img.metadata["thumb_width"],
+                 img.metadata["ai_model_id"],
                }
       end
 
@@ -43,6 +44,7 @@ defmodule Messenger.Serializer do
     |> Map.put("image_width", thumb_width)
     |> Map.put("image_height", thumb_height)
     |> Map.put("image_media_type", media_type)
+    |> Map.put("image_ai_model_id", ai_model_id)
     |> Map.put("is_pending", is_nil(image_url) && message.status == "pending")
     |> Map.put("image_error", if(message.status == "error" and is_nil(image_url), do: message.error, else: nil))
   end

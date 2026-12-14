@@ -529,18 +529,24 @@
 
     function handleSendAudio() {
         if (!recordedAudioBlob) return;
+        if (offline) return;
         const roundedDuration = Math.ceil(recordedDuration);
         const chatId = $appState.active_chat?.id;
         const overridesToSend = pendingOverrides || {
             temperature: currentTemperature, topP: currentTopP,
             frequencyPenalty: currentFrequencyPenalty, presencePenalty: currentPresencePenalty
         };
+
+        // Дополнительные настройки генерации изображения
+        const imageOverridesToSend = isImageSession ? { aspect_ratio: imageAspectRatio } : undefined;
+
         appState.sendVoiceMessage(
             recordedAudioBlob,
             chatId ? null : pendingAiModelId,
             chatId ? null : pendingImageAiModelId,
             overridesToSend,
-            roundedDuration
+            roundedDuration,
+            imageOverridesToSend,
         );
         removeAudio();
         isNearBottom = true;
@@ -574,16 +580,19 @@
     }
 </script>
 
-<div class="relative flex flex-col h-full w-full min-w-0 bg-tg-bg rounded-[24px] text-tg-text font-sans overflow-hidden">
+<div class="relative flex flex-col h-full w-full min-w-0 bg-tg-bg rounded-[48px] text-tg-text font-sans overflow-hidden">
     <!-- WALLPAPER -->
     <div class="chat-wallpaper chat-wallpaper--{$wallpaper} absolute inset-0 z-0 pointer-events-none" aria-hidden="true"></div>
 
     <!-- ШАПКА ЧАТА -->
     <header class="absolute top-0 left-0 right-0 z-30 px-3 pt-3 pb-2 flex items-center gap-2 pointer-events-none">
-        <div on:click={() => appState.goBack()} class="pointer-events-auto cursor-pointer w-11 h-11 rounded-full bg-tg-card backdrop-blur-xl border border-tg-border shadow-lg shadow-black/20 text-tg-link hover:bg-tg-card-hover active:scale-95 transition-all flex items-center justify-center flex-shrink-0">
+        <div on:click={() => appState.goBack()} class="pointer-events-auto cursor-pointer w-11 h-11 rounded-full
+        transition-all bg-tg-bg/60 backdrop-blur-xl border border-tg-border shadow-lg shadow-black/20 text-tg-link
+        active:scale-95 transition-all flex items-center justify-center flex-shrink-0">
             <span class="mr-0.75 px-3.5 py-3.5"><ChevronLeft size={22} strokeWidth={2.5} /></span>
         </div>
-        <div class="pointer-events-auto flex-1 min-w-0 h-11 rounded-full bg-tg-card backdrop-blur-xl border border-tg-border shadow-lg shadow-black/20 flex items-center justify-center px-5">
+        <div class="pointer-events-auto flex-1 min-w-0 h-11 rounded-full transition-all bg-tg-bg/60 backdrop-blur-xl border
+             border-tg-border shadow-lg shadow-black/20 flex items-center justify-center px-5">
             <div class="flex flex-col items-center min-w-0 leading-tight">
                 <span class="text-[13px] font-bold tracking-tight truncate max-w-full transition-all duration-300 {isThinking ? 'text-tg-link/80 animate-pulse' : 'text-tg-text'}">
                     {chatName}
@@ -601,9 +610,9 @@
             </div>
         </div>
         <div on:click={() => { isChatSettingsOpen = true; if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('light'); }}
-             class="pointer-events-auto w-11 h-11 rounded-full bg-tg-card backdrop-blur-xl border border-tg-border shadow-lg
-              shadow-black/20 text-tg-hint hover:text-tg-text hover:bg-tg-card-hover active:scale-95 transition-all
-              flex items-center justify-center flex-shrink-0 cursor-pointer"
+             class="pointer-events-auto w-11 h-11 rounded-full bg-tg-bg/60 backdrop-blur-xl border
+             border-tg-border shadow-lg shadow-black/20 text-tg-link active:scale-95 transition-all
+             flex items-center justify-center flex-shrink-0 cursor-pointer"
         >
             <Settings size={20} strokeWidth={2.5} />
         </div>
@@ -679,7 +688,7 @@
     {/if}
 
     <!-- ФУТЕР -->
-    <footer class="absolute bottom-0 left-0 right-0 z-30 w-full px-3 pt-2 pb-2 bg-tg-bg/80 backdrop-blur-xl border-t border-tg-border pb-safe">
+    <footer class="absolute bottom-4 left-0 right-0 z-30 w-full px-3 pt-2 pb-2 pb-safe">
 
         <!-- Превью прикреплённой картинки -->
         {#if attachedImage}
@@ -705,7 +714,9 @@
 
         <div class="flex items-end gap-2">
 
-            <div class="flex-1 bg-tg-card border border-tg-border rounded-[20px] px-3.5 py-1 flex items-center gap-2 focus-within:border-tg-link/30 transition-all min-h-[44px]">
+            <div class="flex-1 border border-tg-border rounded-[20px] px-3.5 py-1 flex items-center gap-2
+            focus-within:border-tg-link/30 transition-all min-h-[44px] bg-tg-bg/60 backdrop-blur-xl"
+            >
                 {#if isRecording}
                     <!-- Запись идёт -->
                     <div class="flex-1 flex items-center gap-2 h-7 select-none">
@@ -745,7 +756,7 @@
                                 type="button"
                                 on:click={triggerImagePicker}
                                 disabled={offline}
-                                class="transition-all flex-shrink-0 p-0.5 {offline ? 'text-tg-hint/50 cursor-not-allowed' : 'text-tg-hint hover:text-tg-link active:scale-90'}"
+                                class="transition-all flex-shrink-0 p-0.5 {offline ? 'text-tg-hint/50 cursor-not-allowed' : 'text-tg-link active:scale-90'}"
                                 title={offline ? 'Нет соединения' : 'Прикрепить изображение'}
                         >
                             <Paperclip size={16} strokeWidth={1.5} />
@@ -760,12 +771,15 @@
                             on:keydown={handleKeyDown}
                             rows="1"
                             placeholder="Message"
-                            class="flex-1 bg-transparent text-base font-medium focus:outline-none placeholder-tg-hint text-tg-text resize-none h-7 max-h-[120px] py-0.5 leading-relaxed scrollbar-none block"
+                            class="flex-1 bg-transparent text-base font-medium focus:outline-none placeholder-tg-hint
+                             text-tg-text resize-none h-7 max-h-[120px] py-0.5 leading-relaxed scrollbar-none block"
                     ></textarea>
                 {/if}
             </div>
 
-            <div class="w-[40px] h-[40px] flex items-center justify-center flex-shrink-0 mb-[2px]">
+            <div class="w-[40px] h-[40px] rounded rounded-full transition-all bg-tg-bg/60 backdrop-blur-xl border
+            border-tg-border flex items-center justify-center flex-shrink-0 mb-[2px]"
+            >
                 {#if isRecording}
                     <!-- Stop recording всегда активна: пусть остановит -->
                     <button on:click={stopRecording} class="p-2 flex items-center justify-center active:scale-95 transition-all" title="Остановить запись">
@@ -886,7 +900,7 @@
             accentColor="indigo"
             position="bottom"
     >
-        <Zap slot="icon" class="w-5 h-5 text-emerald-400" />
+        <Zap slot="icon" class="w-5 h-5 text-tg-link/60" />
     </HintToast>
     <HintToast
             id="hint_settings_new_user_image_session_chat_v1"
@@ -896,7 +910,7 @@
             accentColor="indigo"
             position="top"
     >
-        <Settings slot="icon" class="w-5 h-5 text-emerald-400" />
+        <Settings slot="icon" class="w-5 h-5 text-tg-link/60" />
     </HintToast>
     {:else}
     <HintToast
@@ -906,7 +920,7 @@
             accentColor="indigo"
             position="bottom"
     >
-        <Zap slot="icon" class="w-5 h-5 text-emerald-400" />
+        <Zap slot="icon" class="w-5 h-5 text-tg-link/60" />
     </HintToast>
     <HintToast
             id="hint_settings_new_user_completion_chat_v1"
@@ -916,7 +930,7 @@
             accentColor="indigo"
             position="top"
     >
-        <Settings slot="icon" class="w-5 h-5 text-emerald-400" />
+        <Settings slot="icon" class="w-5 h-5 text-tg-link/60" />
     </HintToast>
     {/if}
 <svelte:window

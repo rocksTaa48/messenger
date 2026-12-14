@@ -85,12 +85,9 @@
             <p class="text-sm font-extralight text-tg-text truncate pr-2">
                 {chat.title}
             </p>
-            <span class="text-[10px] text-tg-hint font-medium whitespace-nowrap">
-                {chat.id}
-            </span>
         </div>
         {#if isImageSession}
-            <!-- 🖼️ Image session: last_message не нужен — показываем метку -->
+            <!-- Image session: last_message не нужен -->
             <p class="text-xs text-fuchsia-500/80 dark:text-purple-300/70 truncate pr-4 flex items-center gap-1">
                 <Sparkles size={10} class="text-fuchsia-400 flex-shrink-0" strokeWidth={2.5} />
                 <span>Image session</span>
@@ -108,24 +105,6 @@
             📌
         </div>
     {/if}
-
-    <!-- Правый блок: Статус и счетчик непрочитанных -->
-    <div class="absolute bottom-2 right-2 min-w-[20px]">
-        {#if chat.status === 'unread' && chat.unread_count > 0}
-            <span class="bg-tg-link text-tg-bg text-[10px] font-bold rounded-full h-4.5 min-w-[18px] flex items-center
-            justify-center px-1 animate-pulse"
-            >
-                {chat.unread_count}
-            </span>
-        {:else}
-            <!-- Иконка двойной галочки, если прочитано -->
-            <span class="text-tg-link opacity-80">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7M5 13l4 4L19 7" />
-                </svg>
-            </span>
-        {/if}
-    </div>
 </div>
 
 <style>

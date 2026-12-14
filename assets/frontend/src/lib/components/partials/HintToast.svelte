@@ -77,7 +77,7 @@
                             {title}
                         </h4>
                     {/if}
-                    <p class="text-xs text-tg-hint leading-relaxed">
+                    <p class="text-xs text-tg-text/50 leading-relaxed">
                         {text}
                     </p>
                 </div>
@@ -89,7 +89,8 @@
                         triggerHaptic();
                     }}
                     aria-label="Закрыть подсказку"
-                    class="shrink-0 rounded-full p-1 text-tg-hint bg-tg-card-hover hover:text-tg-text transition active:scale-90"
+                    class="shrink-0 rounded-full p-1 text-tg-text bg-tg-card-hover hover:text-tg-link
+                     transition active:scale-90"
             >
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />

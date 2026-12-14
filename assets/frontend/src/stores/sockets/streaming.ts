@@ -209,6 +209,7 @@ export function registerStreamingListeners(channel: Channel) {
     channel.on('ai:image_done', (payload: {
         chat_id: string | number; message_id: number; image_url: string;
         media_type?: string; image_width?: number; image_height?: number;
+        image_ai_model_id?: string | number;
     }) => {
         update(state => {
             const targetChatId = String(payload.chat_id);
@@ -230,6 +231,7 @@ export function registerStreamingListeners(channel: Channel) {
                         image_media_type: payload.media_type || 'image/png',
                         image_width: payload.image_width,
                         image_height: payload.image_height,
+                        image_ai_model_id: payload.image_ai_model_id,
                         image_error: undefined,
                         error: undefined,
                         is_pending: false,

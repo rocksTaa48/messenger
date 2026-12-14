@@ -205,6 +205,7 @@ export function sendVoiceMessage(
     imageAiModelId: string | null = null,
     profileOverrides?: any,
     durationSeconds: number = 0,
+    imageOverrides?: { aspect_ratio?: string },
 ) {
     const tempId = `temp-${Date.now()}`;
     let currentChatId: string | null = null;
@@ -250,6 +251,9 @@ export function sendVoiceMessage(
     formData.append('temp_id', tempId);
     if (!currentChatId && aiModelId) formData.append('ai_model_id', aiModelId);
     if (!currentChatId && imageAiModelId) formData.append('image_ai_model_id', imageAiModelId);
+    if (imageOverrides) {
+        formData.append('image_overrides[aspect_ratio]', imageOverrides.aspect_ratio);
+    }
     if (!currentChatId && profileOverrides) {
         const OVERRIDE_KEYS = {
             temperature:        'temperature',

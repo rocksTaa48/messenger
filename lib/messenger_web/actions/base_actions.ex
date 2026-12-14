@@ -9,14 +9,7 @@ defmodule MessengerWeb.Actions.BaseActions do
   Юзер нажал кнопку "Назад" из любого экрана, чтобы вернуться к списку чатов
   """
   def handle_in("click_nav_chats", payload, socket) do
-    # Подгружаем свежий список чатов из базы для экрана 'chats'
-    IO.inspect(payload, label: "\n📥 [FRONTEND -> BACKEND] СЫРОЙ PAYLOAD")
-
     group_id = Map.get(payload, "group_id")
-
-    # 2. СМОТРИМ, КАКОЙ ТИП ДАННЫХ У GROUP_ID (String, Integer или nil)
-    IO.inspect(group_id, label: "🔍 [CONVERTED] ИЗВЛЕЧЕННЫЙ GROUP_ID")
-    IO.inspect(is_binary(group_id), label: "❓ ЯВЛЯЕТСЯ ЛИ СТРОКОЙ")
 
     options = case group_id do
       "All" -> %{}
@@ -27,8 +20,6 @@ defmodule MessengerWeb.Actions.BaseActions do
     updated_chats = Chats.list_user_chats(socket.assigns.current_user.id, options: options)
     formatted_chats = Enum.map(updated_chats, &Serializer.chat_serialize/1)
     has_more = length(formatted_chats) >= 15
-
-    IO.inspect(payload, label: "\n📥 [LOG FROM FRONTEND]")
 
     current_state = socket.assigns.state || %{}
 

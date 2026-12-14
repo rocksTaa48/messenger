@@ -56,7 +56,7 @@
 
     // Динаические данные для модалки выбора
     $: selectorModels = selectorTarget === 'llm' ? llmAiModels : imageAiModels;
-    $: selectorTitle = selectorTarget === 'llm' ? 'Модель оркестратора' : 'Модель генерации';
+    $: selectorTitle = selectorTarget === 'llm' ? 'Модель чат-бота' : 'Модель генерации';
     $: selectorSelectedId = selectorTarget === 'llm' ? selectedAiModelId : selectedImageAiModelId;
 
     $: if (isOpen) {

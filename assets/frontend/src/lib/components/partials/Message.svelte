@@ -8,6 +8,7 @@
     import { imageOverview, type ImageOverviewDetail } from '../../actions/imageOverview'
     import { longPressText, type LongPressTextDetail } from '../../actions/longPressText';
 
+    export let isImageSession = false;
 
     // =================================================================================================================
     // -------------------------------------- ПРОСМОТР IMAGE ДОЛГИМ НАЖАТИЕМ -------------------------------------------
@@ -144,6 +145,7 @@
         image_error?: string;
         image_width?: number;
         image_height?: number;
+        image_ai_model_id?: number | string;
     }>;
     export let aiModels: Array<any> = [];
 
@@ -203,9 +205,16 @@
 {#each messages as msg (msg.id)}
     {#if msg.role === 'assistant'}
         <div class="group flex w-full flex-col items-start max-w-[85%] mb-4">
-            <div class="w-8 h-8 rounded-full bg-tg-link flex items-center justify-center text-tg-bg shadow-sm mb-2">
-                <Icons provider={getProvider(msg.ai_model_id)} size={16} />
-            </div>
+            {#if msg.is_pending && isImageSession}
+                <!-- Аватар-скелетон, пока картинка генерится -->
+                <div class="relative w-8 h-8 rounded-full overflow-hidden bg-tg-card border border-tg-border shadow-sm mb-2">
+                    <div class="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-tg-text/[0.12] to-transparent skew-x-12"></div>
+                </div>
+            {:else}
+                <div class="w-8 h-8 rounded-full bg-tg-link flex items-center justify-center text-tg-bg shadow-sm mb-2">
+                    <Icons provider={getProvider(msg.image_ai_model_id ?? msg.ai_model_id)} size={16} />
+                </div>
+            {/if}
 
             {#if msg.status === 'error'}
                 <!-- Ошибка: показываем бабл и кнопку Retry -->
@@ -227,10 +236,9 @@
 
             {:else if msg.image_url}
                 <!-- Успешная картинка -->
-                <div
-                        use:imageOverview={{
-            onOpen: (detail) => openImageOverview(msg, detail)
-        }}
+                <div use:imageOverview={{
+                    onOpen: (detail) => openImageOverview(msg, detail)
+                }}
                         class="relative w-full max-w-[280px] rounded-[20px] overflow-hidden border border-tg-border shadow-md bg-black/20 select-none touch-pan-y transition-transform duration-200 active:scale-[0.98]"
                         class:opacity-0={overviewState?.msg.id === msg.id}
                         style={msg.image_width && msg.image_height ? `aspect-ratio: ${msg.image_width} / ${msg.image_height};` : 'aspect-ratio: 1 / 1;'}

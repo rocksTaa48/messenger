@@ -69,7 +69,6 @@ defmodule Messenger.Ai.CreateOrchestratorMessage do
 
     case Retry.call(fn -> OpenRouterClient.call_orchestrator(client_attrs) end) do
       {:ok, %{content: raw_json_string, usage: usage}} ->
-      IO.inspect(raw_json_string, label: "This is RAW JSON content incoming after Orchestrator work!")
         case Jason.decode(raw_json_string) do
           {:ok, %{"prompt" => prompt} = parsed} ->
             metadata = %{
