@@ -6,7 +6,8 @@
   "services": {
     "tonconnect": {
       "version": "2.12.0",
-      "manifest_version": 2
+      "manifest_version": 2,
+      "app_url": "https://62.133.62.80.sslip.io"
     }
   }
 }
