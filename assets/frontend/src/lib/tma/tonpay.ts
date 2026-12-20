@@ -1,5 +1,5 @@
-const MANIFEST_URL = "https://serveousercontent.com";
-const RECIPIENT_ADDR = "0Q...твой-тестовый-адрес...";
+const MANIFEST_URL = "https://62.133.62.80.sslip.io/tonconnect-manifest.json";
+const RECIPIENT_ADDR = "UQAs4p2whFgciRV2X_Lqwt8omTDYRyvTYQVOjiok6Kv_udSx";
 
 let sdkPromise: Promise<{
     tonPayUI: any;
