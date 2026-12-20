@@ -55,7 +55,10 @@ export async function initiateTonPay(amount: number, asset: string = "TON") {
                     recipientAddr: RECIPIENT_ADDR,
                     senderAddr,
                 },
-                { chain: "mainnet" }
+                {
+                    chain: "mainnet",
+                    apiKey: "AEZNBMJTHO3KZ7QAAAANO57475MQTL2RRTBFBTK4KISX3T6VT34TUSRR7ZG2SVZFUALP2TI"
+                }
             );
             return transfer;
         });
