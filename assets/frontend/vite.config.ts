@@ -9,13 +9,7 @@ export default defineConfig({
         manifest: true,
         rollupOptions: {
             input: './index.html'
-        },
-        resolve: {
-            alias: { buffer: 'buffer' },
-        },
-        optimizeDeps: {
-            include: ['buffer'],
-        },
+        }
     },
 
     server: {

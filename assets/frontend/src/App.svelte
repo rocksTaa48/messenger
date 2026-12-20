@@ -12,12 +12,6 @@
   import AlertToast from "./lib/components/partials/AlertToast.svelte";
   import {Globe} from "lucide-svelte";
   import loaderWebp from "../src/assets/loader.webp"
-  import { preloadTonPay } from './lib/tma/tonpay';
-
-  onMount(() => {
-    preloadTonPay();
-  });
-
 
   // Высота вьюпорта с учётом виртуальной клавиатуры.
   // 0 — означает "ещё не инициализировано", в этом случае используем 100dvh через CSS.
