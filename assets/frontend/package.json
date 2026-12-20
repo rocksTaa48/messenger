@@ -21,7 +21,8 @@
     "svelte-check": "^4.4.8",
     "tailwindcss": "^4.2.4",
     "typescript": "~6.0.2",
-    "vite": "^8.0.12"
+    "vite": "^8.0.12",
+    "vite-plugin-node-polyfills": "^0.2.0"
   },
   "dependencies": {
     "@ton/core": "^0.63.1",
