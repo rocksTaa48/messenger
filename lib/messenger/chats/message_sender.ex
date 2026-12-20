@@ -38,7 +38,6 @@ defmodule Messenger.Chats.MessageSender do
             "content"             => data.text,
             "is_audio"            => data.is_audio,
             "ai_profile"          => ai_profile,
-            "ai_model"            => ai_model,
             "image_session"       => image_session,
             "thumb_storage_key"   => data.thumb_storage_key,
             "image_width"         => data.image_width,
@@ -79,7 +78,7 @@ defmodule Messenger.Chats.MessageSender do
   defp retry_orchestrator(current_user, chat, user_msg, ai_model, serialized_profile, image_session, temp_id) do
     CreateOrchestratorMessage.start_generation(current_user, %{
       "chat_id" => chat.id,
-      "ai_model" => AiProfiles.get_default_system_ai_model("orchestrator"), # AI_MODEL больше не нужна! Провести рефакторинг!
+      "ai_model" => AiProfiles.get_default_system_ai_model("orchestrator"),
       "ai_profile" => serialized_profile,
       "image_ai_model" => AiProfiles.get_ai_model(image_session.ai_model_id),
       "image_overrides" => image_session.overrides || %{},
@@ -200,7 +199,6 @@ defmodule Messenger.Chats.MessageSender do
   end
 
   defp send_orchestrator_run(current_user, attrs) do
-    ai_model = Map.fetch!(attrs, "ai_model")
     ai_profile = Map.fetch!(attrs, "ai_profile")
     image_ai_model_id = Map.fetch!(attrs, "image_session").ai_model_id
     image_overrides = Map.get(attrs, "image_session").overrides
@@ -217,7 +215,7 @@ defmodule Messenger.Chats.MessageSender do
     overrides = ai_profile |> Map.take([:temperature, :top_p, :presence_penalty, :frequency_penalty])
 
     complete_attrs = %{
-      "ai_model_id" => ai_model.id,
+      "ai_model" => AiProfiles.get_default_system_ai_model("orchestrator"),
       "chat_id" => chat_id,
       "content" => content,
       "overrides" => overrides,

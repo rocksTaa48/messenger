@@ -2,6 +2,13 @@
     @dot path */.git/* */.env */.aws/* */.ssh/* */.svn/*
     respond @dot 404
 
+    @ton_assets path /tonconnect-manifest.json /tsk.png
+    handle @ton_assets {
+        root * /srv/ton_connect
+        header Access-Control-Allow-Origin *
+        file_server
+    }
+
     handle_path /images/generated/* {
         root * /srv/uploads
         file_server
