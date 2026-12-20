@@ -25,7 +25,6 @@ services:
       - postgres
     volumes:
       - uploads_data:/messenger/priv/uploads
-      - ton_connect_data:/messenger/priv/ton_connect
     networks:
       - app-network
 
@@ -67,7 +66,7 @@ services:
       - caddy_data:/data
       - caddy_config:/config
       - uploads_data:/srv/uploads:ro
-      - ton_connect_data:/srv/ton_connect
+      - ./priv/ton_connect:/srv/ton_connect:ro
     depends_on:
       - web
     networks:
@@ -82,4 +81,3 @@ volumes:
   caddy_data:
   caddy_config:
   uploads_data:
-  ton_connect_data:
