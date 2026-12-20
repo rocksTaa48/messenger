@@ -10,7 +10,6 @@ let tonConnectUI: TonConnectUI | null = null;
 export function getTonConnectUI(): TonConnectUI {
     if (!tonConnectUI) {
         tonConnectUI = new TonConnectUI({ manifestUrl: MANIFEST_URL });
-
         const tg = (window as any).Telegram?.WebApp;
         if (tg?.colorScheme) {
             tonConnectUI.uiOptions = {
@@ -22,20 +21,13 @@ export function getTonConnectUI(): TonConnectUI {
 }
 
 async function ensureConnected(ui: TonConnectUI): Promise<string> {
-    if (ui.connected && ui.account) {
-        return ui.account.address;
-    }
-
+    if (ui.connected && ui.account) return ui.account.address;
     await ui.openModal();
-
-    if (ui.connected && ui.account) {
-        return ui.account.address;
-    }
-
+    if (ui.connected && ui.account) return ui.account.address;
     throw new Error('Connection cancelled by user');
 }
 
-export async function payWithTonConnect(amountUsdt: number) {
+export async function payWithTonConnect(amountUsdt: number, orderId: string) {
     const ui = getTonConnectUI();
     const userAddress = await ensureConnected(ui);
 
@@ -43,26 +35,31 @@ export async function payWithTonConnect(amountUsdt: number) {
     const recipientAddr = Address.parse(RECIPIENT_ADDR);
     const userAddr = Address.parse(userAddress);
 
+    // order_id как простая строка в forward_payload
+    const forwardPayload = beginCell()
+        .storeStringTail(orderId)
+        .endCell();
+
+    // Стандартный jetton_transfer БЕЗ кастомных comment'ов
     const body = beginCell()
-        .storeUint(0xf8a7ea5, 32)
-        .storeUint(0, 64)
-        .storeCoins(amountNano)
-        .storeAddress(recipientAddr)
-        .storeAddress(userAddr)
-        .storeBit(0)
-        .storeCoins(toNano('0.05'))
-        .storeBit(0)
+        .storeUint(0xf8a7ea5, 32) // op::jetton_transfer
+        .storeUint(0, 64)         // query_id
+        .storeCoins(amountNano)   // сумма USDT
+        .storeAddress(recipientAddr) // кому (наш кошелек)
+        .storeAddress(userAddr)   // куда вернуть excess
+        .storeBit(0)              // custom_payload = null
+        .storeCoins(toNano('0.05')) // forward_ton_amount
+        .storeBit(1)              // forward_payload присутствует
+        .storeRef(forwardPayload) // order_id
         .endCell();
 
     const transaction = {
         validUntil: Math.floor(Date.now() / 1000) + 300,
-        messages: [
-            {
-                address: USDT_MASTER_ADDRESS,
-                amount: toNano('0.15').toString(),
-                payload: body.toBoc().toString('base64'),
-            }
-        ]
+        messages: [{
+            address: USDT_MASTER_ADDRESS,
+            amount: toNano('0.15').toString(),
+            payload: body.toBoc().toString('base64'),
+        }]
     };
 
     return await ui.sendTransaction(transaction);
