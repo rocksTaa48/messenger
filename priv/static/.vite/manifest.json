@@ -1,45 +1,14 @@
 {
-  "_nacl-fast-P_18UQa1.js": {
-    "file": "svelte_assets/nacl-fast-P_18UQa1.js",
-    "name": "nacl-fast",
-    "imports": [
-      "index.html"
-    ]
-  },
   "index.html": {
-    "file": "svelte_assets/index-DH7MR4-D.js",
+    "file": "svelte_assets/index-BUUwl3pK.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
-    "dynamicImports": [
-      "node_modules/@tonconnect/ui/lib/index.mjs",
-      "node_modules/@ton/core/dist/index.js"
-    ],
     "css": [
       "svelte_assets/index-BrurhFVa.css"
     ],
     "assets": [
       "svelte_assets/loader-CscphvUH.webp"
-    ]
-  },
-  "node_modules/@ton/core/dist/index.js": {
-    "file": "svelte_assets/dist-BRKIfqEk.js",
-    "name": "dist",
-    "src": "node_modules/@ton/core/dist/index.js",
-    "isDynamicEntry": true,
-    "imports": [
-      "index.html",
-      "_nacl-fast-P_18UQa1.js"
-    ]
-  },
-  "node_modules/@tonconnect/ui/lib/index.mjs": {
-    "file": "svelte_assets/lib-BKHbN92M.js",
-    "name": "lib",
-    "src": "node_modules/@tonconnect/ui/lib/index.mjs",
-    "isDynamicEntry": true,
-    "imports": [
-      "index.html",
-      "_nacl-fast-P_18UQa1.js"
     ]
   },
   "src/assets/loader.webp": {

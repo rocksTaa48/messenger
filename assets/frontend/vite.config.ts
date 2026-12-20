@@ -32,6 +32,26 @@ export default defineConfig({
             '/api': 'http://localhost:4000'
         }
     },
+
+    define: {
+        global: 'globalThis',
+    },
+
+    resolve: {
+        alias: {
+            buffer: 'buffer',
+        },
+    },
+
+    optimizeDeps: {
+        include: ['@tonconnect/ui', '@ton/core', 'buffer'],
+        esbuildOptions: {
+            define: {
+                global: 'globalThis',
+            },
+        },
+    },
+
     plugins: [
         svelte(),
         tailwindcss()
