@@ -55,7 +55,7 @@ export async function initiateTonPay(amount: number, asset: string = "TON") {
                     recipientAddr: RECIPIENT_ADDR,
                     senderAddr,
                 },
-                { chain: "testnet" }
+                { chain: "mainnet" }
             );
             return transfer;
         });
