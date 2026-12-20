@@ -1,72 +1,45 @@
-const MANIFEST_URL = "https://62.133.62.80.sslip.io/tonconnect-manifest.json";
-const RECIPIENT_ADDR = "UQAs4p2whFgciRV2X_Lqwt8omTDYRyvTYQVOjiok6Kv_udSx";
+import { Address, beginCell, toNano } from '@ton/core';
+import { TonClient } from '@ton/ton';
+import { TonConnectUI } from '@tonconnect/ui';
 
-let sdkPromise: Promise<{
-    tonPayUI: any;
-    createTonPayTransfer: typeof import("@ton-pay/api").createTonPayTransfer;
-}> | null = null;
+const JETTON_MASTER = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
+const JETTON_DECIMALS = 6;
+const RECIPIENT = 'UQAs4p2whFgciRV2X_Lqwt8omTDYRyvTYQVOjiok6Kv_udSx';
 
-function loadSDK() {
-    if (!sdkPromise) {
-        sdkPromise = (async () => {
-            console.log('[tonpay] background loading started...');
-            const [{ createTonPay }, { createTonPayTransfer }] = await Promise.all([
-                import("@ton-pay/ui/vanilla"),
-                import("@ton-pay/api"),
-            ]);
+const tonConnectUI = new TonConnectUI({ manifestUrl: 'https://62.133.62.80.sslip.io/tonconnect-manifest.json' });
 
-            const tonPayUI = createTonPay({
-                manifestUrl: MANIFEST_URL,
-            });
+async function sendUsdt(amountUsdt: number, comment?: string) {
+    await tonConnectUI.connectionRestored;
+    const account = tonConnectUI.account;
+    if (!account?.address) throw new Error('Wallet not connected');
 
-            console.log('[tonpay] SDK ready in background');
-            return { tonPayUI, createTonPayTransfer };
-        })().catch((err) => {
-            // Сбрасываем кэш если не удалось скачать или инициализировать сам SDK
-            sdkPromise = null;
-            console.error('[tonpay] SDK init failed:', err);
-            throw err;
-        });
-    }
-    return sdkPromise;
-}
+    const client = new TonClient({ endpoint: 'https://toncenter.com/api/v2/jsonRPC' });
+    const jettonWallet = await resolveJettonWallet(JETTON_MASTER, account.address, client);
 
-// Вызываем функцию один раз после старта приложения
-export function preloadTonPay() {
-    // Даем основному UI отрендериться 5 сек
-    setTimeout(() => {
-        loadSDK().catch(() => {}); // глушим unhandled rejection в фоне, ошибка обработается при клике
-    }, 5000);
-}
+    const amountAtomic = BigInt(Math.round(amountUsdt * 10 ** JETTON_DECIMALS));
+    const forwardPayload = comment
+        ? beginCell().storeUint(0, 32).storeStringTail(comment).endCell()
+        : beginCell().endCell();
 
-export async function initiateTonPay(amount: number, asset: string = "TON") {
-    console.log('[tonpay] initiateTonPay called:', { amount, asset });
+    const body = beginCell()
+        .storeUint(0xf8a7ea5, 32)          // TEP-74 transfer opcode
+        .storeUint(0, 64)                  // query_id
+        .storeCoins(amountAtomic)          // jetton amount
+        .storeAddress(Address.parse(RECIPIENT))
+        .storeAddress(Address.parse(account.address))
+        .storeBit(0)                       // no custom payload
+        .storeCoins(toNano('0.05'))        // forward_ton_amount (газ)
+        .storeBit(1)                       // forward_payload as ref
+        .storeRef(forwardPayload)
+        .endCell();
 
-    try {
-        // Если фон уже всё скачал то все отрендерится мгновенно
-        // Если юзер нажал кнопку в первую же секунду после входа, то просто подождет окончания загрузки.
-        const { tonPayUI, createTonPayTransfer } = await loadSDK();
-
-        const result = await tonPayUI.pay(async (senderAddr: string) => {
-            const transfer = await createTonPayTransfer(
-                {
-                    amount,
-                    asset,
-                    recipientAddr: RECIPIENT_ADDR,
-                    senderAddr,
-                },
-                {
-                    chain: "mainnet",
-                    apiKey: "AEZNBMJTHO3KZ7QAAAANO57475MQTL2RRTBFBTK4KISX3T6VT34TUSRR7ZG2SVZFUALP2TI"
-                }
-            );
-            return transfer;
-        });
-
-        console.log('[tonpay] ✅ result:', result);
-        return result;
-    } catch (error) {
-        console.error('[tonpay] ❌ payment error:', error);
-        throw error;
-    }
+    return tonConnectUI.sendTransaction({
+        validUntil: Math.floor(Date.now() / 1000) + 600,
+        network: '-239',                   // mainnet
+        messages: [{
+            address: jettonWallet,
+            amount: toNano('0.05').toString(),
+            payload: body.toBoc().toString('base64'),
+        }],
+    });
 }
