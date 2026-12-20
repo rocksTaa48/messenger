@@ -28,6 +28,7 @@
     "@ton/ton": "^16.3.0",
     "@tonconnect/ui": "^6.2.1",
     "@twa-dev/sdk": "^8.0.2",
+    "buffer": "^6.0.3",
     "dompurify": "^3.4.15",
     "echarts": "^6.0.0",
     "embla-carousel": "^8.6.0",
