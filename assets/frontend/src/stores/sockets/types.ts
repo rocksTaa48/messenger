@@ -25,6 +25,7 @@ export interface AppState {
         role: string;
         status: string;
         ai_model_id: string;
+        image_ai_model_id: number | string;
         photo_url: any;
         first_name: string;
         last_name: string;

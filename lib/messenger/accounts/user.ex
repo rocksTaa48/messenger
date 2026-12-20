@@ -13,6 +13,7 @@ defmodule Messenger.Accounts.User do
     field :raw_data, :map, default: %{}
     field :profile_overrides, :map, default: %{}
     belongs_to :ai_model, Messenger.AiProfiles.AiModel
+    belongs_to :image_ai_model, Messenger.AiProfiles.AiModel
 
     has_many :groups, Messenger.Chats.Group
     has_many :chats, Messenger.Chats.Chat
@@ -26,7 +27,20 @@ defmodule Messenger.Accounts.User do
   @doc false
   def changeset(user, attrs) do
     user
-    |> cast(attrs, [:telegram_id, :username, :first_name, :last_name, :ai_model_id, :phone, :role, :status, :raw_data, :profile_overrides])
+    |> cast(attrs, [
+      :telegram_id,
+      :username,
+      :first_name,
+      :last_name,
+      :ai_model_id,
+      :image_ai_model_id,
+      :phone,
+      :role,
+      :status,
+      :raw_data,
+      :profile_overrides
+    ])
+    |> foreign_key_constraint(:image_ai_model_id)
     |> validate_required([:telegram_id, :role, :status])
     |> unique_constraint(:telegram_id)
   end

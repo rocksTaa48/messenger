@@ -18,6 +18,9 @@ defmodule Messenger.Chats.ChatsBuilder do
 
     user_ai_model_id = current_user.ai_model_id # User global ai_model (change in settings user profile)
 
+    user_image_ai_model_id = current_user.image_ai_model_id # User global image_ai_model (change in settings user profile)
+
+
     # Доступные для пользователя текстовые модели ИИ
     available_user_models = AiProfiles.get_available_user_ai_models(current_user.status, "llm")
 
@@ -45,7 +48,8 @@ defmodule Messenger.Chats.ChatsBuilder do
           end
 
         current_image_ai_model =
-          with nil <- Enum.find(available_user_image_models, fn m -> m.id == data.image_ai_model_id end) do
+          with nil <- Enum.find(available_user_image_models, fn m -> m.id == data.image_ai_model_id end),
+               nil <- Enum.find(available_user_image_models, fn m -> m.id == user_image_ai_model_id end) do
             AiProfiles.get_default_user_ai_model(current_user.status, "image")
           else
             model -> model

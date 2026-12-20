@@ -46,15 +46,26 @@ function clearConnectedTimer() {
 
 // ------------------ Применяем данные, а статус connected ставим с задержкой на стабильность ------------
 function applyServerStateAndScheduleConnected(
-    serverState: Partial<Omit<AppState, 'nav_context' | 'nav_history' | 'status'>>
+    serverState: Partial<Omit<AppState, 'nav_context' | 'nav_history' | 'status'>> & { user?: any }
 ) {
-    update(state => ({ ...state, ...serverState }));    // данные -> мгновенно
+    update(state => {
+        // Если пришло обновление пользователя, мерджим его внутрь state.user
+        if (serverState.user && state.user) {
+            const { user: serverUser, ...restState } = serverState;
+            return {
+                ...state,
+                ...restState,
+                user: { ...state.user, ...serverUser }
+            };
+        }
+        return { ...state, ...serverState };
+    });
+
     clearConnectedTimer();
     connectedTimer = setTimeout(() => {
         connectedTimer = null;
-        // Проверяем что socket действительно жив к этому моменту
         if (!socket?.isConnected()) return;
-        update(state => ({ ...state, status: 'connected' }));   // статус -> по факту
+        update(state => ({ ...state, status: 'connected' }));
     }, STABLE_CONNECTED_MS);
 }
 

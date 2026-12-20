@@ -32,15 +32,17 @@ defmodule Messenger.Ai.CreateTitleForChat do
     ai_model = Map.fetch!(attrs, "ai_model")
     user_id = Map.fetch!(attrs, "user_id")
     chat_id = Map.get(attrs, "chat_id")
-    temp_id = Map.get(attrs, "temp_id")
 
-    safe_title = String.slice(content, 0, 99)
+    safe_title =
+      content
+      |> String.trim()
+      |> String.slice(0, 99)
 
     case Chats.update_chat_title_with_ai(%{
       user_id: user_id,
       chat_id: chat_id,
       ai_model_id: ai_model.id,
-      content: content,
+      content: safe_title,
       tokens_prompt: Map.get(usage, "prompt_tokens", 0),
       tokens_completion: Map.get(usage, "completion_tokens", 0),
       tokens_total: Map.get(usage, "total_tokens", 0),
@@ -55,8 +57,11 @@ defmodule Messenger.Ai.CreateTitleForChat do
           {:chat_title_update, %{chat_id: chat_id, title: safe_title}}
         )
 
-      {:error, changeset} ->
+      {:error, _failed_op, %Ecto.Changeset{} = changeset, _changes} ->
         send_error_to_lobby(user_id, chat_id, "DB error: #{inspect(changeset.errors)}")
+
+      {:error, failed_op, reason, _changes} ->
+        send_error_to_lobby(user_id, chat_id, "Transaction error on #{failed_op}: #{inspect(reason)}")
     end
   end
 

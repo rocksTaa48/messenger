@@ -46,6 +46,9 @@ defmodule MessengerWeb.SessionChannel do
         "photo_url" => user_avatar,
         "first_name" => user_first_name,
         "last_name" => user_last_name,
+        "ai_model_id" => current_user.ai_model_id,
+        "image_ai_model_id" => current_user.image_ai_model_id,
+        "profile_overrides" => current_user.profile_overrides,
         "credits" => Decimal.to_string(balance.available_credits)
       },
       "groups" => formatted_groups,

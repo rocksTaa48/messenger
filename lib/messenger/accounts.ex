@@ -171,6 +171,22 @@ defmodule Messenger.Accounts do
   end
 
   @doc"""
+  Обновление профиля пользователя
+  """
+  def update_user_profile(user_id, attrs) do
+    case Repo.get(User, user_id) do
+      nil ->
+        {:error, :not_found}
+
+      user ->
+        user
+        |> User.changeset(attrs)
+        |> Repo.update()
+    end
+  end
+
+
+  @doc"""
   Создание инвойса для ClusterPay
   """
   def create_clusterpay_invoice(attrs) do

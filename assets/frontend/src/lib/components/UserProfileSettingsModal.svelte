@@ -1,6 +1,9 @@
 <script lang="ts">
+    // ================================================================
+    // ИМПОРТЫ
+    // ================================================================
     import { slide, fade } from 'svelte/transition';
-    import { X, Settings2, Save, ChevronRight, RotateCcw, Sparkles, Image as ImageIcon } from 'lucide-svelte';
+    import { X, Settings2, Save, ChevronRight, Sparkles, Image as ImageIcon } from 'lucide-svelte';
     import { createEventDispatcher } from 'svelte';
     import WebApp from "@twa-dev/sdk";
     import { appState } from "../../stores/socketStore";
@@ -8,81 +11,141 @@
     import AiModelSelectorModal from './AiModelSelectorModal.svelte';
     import ParametersModal from './ParametersModal.svelte';
 
+    // ================================================================
+    // ВХОДНЫЕ ПАРАМЕТРЫ И СОБЫТИЯ
+    // ================================================================
     export let isOpen = false;
 
     const dispatch = createEventDispatcher<{
-        save: any;
         close: void;
     }>();
 
-    // Локальное состояние настроек
+    // ================================================================
+    // КОНСТАНТЫ ПО УМОЛЧАНИЮ
+    // Используются, если у пользователя ещё нет сохранённых overrides.
+    // ================================================================
+    const DEFAULTS = {
+        temperature: 0.65,
+        topP: 0.9,
+        frequencyPenalty: 0.15,
+        presencePenalty: 0.1
+    } as const;
+
+    // ================================================================
+    // СОСТОЯНИЕ ФОРМЫ (то, что пользователь редактирует)
+    // ВАЖНО: defaultAiModelId / defaultImageAiModelId ВСЕГДА строки.
+    // Это инвариант — на него завязано строгое `===` в модалке селектора.
+    // ================================================================
     let defaultAiModelId = '';
     let defaultImageAiModelId = '';
-    let temperature = 0.7;
-    let topP = 1.0;
-    let frequencyPenalty = 0.0;
-    let presencePenalty = 0.0;
+    let temperature = DEFAULTS.temperature;
+    let topP = DEFAULTS.topP;
+    let frequencyPenalty = DEFAULTS.frequencyPenalty;
+    let presencePenalty = DEFAULTS.presencePenalty;
 
-    // Состояния модальных окон
+    // ================================================================
+    // СОСТОЯНИЕ UI (вложенные модалки + подтверждение выхода)
+    // ================================================================
     let showUnsavedWarning = false;
     let isModelSelectorOpen = false;
     let isParametersModalOpen = false;
 
-    // Параметры для модального окна выбора модели
+    // ================================================================
+    // КОНТЕКСТ СЕЛЕКТОРА МОДЕЛИ
+    // Заполняется в openModelSelector(), читается в handleModelSelect().
+    // Селектор один на два слота (text/image), поэтому контекст общий.
+    // ================================================================
     let selectorTitle = '';
     let selectorModels: any[] = [];
     let selectorSelectedId = '';
     let selectorTarget: 'text' | 'image' = 'text';
 
-    // Снимок начального состояния для отслеживания изменений
-    let initialState: any = null;
+    // ================================================================
+    // СНИМОК НАЧАЛЬНОГО СОСТОЯНИЯ
+    // null = модалка закрыта / ещё не инициализирована.
+    // Не-null = "как было при открытии" — с ним сравниваем isDirty.
+    // ================================================================
+    let initialState: {
+        defaultAiModelId: string;
+        defaultImageAiModelId: string;
+        temperature: number;
+        topP: number;
+        frequencyPenalty: number;
+        presencePenalty: number;
+    } | null = null;
 
-    // Реактивные зависимости
+    // ================================================================
+    // ПРОИЗВОДНЫЕ ЗНАЧЕНИЯ ИЗ СТОРА
+    // ================================================================
     $: currentUser = $appState?.user;
     $: aiModels = $appState?.ai_models || [];
     $: userStatus = currentUser?.status || 'free';
 
+    // Человекочитаемые имена выбранных моделей для кнопок.
+    // String() с обеих сторон — страховка от разного типа id в сторе.
     $: textModelName = aiModels.find(m => String(m.id) === String(defaultAiModelId))?.display_name || 'Не выбрано';
     $: imageModelName = aiModels.find(m => String(m.id) === String(defaultImageAiModelId))?.display_name || 'Не выбрано';
 
-    // Инициализация данных при открытии модального окна
-    $: if (isOpen && currentUser) {
-        const initialDefaultAiModelId = currentUser.default_ai_model_id ||
-            (aiModels.find(m => m.type === 'llm' && m.type !== 'embedding')?.id || '');
-        const initialDefaultImageAiModelId = currentUser.default_image_ai_model_id ||
-            (aiModels.find(m => m.type === 'image' || m.display_name?.toLowerCase().includes('image'))?.id || '');
-
+    // ================================================================
+    // ИНИЦИПЛИЗАЦИЯ ПРИ ОТКРЫТИИ
+    // Как только isOpen=true, currentUser загружен и снимка ещё нет —
+    // заполняем форму из профиля пользователя и запоминаем снимок.
+    // ================================================================
+    $: if (isOpen && currentUser && initialState === null) {
         const overrides = currentUser.profile_overrides || {};
-        const initialTemperature = Number(overrides.temperature ?? 0.7);
-        const initialTopP = Number(overrides.top_p ?? 1.0);
-        const initialFrequencyPenalty = Number(overrides.frequency_penalty ?? 0.0);
-        const initialPresencePenalty = Number(overrides.presence_penalty ?? 0.0);
 
-        defaultAiModelId = initialDefaultAiModelId;
-        defaultImageAiModelId = initialDefaultImageAiModelId;
-        temperature = initialTemperature;
-        topP = initialTopP;
-        frequencyPenalty = initialFrequencyPenalty;
-        presencePenalty = initialPresencePenalty;
+        // Модели: приоритет у сохранённых, иначе — первая подходящая из списка.
+        // ВАЖНО: приводим к строке через String() — currentUser.ai_model_id может
+        // прийти числом, а model.id из списка — строкой. Дальше по коду мы хотим
+        // везде иметь string, чтобы сравнения `===` в модалке селектора работали.
+        const textModelId = String(
+            currentUser.ai_model_id
+            ?? aiModels.find(m => m.type === 'llm')?.id
+            ?? ''
+        );
+        const imageModelId = String(
+            currentUser.image_ai_model_id
+            ?? aiModels.find(m =>
+                m.type === 'image' || /image|midjourney/i.test(m.display_name || '')
+            )?.id
+            ?? ''
+        );
+
+        defaultAiModelId = textModelId;
+        defaultImageAiModelId = imageModelId;
+        temperature = Number(overrides.temperature ?? DEFAULTS.temperature);
+        topP = Number(overrides.top_p ?? DEFAULTS.topP);
+        frequencyPenalty = Number(overrides.frequency_penalty ?? DEFAULTS.frequencyPenalty);
+        presencePenalty = Number(overrides.presence_penalty ?? DEFAULTS.presencePenalty);
 
         initialState = {
-            defaultAiModelId: initialDefaultAiModelId,
-            defaultImageAiModelId: initialDefaultImageAiModelId,
-            temperature: initialTemperature,
-            topP: initialTopP,
-            frequencyPenalty: initialFrequencyPenalty,
-            presencePenalty: initialPresencePenalty
+            defaultAiModelId: textModelId,
+            defaultImageAiModelId: imageModelId,
+            temperature,
+            topP,
+            frequencyPenalty,
+            presencePenalty
         };
     }
 
-    // Сброс состояния при закрытии окна
-    $: if (!isOpen) {
+    // ================================================================
+    // СБРОС ПРИ ЗАКРЫТИИ
+    // Закрыли — забываем снимок. При следующем открытии всё перечитается
+    // из стора заново (там уже будут свежие данные после сохранения).
+    // ================================================================
+    $: if (!isOpen && initialState !== null) {
         initialState = null;
         showUnsavedWarning = false;
     }
 
-    // Проверка наличия несохраненных изменений
-    $: isDirty = !!initialState && (
+    // ================================================================
+    // ПРОВЕРКА "ЕСТЬ ЛИ НЕСОХРАНЁННЫЕ ИЗМЕНЕНИЯ"
+    // Сравниваем текущие значения со снимком. Пока снимка нет — не грязно
+    // (защита от ложного срабатывания на этапе инициализации).
+    // Все поля id — строки с обеих сторон (см. инвариант выше), поэтому
+    // `!==` честный и не даёт ложных срабатываний при выборе той же модели.
+    // ================================================================
+    $: isDirty = initialState !== null && (
         defaultAiModelId !== initialState.defaultAiModelId ||
         defaultImageAiModelId !== initialState.defaultImageAiModelId ||
         temperature !== initialState.temperature ||
@@ -91,11 +154,17 @@
         presencePenalty !== initialState.presencePenalty
     );
 
-    // Функции управления интерфейсом
+    // ================================================================
+    // ТАКТИЛЬНЫЙ ОТКЛИК (Telegram WebApp)
+    // ================================================================
     function triggerHaptic(type: 'light' | 'medium' | 'error' = 'light') {
-        if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred(type);
+        WebApp.HapticFeedback?.impactOccurred(type);
     }
 
+    // ================================================================
+    // ЗАПРОС НА ЗАКРЫТИЕ
+    // Грязно → показываем ConfirmModal. Чисто → закрываем сразу.
+    // ================================================================
     function requestClose() {
         if (isDirty) {
             showUnsavedWarning = true;
@@ -105,71 +174,105 @@
         }
     }
 
+    // Пользователь подтвердил "выйти без сохранения".
+    // showUnsavedWarning сбрасываем явно, т.к. ConfirmModal через bind:isOpen
+    // может не успеть это сделать до размонтирования родителя.
     function handleForceClose() {
         showUnsavedWarning = false;
         dispatch('close');
     }
 
+    // ================================================================
+    // СОХРАНЕНИЕ
+    // Отправляем на бэкенд, ждём 'ok' / 'error'. В обоих случаях закрываем
+    // модалку — чтобы не блокировать UI, если бэкенд молчит.
+    // ================================================================
     function handleSave() {
         triggerHaptic('medium');
-        dispatch('save', {
-            default_ai_model_id: defaultAiModelId,
-            default_image_ai_model_id: defaultImageAiModelId,
+
+        const payload = {
+            ai_model_id: defaultAiModelId || null,
+            image_ai_model_id: defaultImageAiModelId || null,
             profile_overrides: {
                 temperature,
                 top_p: topP,
                 frequency_penalty: frequencyPenalty,
                 presence_penalty: presencePenalty
             }
+        };
+
+        const push = appState.send('user:click_save_user_overrides', payload);
+        const finish = () => dispatch('close');
+
+        if (!push) {
+            // send() вернул falsy — сокет не готов, просто закрываемся
+            finish();
+            return;
+        }
+
+        push.receive('ok', finish);
+        push.receive('error', (err) => {
+            console.error('Ошибка сохранения настроек:', err);
+            finish();
         });
-        dispatch('close');
     }
 
-    function resetBotSettings() {
-        temperature = 0.7;
-        topP = 1.0;
-        frequencyPenalty = 0.0;
-        presencePenalty = 0.0;
-        triggerHaptic('light');
-    }
-
+    // ================================================================
+    // ОТКРЫТИЕ СЕЛЕКТОРА МОДЕЛИ
+    // target: 'text' — LLM, 'image' — генератор картинок.
+    // Модалка сравнивает выбранный id с model.id строго через `===`,
+    // поэтому ОБЕ стороны должны быть одного типа. Приводим id моделей
+    // к строке прямо здесь, чтобы не трогать модалку и не зависеть от
+    // того, в каком виде id пришёл из бэкенда (number или string).
+    // ================================================================
     function openModelSelector(target: 'text' | 'image') {
         selectorTarget = target;
+
+        // Утилита: копия массива моделей, где id — гарантированно строка
+        const withStringIds = (list: any[]) => list.map(m => ({ ...m, id: String(m.id) }));
+
         if (target === 'text') {
             selectorTitle = 'Текстовая модель';
-            selectorModels = aiModels.filter(m => m.type === 'llm' && m.type !== 'embedding');
-            selectorSelectedId = defaultAiModelId;
+            selectorModels = withStringIds(aiModels.filter(m => m.type === 'llm'));
+            selectorSelectedId = String(defaultAiModelId ?? '');
         } else {
             selectorTitle = 'Модель для изображений';
-            selectorModels = aiModels.filter(m =>
-                m.type === 'image' ||
-                m.display_name?.toLowerCase().includes('image') ||
-                m.display_name?.toLowerCase().includes('midjourney')
-            );
-            selectorSelectedId = defaultImageAiModelId;
+            selectorModels = withStringIds(aiModels.filter(m =>
+                m.type === 'image' || /image|midjourney/i.test(m.display_name || '')
+            ));
+            selectorSelectedId = String(defaultImageAiModelId ?? '');
         }
+
         isModelSelectorOpen = true;
         triggerHaptic('light');
     }
 
+    // Селектор вернул ID — пишем в нужный слот (по selectorTarget).
+    // event.detail уже строка (см. withStringIds выше), поэтому инвариант
+    // "defaultAiModelId / defaultImageAiModelId всегда string" сохраняется.
     function handleModelSelect(event: CustomEvent<string>) {
-        const selectedId = event.detail;
         if (selectorTarget === 'text') {
-            defaultAiModelId = selectedId;
+            defaultAiModelId = event.detail;
         } else {
-            defaultImageAiModelId = selectedId;
+            defaultImageAiModelId = event.detail;
         }
         isModelSelectorOpen = false;
         triggerHaptic('medium');
     }
 
+    // ================================================================
+    // МОДАЛКА ПАРАМЕТРОВ ГЕНЕРАЦИИ
+    // ================================================================
     function openParametersModal() {
         isParametersModalOpen = true;
         triggerHaptic('light');
     }
 
     function handleParametersApply(event: CustomEvent<{
-        temperature: number; topP: number; frequencyPenalty: number; presencePenalty: number
+        temperature: number;
+        topP: number;
+        frequencyPenalty: number;
+        presencePenalty: number;
     }>) {
         temperature = event.detail.temperature;
         topP = event.detail.topP;
@@ -215,7 +318,6 @@
 
             <div class="flex-1 min-h-0 overflow-y-auto scrollbar-none px-5 py-4 space-y-5" style="-webkit-overflow-scrolling: touch;">
 
-                <!-- Модели по умолчанию -->
                 <div class="space-y-3">
                     <h4 class="text-sm font-semibold text-tg-text flex items-center gap-2">
                         <Sparkles size={16} class="text-tg-link" /> Модели по умолчанию
@@ -246,16 +348,10 @@
 
                 <div class="h-px bg-tg-border"></div>
 
-                <!-- Параметры генерации -->
                 <div class="space-y-3">
-                    <div class="flex justify-between items-center">
-                        <h4 class="text-sm font-semibold text-tg-text flex items-center gap-2">
-                            Параметры генерации
-                        </h4>
-                        <button on:click={resetBotSettings} class="text-[11px] font-medium text-tg-destructive bg-tg-destructive/10 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 active:scale-95 transition-transform">
-                            <RotateCcw size={12} /> Сбросить
-                        </button>
-                    </div>
+                    <h4 class="text-sm font-semibold text-tg-text flex items-center gap-2">
+                        Параметры генерации
+                    </h4>
 
                     <button
                             on:click={openParametersModal}

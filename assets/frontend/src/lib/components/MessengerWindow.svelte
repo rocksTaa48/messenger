@@ -33,14 +33,50 @@
         presencePenalty: number;
     } | null = null;
 
-    $: currentAiModelId = pendingAiModelId || $appState.active_chat?.ai_model_id || $appState.ai_model?.id || null;
-    $: currentImageAiModelId = pendingImageAiModelId || $appState.active_chat?.image_session?.ai_model_id || $appState.image_session?.ai_model_id || null;
+    $: currentAiModelId =
+        pendingAiModelId
+        || $appState.active_chat?.ai_model_id
+        || $appState.ai_model?.id
+        || $appState.user.ai_model_id
+        || null;
+
+    $: currentImageAiModelId =
+        pendingImageAiModelId
+        || $appState.active_chat?.image_session?.ai_model_id
+        || $appState.image_session?.ai_model_id
+        || $appState.user.image_ai_model_id
+        || null;
+
+    $: currentTemperature =
+        pendingOverrides?.temperature
+        ?? $appState.active_chat?.profile_overrides?.temperature
+        ?? $appState.user?.profile_overrides.temperature
+        ?? $appState.profile_overrides?.temperature
+        ?? 0.7;
+
+    $: currentTopP =
+        pendingOverrides?.topP
+        ?? $appState.active_chat?.profile_overrides?.top_p
+        ?? $appState.user?.profile_overrides.top_p
+        ?? $appState.profile_overrides?.top_p
+        ?? 1.0;
+
+    $: currentFrequencyPenalty =
+        pendingOverrides?.frequencyPenalty
+        ?? $appState.active_chat?.profile_overrides?.frequency_penalty
+        ?? $appState.user?.profile_overrides.frequency_penalty
+        ?? $appState.profile_overrides?.frequency_penalty
+        ?? 0.0;
+
+    $: currentPresencePenalty =
+        pendingOverrides?.presencePenalty
+        ?? $appState.active_chat?.profile_overrides?.presence_penalty
+        ?? $appState.user?.profile_overrides.presence_penalty
+        ?? $appState.profile_overrides?.presence_penalty
+        ?? 0.0;
+
     $: online = $appState?.status === 'connected'
     $: offline = !online;
-    $: currentTemperature = pendingOverrides?.temperature ?? $appState.active_chat?.profile_overrides?.temperature ?? $appState.profile_overrides?.temperature ?? 0.7;
-    $: currentTopP = pendingOverrides?.topP ?? $appState.active_chat?.profile_overrides?.top_p ?? $appState.profile_overrides?.top_p ?? 1.0;
-    $: currentFrequencyPenalty = pendingOverrides?.frequencyPenalty ?? $appState.active_chat?.profile_overrides?.frequency_penalty ?? $appState.profile_overrides?.frequency_penalty ?? 0.0;
-    $: currentPresencePenalty = pendingOverrides?.presencePenalty ?? $appState.active_chat?.profile_overrides?.presence_penalty ?? $appState.profile_overrides?.presence_penalty ?? 0.0;
 
     // =============================================================================================================
     // -------------------------------------- ASPECT RATIO для image session ---------------------------------------

@@ -1,6 +1,6 @@
 {
   "index.html": {
-    "file": "svelte_assets/index-CW679fOV.js",
+    "file": "svelte_assets/index-DJcnsjch.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -16,7 +16,7 @@
     ]
   },
   "node_modules/@ton-pay/api/dist/index.mjs": {
-    "file": "svelte_assets/dist-CX2UcDWT.js",
+    "file": "svelte_assets/dist-BvcqYsnq.js",
     "name": "dist",
     "src": "node_modules/@ton-pay/api/dist/index.mjs",
     "isDynamicEntry": true,
@@ -25,7 +25,7 @@
     ]
   },
   "node_modules/@ton-pay/ui/dist/ton-pay-vanilla.mjs": {
-    "file": "svelte_assets/ton-pay-vanilla-B_8bGUnm.js",
+    "file": "svelte_assets/ton-pay-vanilla-h20uQYUc.js",
     "name": "ton-pay-vanilla",
     "src": "node_modules/@ton-pay/ui/dist/ton-pay-vanilla.mjs",
     "isDynamicEntry": true,

@@ -2,6 +2,7 @@ defmodule MessengerWeb.Actions.UserActions do
   import Phoenix.Channel, only: [push: 3]
   import Phoenix.Socket, only: [assign: 3]
   alias Messenger.{Accounts, Chats, AiProfiles, Serializer, CreditConverter}
+  alias Messenger.Chats.PayloadParams
   require Logger
 
   @doc"""
@@ -19,6 +20,39 @@ defmodule MessengerWeb.Actions.UserActions do
           socket}
       {:error, reason} ->
         {:reply, {:error, %{reason: "failed_to_process_message"}}, socket}
+    end
+  end
+
+  def handle_in("click_save_user_overrides", payload, socket) do
+    current_user = socket.assigns.current_user
+    IO.inspect(payload,  label: "PAYLOAD!!!!!!!!")
+    with {:ok, data} <- PayloadParams.build(payload),
+         {:ok, user} <-
+           Accounts.update_user_profile(current_user.id, %{
+             ai_model_id: data.ai_model_id,
+             image_ai_model_id: data.image_ai_model_id,
+             profile_overrides: data.profile_overrides
+           }) do
+      new_state = %{
+        "user" => %{
+          "ai_model_id" => to_string(user.ai_model_id),
+          "image_ai_model_id" => to_string(user.image_ai_model_id),
+          "profile_overrides" => user.profile_overrides || %{}
+        }
+      }
+
+      push(socket, "sync", new_state)
+
+      {:reply, :ok,
+        socket
+        |> assign(:current_user, user)
+        |> assign(:state, new_state)}
+    else
+      {:error, %Ecto.Changeset{}} ->
+        {:reply, {:error, %{reason: "validation_failed"}}, socket}
+
+      {:error, reason} ->
+        {:reply, {:error, %{reason: to_string(reason)}}, socket}
     end
   end
 

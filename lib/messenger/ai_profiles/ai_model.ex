@@ -25,6 +25,7 @@ defmodule Messenger.AiProfiles.AiModel do
     has_many :messages, Messenger.Chats.Message
     has_many :chats, Messenger.Chats.Chat
     has_many :users, Messenger.Accounts.User
+    has_many :image_users, Messenger.Accounts.User, foreign_key: :image_ai_model_id
     has_many :transactions, Messenger.Accounts.Transaction
     has_many :default_models, Messenger.AiProfiles.DefaultModel
 
