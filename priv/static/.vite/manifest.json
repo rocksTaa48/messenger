@@ -1,36 +1,14 @@
 {
   "index.html": {
-    "file": "svelte_assets/index-DJcnsjch.js",
+    "file": "svelte_assets/index-BZoui09H.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
-    "dynamicImports": [
-      "node_modules/@ton-pay/ui/dist/ton-pay-vanilla.mjs",
-      "node_modules/@ton-pay/api/dist/index.mjs"
-    ],
     "css": [
       "svelte_assets/index-09-2qPiq.css"
     ],
     "assets": [
       "svelte_assets/loader-CscphvUH.webp"
-    ]
-  },
-  "node_modules/@ton-pay/api/dist/index.mjs": {
-    "file": "svelte_assets/dist-BvcqYsnq.js",
-    "name": "dist",
-    "src": "node_modules/@ton-pay/api/dist/index.mjs",
-    "isDynamicEntry": true,
-    "imports": [
-      "index.html"
-    ]
-  },
-  "node_modules/@ton-pay/ui/dist/ton-pay-vanilla.mjs": {
-    "file": "svelte_assets/ton-pay-vanilla-h20uQYUc.js",
-    "name": "ton-pay-vanilla",
-    "src": "node_modules/@ton-pay/ui/dist/ton-pay-vanilla.mjs",
-    "isDynamicEntry": true,
-    "imports": [
-      "index.html"
     ]
   },
   "src/assets/loader.webp": {
