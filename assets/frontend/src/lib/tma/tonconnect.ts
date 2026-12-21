@@ -35,24 +35,41 @@ export async function payWithTonConnect(amountUsdt: number, orderId: string) {
     const recipientAddr = Address.parse(RECIPIENT_ADDR);
     const userAddr = Address.parse(userAddress);
 
-    // order_id как простая строка в forward_payload
     const forwardPayload = beginCell()
         .storeStringTail(orderId)
         .endCell();
 
-    // Стандартный jetton_transfer БЕЗ кастомных comment'ов
     const body = beginCell()
-        .storeUint(0xf8a7ea5, 32) // op::jetton_transfer
-        .storeUint(0, 64)         // query_id
-        .storeCoins(amountNano)   // сумма USDT
-        .storeAddress(recipientAddr) // кому (наш кошелек)
-        .storeAddress(userAddr)   // куда вернуть excess
-        .storeBit(0)              // custom_payload = null
-        .storeCoins(toNano('0.05')) // forward_ton_amount
-        .storeBit(1)              // forward_payload присутствует
-        .storeRef(forwardPayload) // order_id
+        .storeUint(0xf8a7ea5, 32)
+        .storeUint(0, 64)
+        .storeCoins(amountNano)
+        .storeAddress(recipientAddr)
+        .storeAddress(userAddr)
+        .storeBit(0)
+        .storeCoins(toNano('0.05'))
+        .storeBit(1)
+        .storeRef(forwardPayload)
         .endCell();
 
+    // ⚠️ Используем sendAction для jetton transfer (если поддерживается)
+    try {
+        const result = await (ui as any).sendAction?.({
+            type: 'jetton-transfer',
+            payload: {
+                jettonMaster: USDT_MASTER_ADDRESS,
+                recipient: RECIPIENT_ADDR,
+                amount: amountNano.toString(),
+                forwardPayload: forwardPayload.toBoc().toString('base64'),
+                forwardAmount: toNano('0.05').toString(),
+            }
+        });
+
+        if (result) return result;
+    } catch (e) {
+        console.log('sendAction not supported, falling back to sendTransaction');
+    }
+
+    // Fallback на стандартный sendTransaction
     const transaction = {
         validUntil: Math.floor(Date.now() / 1000) + 300,
         messages: [{
