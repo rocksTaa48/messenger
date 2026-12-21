@@ -1,129 +1,158 @@
-import { TonConnectUI } from '@tonconnect/ui';
-import { Address, beginCell, toNano } from '@ton/core';
+import { TonConnectUI, CHAIN, UserRejectsError } from '@tonconnect/ui';
+import { Address, beginCell, Cell, toNano } from '@ton/core';
 
 const MANIFEST_URL = 'https://62.133.62.80.sslip.io/tonconnect-manifest.json';
 const JETTON_MASTER = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs'; // USDT mainnet
 const JETTON_DECIMALS = 6;
 const RECIPIENT = 'UQAs4p2whFgciRV2X_Lqwt8omTDYRyvTYQVOjiok6Kv_udSx';
-const NETWORK = '-239'; // mainnet
+const ATTACH_TON = toNano('0.06'); // газ + notification, сдача вернётся sender'у
+const TRANSACTION_TIMEOUT = 600; // 10 минут
 
-let tonConnectUI: TonConnectUI | null = null;
+const TONAPI_BASE = 'https://tonapi.io/v2';
+const TONAPI_KEY: string = import.meta.env.VITE_TONAPI_KEY ?? 'AEZNBMJTHO3KZ7QAAAANO57475MQTL2RRTBFBTK4KISX3T6VT34TUSRR7ZG2SVZFUALP2TI';
+const TWA_RETURN_URL = 'https://t.me/<your_bot>/<your_app>'; // возврат в TMA после подписи
 
-function getUI(): TonConnectUI {
-    if (!tonConnectUI) {
-        tonConnectUI = new TonConnectUI({ manifestUrl: MANIFEST_URL });
-    }
-    return tonConnectUI;
+/** Точный парс суммы без float: "12.5" -> 12_500_000n */
+function parseUnits(amount: string | number): bigint {
+    const s = String(amount).trim();
+    if (!/^\d+(\.\d+)?$/.test(s)) throw new Error('Некорректная сумма USDT');
+    const [whole, frac = ''] = s.split('.');
+    if (frac.length > JETTON_DECIMALS) throw new Error(`Максимум ${JETTON_DECIMALS} знака после точки`);
+    const units = BigInt(whole + frac.padEnd(JETTON_DECIMALS, '0'));
+    if (units <= 0n) throw new Error('Сумма должна быть больше 0');
+    return units;
 }
 
-async function ensureConnected(ui: TonConnectUI): Promise<string> {
-    await ui.connectionRestored;
-    if (ui.account?.address) return ui.account.address;
+class TonConnectService {
+    private static instance: TonConnectService | null = null;
+    private constructor() {}
+    public static getInstance(): TonConnectService {
+        this.instance ??= new TonConnectService();
+        return this.instance;
+    }
 
-    ui.openModal();
-    return new Promise<string>((resolve, reject) => {
-        let settled = false;
-        let unsub: (() => void) | null = null;
+    private ui!: TonConnectUI;
+    private initPromise: Promise<void> | null = null;
+    private jettonWalletCache = new Map<string, string>();
 
-        const done = (err: Error | null, addr?: string) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timeout);
-            clearInterval(modalCheck);
-            try { unsub?.(); } catch {}
-            err ? reject(err) : resolve(addr!);
-        };
+    private initialize(): Promise<void> {
+        this.initPromise ??= (async () => {
+            this.ui = new TonConnectUI({ manifestUrl: MANIFEST_URL });
+            this.ui.uiOptions = {
+                actionsConfiguration: { twaReturnUrl: TWA_RETURN_URL },
+            };
+            this.ui.setConnectionNetwork(CHAIN.MAINNET);
+            await this.ui.connectionRestored;
+        })();
+        return this.initPromise;
+    }
 
-        const timeout = setTimeout(() => done(new Error('Таймаут подключения')), 60_000);
+    private async ensureConnected(): Promise<string> {
+        await this.initialize();
+        if (this.ui.account) return this.ui.account.address;
 
-        const modalCheck = setInterval(() => {
-            if (settled) { clearInterval(modalCheck); return; }
-            // @ts-ignore
-            if (ui.modal?.isOpen === false && !ui.account?.address) {
-                done(new Error('Окно подключения закрыто'));
-            }
-        }, 500);
+        await this.ui.openModal(); // резолвится при ОТКРЫТИИ модалки, не при подключении
+        return new Promise<string>((resolve, reject) => {
+            let offStatus = () => {};
+            let offModal = () => {};
+            const cleanup = () => { offStatus(); offModal(); };
 
-        unsub = ui.onStatusChange((wallet) => {
-            if (wallet?.account?.address) done(null, wallet.account.address);
+            offStatus = this.ui.onStatusChange((wallet) => {
+                if (wallet) { cleanup(); resolve(wallet.account.address); }
+            });
+            offModal = this.ui.onModalStateChange((state) => {
+                if (state.status === 'closed' && !this.ui.connected) {
+                    cleanup();
+                    reject(new Error('Кошелёк не подключён'));
+                }
+            });
         });
-    });
+    }
+
+    private async resolveJettonWalletAddress(owner: string): Promise<string> {
+        const cached = this.jettonWalletCache.get(owner);
+        if (cached) return cached;
+
+        const headers: Record<string, string> = {};
+        if (TONAPI_KEY) headers.Authorization = `Bearer ${TONAPI_KEY}`;
+
+        const res = await fetch(
+            `${TONAPI_BASE}/blockchain/accounts/${JETTON_MASTER}/methods/get_wallet_address?args=${encodeURIComponent(owner)}`,
+            { headers },
+        );
+        if (!res.ok) throw new Error(`TonAPI error: ${res.status}`);
+        const data = await res.json();
+        if (!data.success || data.exit_code !== 0) throw new Error('get_wallet_address не выполнен');
+
+        let address: Address;
+        if (data.decoded?.jetton_wallet_address) {
+            address = Address.parse(data.decoded.jetton_wallet_address);
+        } else if (data.stack?.[0]?.cell) {
+            address = Cell.fromBoc(data.stack[0].cell)[0].beginParse().loadAddress();
+        } else {
+            throw new Error('Пустой ответ TonAPI');
+        }
+
+        const friendly = address.toString({ urlSafe: true });
+        this.jettonWalletCache.set(owner, friendly);
+        return friendly;
+    }
+
+    private prepareTransfer(units: bigint, orderId: string, sender: string): string {
+        return beginCell()
+            .storeUint(0x0f8a7ea5, 32)              // op::transfer
+            .storeUint(0n, 64)                      // query_id: числовой id ордера, если есть
+            .storeCoins(units)
+            .storeAddress(Address.parse(RECIPIENT)) // destination
+            .storeAddress(Address.parse(sender))    // response_destination: сдача юзеру
+            .storeBit(0)                            // no custom_payload
+            .storeCoins(1n)                         // forward_ton_amount: только notification
+            .storeBit(1)                            // forward_payload в ref
+            .storeRef(beginCell().storeUint(0, 32).storeStringTail(orderId).endCell())
+            .endCell()
+            .toBoc({ idx: false })
+            .toString('base64');
+    }
+
+    private async sendTransaction(jettonWallet: string, payload: string, sender: string) {
+        try {
+            return await this.ui.sendTransaction({
+                validUntil: Math.floor(Date.now() / 1000) + TRANSACTION_TIMEOUT,
+                network: CHAIN.MAINNET,
+                from: sender,
+                messages: [{
+                    address: jettonWallet,
+                    amount: ATTACH_TON.toString(),
+                    payload,
+                }],
+            });
+        } catch (e) {
+            if (e instanceof UserRejectsError) throw new Error('Платёж отклонён в кошельке');
+            console.error('Transaction error:', e);
+            throw new Error('Ошибка при отправке транзакции');
+        }
+    }
+
+    async payWithTonConnect(amountUsdt: string | number, orderId: string) {
+        const units = parseUnits(amountUsdt);
+        const sender = await this.ensureConnected();
+        const jettonWallet = await this.resolveJettonWalletAddress(sender);
+        const payload = this.prepareTransfer(units, orderId, sender);
+        const result = await this.sendTransaction(jettonWallet, payload, sender);
+
+        // boc, подписано и отправлено.
+        return {
+            boc: result.boc,
+            orderId,
+            sender,
+            jettonWallet,
+            amountUnits: units.toString(),
+        };
+    }
 }
 
-// Официальный формат TonCenter v2: ['tvm.Slice', base64BoC]
-async function resolveJettonWalletAddress(master: string, owner: string): Promise<string> {
-    const ownerSlice = beginCell()
-        .storeAddress(Address.parse(owner))
-        .endCell()
-        .toBoc()
-        .toString('base64');
+export const tonConnectService = TonConnectService.getInstance();
 
-    const res = await fetch('https://toncenter.com/api/v2/runGetMethod', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            address: master,
-            method: 'get_wallet_address',
-            stack: [['tvm.Slice', ownerSlice]],
-        }),
-    });
-
-    if (!res.ok) {
-        throw new Error(`TonCenter HTTP ${res.status}: ${await res.text()}`);
-    }
-
-    const data = await res.json();
-    if (!data.ok) {
-        throw new Error(`TonCenter error: ${JSON.stringify(data)}`);
-    }
-
-    const first = data.result?.stack?.[0];
-    if (!first || first[0] !== 'slice') {
-        throw new Error('Не удалось прочитать адрес jetton-кошелька из ответа');
-    }
-
-    // В ответе first[1].bytes — base64 BoC
-    const addr = Address.parse(first[1].bytes);
-    return addr.toString({ urlSafe: true, bounceable: true });
-}
-
-export async function payWithTonConnect(amountUsdt: number, orderId: string) {
-    if (!Number.isFinite(amountUsdt) || amountUsdt <= 0) {
-        throw new Error('Некорректная сумма');
-    }
-
-    const ui = getUI();
-    const sender = await ensureConnected(ui);
-    const userJettonWallet = await resolveJettonWalletAddress(JETTON_MASTER, sender);
-
-    const jettonAmount = BigInt(Math.round(amountUsdt * 10 ** JETTON_DECIMALS));
-
-    const commentCell = beginCell()
-        .storeUint(0, 32)
-        .storeStringTail(orderId)
-        .endCell();
-
-    const transferBody = beginCell()
-        .storeUint(0x0f8a7ea5, 32)
-        .storeUint(0n, 64)
-        .storeCoins(jettonAmount)
-        .storeAddress(Address.parse(RECIPIENT))
-        .storeAddress(Address.parse(sender))
-        .storeBit(0)
-        .storeCoins(1n)
-        .storeBit(1)
-        .storeRef(commentCell)
-        .endCell()
-        .toBoc()
-        .toString('base64');
-
-    return await ui.sendTransaction({
-        validUntil: Math.floor(Date.now() / 1000) + 600,
-        network: NETWORK,
-        messages: [{
-            address: userJettonWallet,
-            amount: toNano('0.05').toString(),
-            payload: transferBody,
-        }],
-    });
+export async function payWithTonConnect(amountUsdt: string | number, orderId: string) {
+    return tonConnectService.payWithTonConnect(amountUsdt, orderId);
 }
