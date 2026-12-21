@@ -27,53 +27,54 @@ async function ensureConnected(ui: TonConnectUI): Promise<string> {
     throw new Error('Connection cancelled by user');
 }
 
+// ⚠️ НОВОЕ: Получаем адрес Jetton Wallet пользователя
+async function getUserJettonWalletAddress(userAddress: string): Promise<string> {
+    const res = await fetch(
+        `https://tonapi.io/v2/accounts/${userAddress}/jettons/${USDT_MASTER_ADDRESS}`
+    );
+
+    if (!res.ok) {
+        throw new Error('Не удалось получить USDT кошелек пользователя');
+    }
+
+    const data = await res.json();
+    return data.wallet_address.address;
+}
+
 export async function payWithTonConnect(amountUsdt: number, orderId: string) {
     const ui = getTonConnectUI();
     const userAddress = await ensureConnected(ui);
+
+    // ⚠️ КРИТИЧНО: Получаем Jetton Wallet пользователя
+    const userJettonWallet = await getUserJettonWalletAddress(userAddress);
 
     const amountNano = BigInt(Math.round(amountUsdt * 1_000_000));
     const recipientAddr = Address.parse(RECIPIENT_ADDR);
     const userAddr = Address.parse(userAddress);
 
+    // ⚠️ ИСПРАВЛЕНО: Добавляем opcode 0 для текстового комментария
     const forwardPayload = beginCell()
+        .storeUint(0, 32) // ⚠️ opcode для текстового комментария
         .storeStringTail(orderId)
         .endCell();
 
     const body = beginCell()
-        .storeUint(0xf8a7ea5, 32)
-        .storeUint(0, 64)
-        .storeCoins(amountNano)
-        .storeAddress(recipientAddr)
-        .storeAddress(userAddr)
-        .storeBit(0)
-        .storeCoins(toNano('0.05'))
-        .storeBit(1)
-        .storeRef(forwardPayload)
+        .storeUint(0xf8a7ea5, 32) // op::jetton_transfer
+        .storeUint(0, 64)         // query_id
+        .storeCoins(amountNano)   // сумма USDT
+        .storeAddress(recipientAddr) // кому (наш кошелек)
+        .storeAddress(userAddr)   // куда вернуть excess
+        .storeBit(0)              // custom_payload = null
+        .storeCoins(toNano('0.05')) // forward_ton_amount
+        .storeBit(1)              // forward_payload присутствует
+        .storeRef(forwardPayload) // order_id с правильным префиксом
         .endCell();
 
-    // ⚠️ Используем sendAction для jetton transfer (если поддерживается)
-    try {
-        const result = await (ui as any).sendAction?.({
-            type: 'jetton-transfer',
-            payload: {
-                jettonMaster: USDT_MASTER_ADDRESS,
-                recipient: RECIPIENT_ADDR,
-                amount: amountNano.toString(),
-                forwardPayload: forwardPayload.toBoc().toString('base64'),
-                forwardAmount: toNano('0.05').toString(),
-            }
-        });
-
-        if (result) return result;
-    } catch (e) {
-        console.log('sendAction not supported, falling back to sendTransaction');
-    }
-
-    // Fallback на стандартный sendTransaction
     const transaction = {
         validUntil: Math.floor(Date.now() / 1000) + 300,
         messages: [{
-            address: USDT_MASTER_ADDRESS,
+            // ⚠️ КРИТИЧНО: Отправляем на Jetton Wallet пользователя, а не на мастер!
+            address: userJettonWallet,
             amount: toNano('0.15').toString(),
             payload: body.toBoc().toString('base64'),
         }]
