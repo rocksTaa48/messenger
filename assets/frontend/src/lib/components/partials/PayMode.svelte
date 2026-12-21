@@ -4,7 +4,7 @@
     import { fade, slide } from 'svelte/transition';
     import QRCode from 'qrcode';
     import { appState } from '../../../stores/socketStore';
-    import { payWithTonConnect } from '../../tma/tonconnect';
+    import { payWithTonConnect } from '../../tma/tonconnect_testnet';
 
     export let isOpen = false;
     const dispatch = createEventDispatcher();
