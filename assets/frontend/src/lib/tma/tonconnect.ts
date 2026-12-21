@@ -1,5 +1,5 @@
 import { TonConnectUI } from '@tonconnect/ui';
-import { beginCell, toNano, Address } from '@ton/core';
+import { beginCell, toNano, Address, Cell } from '@ton/core';
 
 const MANIFEST_URL = "https://62.133.62.80.sslip.io/tonconnect-manifest.json";
 const RECIPIENT_ADDR = "UQAs4p2whFgciRV2X_Lqwt8omTDYRyvTYQVOjiok6Kv_udSx";
@@ -56,32 +56,39 @@ async function getUserJettonWalletAddress(userAddress: string): Promise<string> 
     const userAddr = Address.parse(userAddress).toString({ urlSafe: true });
     const masterAddr = Address.parse(USDT_MASTER_ADDRESS).toString({ urlSafe: true });
 
-    const url = `https://tonapi.io/v2/accounts/${userAddr}/jettons/${masterAddr}`;
-
-    const response = await fetch(url, {
-        headers: {
-            'Authorization': `Bearer ${TONAPI_KEY}`,
-            'Accept': 'application/json'
-        }
+    // Вызываем get_wallet_address на контракте USDT-мастера
+    const response = await fetch('https://toncenter.com/api/v2/runGetMethod', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            address: masterAddr,
+            method: 'get_wallet_address',
+            stack: [
+                ['slice', beginCell().storeAddress(Address.parse(userAddr)).endCell().toBoc().toString('base64')]
+            ]
+        })
     });
 
     if (!response.ok) {
-        const errorText = await response.text();
-        console.error('TonAPI Error:', response.status, errorText);
-
-        if (response.status === 404) {
-            throw new Error('USDT-кошелек не найден. Убедитесь, что на балансе есть USDT.');
-        }
-        throw new Error(`Ошибка TonAPI: ${response.status}`);
+        throw new Error(`TonCenter HTTP ${response.status}`);
     }
 
     const data = await response.json();
-
-    if (!data.wallet_address?.address) {
-        throw new Error('Адрес USDT-кошелька не найден в ответе API.');
+    if (!data.ok) {
+        throw new Error(`TonCenter error: ${JSON.stringify(data)}`);
     }
 
-    return Address.parse(data.wallet_address.address).toString({ bounceable: true });
+    // В ответе stack[0] — это адрес jetton-кошелька в формате slice
+    const first = data.result?.stack?.[0];
+    if (!first || first[0] !== 'slice') {
+        throw new Error('Не удалось получить адрес jetton-кошелька');
+    }
+
+    const cell = Cell.fromBase64(first[1].bytes);
+    const addr = cell.beginParse().loadAddress();
+    if (!addr) throw new Error('Пустой адрес в ответе');
+
+    return addr.toString({ bounceable: true, urlSafe: true });
 }
 
 export async function payWithTonConnect(amountUsdt: number, orderId: string) {
