@@ -1,6 +1,5 @@
 import { TonConnectUI } from '@tonconnect/ui';
 import { Address, beginCell, toNano } from '@ton/core';
-import { TonClient } from '@ton/ton';
 
 const MANIFEST_URL = 'https://62.133.62.80.sslip.io/tonconnect-manifest.json';
 const JETTON_MASTER = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs'; // USDT mainnet
@@ -9,22 +8,12 @@ const RECIPIENT = 'UQAs4p2whFgciRV2X_Lqwt8omTDYRyvTYQVOjiok6Kv_udSx';
 const NETWORK = '-239'; // mainnet
 
 let tonConnectUI: TonConnectUI | null = null;
-let tonClient: TonClient | null = null;
 
 function getUI(): TonConnectUI {
     if (!tonConnectUI) {
         tonConnectUI = new TonConnectUI({ manifestUrl: MANIFEST_URL });
     }
     return tonConnectUI;
-}
-
-function getClient(): TonClient {
-    if (!tonClient) {
-        tonClient = new TonClient({
-            endpoint: 'https://toncenter.com/api/v2/jsonRPC',
-        });
-    }
-    return tonClient;
 }
 
 async function ensureConnected(ui: TonConnectUI): Promise<string> {
@@ -61,15 +50,41 @@ async function ensureConnected(ui: TonConnectUI): Promise<string> {
     });
 }
 
+// Официальный формат TonCenter v2: ['tvm.Slice', base64BoC]
 async function resolveJettonWalletAddress(master: string, owner: string): Promise<string> {
-    const client = getClient();
-    const result = await client.runMethod(
-        Address.parse(master),
-        'get_wallet_address',
-        [{ type: 'slice', cell: beginCell().storeAddress(Address.parse(owner)).endCell() }]
-    );
-    const walletAddress = result.stack.readAddress();
-    return walletAddress.toString({ urlSafe: true, bounceable: true });
+    const ownerSlice = beginCell()
+        .storeAddress(Address.parse(owner))
+        .endCell()
+        .toBoc()
+        .toString('base64');
+
+    const res = await fetch('https://toncenter.com/api/v2/runGetMethod', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            address: master,
+            method: 'get_wallet_address',
+            stack: [['tvm.Slice', ownerSlice]],
+        }),
+    });
+
+    if (!res.ok) {
+        throw new Error(`TonCenter HTTP ${res.status}: ${await res.text()}`);
+    }
+
+    const data = await res.json();
+    if (!data.ok) {
+        throw new Error(`TonCenter error: ${JSON.stringify(data)}`);
+    }
+
+    const first = data.result?.stack?.[0];
+    if (!first || first[0] !== 'slice') {
+        throw new Error('Не удалось прочитать адрес jetton-кошелька из ответа');
+    }
+
+    // В ответе first[1].bytes — base64 BoC
+    const addr = Address.parse(first[1].bytes);
+    return addr.toString({ urlSafe: true, bounceable: true });
 }
 
 export async function payWithTonConnect(amountUsdt: number, orderId: string) {
@@ -79,28 +94,24 @@ export async function payWithTonConnect(amountUsdt: number, orderId: string) {
 
     const ui = getUI();
     const sender = await ensureConnected(ui);
-
     const userJettonWallet = await resolveJettonWalletAddress(JETTON_MASTER, sender);
 
-    // USDT: 6 decimals, не toNano
     const jettonAmount = BigInt(Math.round(amountUsdt * 10 ** JETTON_DECIMALS));
 
-    // forward_payload: комментарий с orderId (TEP-74, Either Cell ^Cell)
     const commentCell = beginCell()
         .storeUint(0, 32)
         .storeStringTail(orderId)
         .endCell();
 
-    // TEP-74 transfer#0f8a7ea5 body — строго по официальному примеру
     const transferBody = beginCell()
-        .storeUint(0x0f8a7ea5, 32)          // transfer op
-        .storeUint(0n, 64)                  // query_id
-        .storeCoins(jettonAmount)           // jetton amount
+        .storeUint(0x0f8a7ea5, 32)
+        .storeUint(0n, 64)
+        .storeCoins(jettonAmount)
         .storeAddress(Address.parse(RECIPIENT))
-        .storeAddress(Address.parse(sender)) // response_destination
-        .storeBit(0)                        // custom_payload: none
-        .storeCoins(1n)                     // forward_gram_amount: 1 nanogram
-        .storeBit(1)                        // forward_payload: as ref
+        .storeAddress(Address.parse(sender))
+        .storeBit(0)
+        .storeCoins(1n)
+        .storeBit(1)
         .storeRef(commentCell)
         .endCell()
         .toBoc()
@@ -110,8 +121,8 @@ export async function payWithTonConnect(amountUsdt: number, orderId: string) {
         validUntil: Math.floor(Date.now() / 1000) + 600,
         network: NETWORK,
         messages: [{
-            address: userJettonWallet,       // jetton wallet пользователя
-            amount: toNano('0.05').toString(), // GRAM на выполнение
+            address: userJettonWallet,
+            amount: toNano('0.05').toString(),
             payload: transferBody,
         }],
     });
