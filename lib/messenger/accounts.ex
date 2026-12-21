@@ -195,6 +195,12 @@ defmodule Messenger.Accounts do
     |> Repo.insert()
   end
 
+  def create_ton_invoice(attrs) do
+    %Payment{}
+    |> Payment.changeset(attrs)
+    |> Repo.insert()
+  end
+
   def payment_update(%Payment{} = payment, attrs) do
     payment
     |> Payment.changeset(attrs)

@@ -38,6 +38,9 @@ export function registerPaymentListeners(channel: Channel) {
 // ДЕЙСТВИЯ ПЛАТЕЖЕЙ
 // ============================================================================
 
+// ============================================================================
+// ----------------------- Прием платежа через ClusterPay ---------------------
+// ============================================================================
 export function createPaymentInvoice(amount: number, network: string) {
     update(state => ({
         ...state,
@@ -53,6 +56,53 @@ export function createPaymentInvoice(amount: number, network: string) {
         }));
         return;
     }
+
+    pushRequest.receive('error', (resp: any) => {
+        update(state => ({
+            ...state,
+            payment: {
+                ...state.payment,
+                status: 'failed',
+                error: resp.message || 'Не удалось создать инвойс',
+            },
+        }));
+    });
+}
+
+// ============================================================================
+// ----------------------- Прием платежа через Ton Connect --------------------
+// ============================================================================
+export function createTonInvoice(amount: number) {
+    update(state => ({
+        ...state,
+        payment: { ...state.payment, status: 'creating', error: null, data: null },
+    }));
+
+    const pushRequest = send('user:click_create_ton_invoice', { amount });
+
+    if (!pushRequest) {
+        update(state => ({
+            ...state,
+            payment: { ...state.payment, status: 'failed', error: 'Соединение с сервером потеряно' },
+        }));
+        return;
+    }
+
+    pushRequest.receive('ok', (resp: any) => {
+        update(state => ({
+            ...state,
+            payment: {
+                ...state.payment,
+                status: 'waiting',
+                data: {
+                    order_id: resp.order_id,
+                    amount: amount,
+                    asset: 'USDT'
+                },
+                error: null
+            },
+        }));
+    });
 
     pushRequest.receive('error', (resp: any) => {
         update(state => ({

@@ -12,7 +12,13 @@ import {
     sendImageToTelegram,
     sendMessageWithImage
 } from './sockets/chat';
-import {registerPaymentListeners, createPaymentInvoice, resetPaymentState, refreshUserBalance} from './sockets/payment';
+import {
+    registerPaymentListeners,
+    createPaymentInvoice,
+    resetPaymentState,
+    refreshUserBalance,
+    createTonInvoice
+} from './sockets/payment';
 import { goBack, goTo, requestDataForScreen } from './sockets/nav';
 
 export type { AppState, NavigationNode } from './sockets/types';
@@ -45,6 +51,7 @@ export const appState = {
 
     // --- Платежи ---
     createPaymentInvoice,
+    createTonInvoice,
     resetPaymentState,
     refreshUserBalance,
 

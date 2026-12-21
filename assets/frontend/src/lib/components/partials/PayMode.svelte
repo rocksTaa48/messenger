@@ -150,8 +150,27 @@
         if (currentMethod === 'tonconnect') {
             step = 'processing_ton';
             try {
-                await payWithTonConnect(amount);
-                appState.send('payment:ton_initiated', { amount, asset: 'USDT' });
+                // Создаем инвойс на бэке
+                appState.createTonInvoice(amount);
+
+                // Бэк должен вернуть order_id
+                await new Promise<void>((resolve, reject) => {
+                    const unsubscribe = appState.subscribe((state) => {
+                        if (state.payment.status === 'waiting' && state.payment.data?.order_id) {
+                            unsubscribe();
+                            resolve();
+                        } else if (state.payment.status === 'failed') {
+                            unsubscribe();
+                            reject(new Error(state.payment.error || 'Ошибка создания инвойса'));
+                        }
+                    });
+                });
+
+                const orderId = $appState.payment.data.order_id;
+
+                // Вызываем TonConnect с order_id
+                await payWithTonConnect(amount, orderId);
+
                 step = 'success';
             } catch (error: any) {
                 errorMessage = error.message || 'Ошибка при оплате';

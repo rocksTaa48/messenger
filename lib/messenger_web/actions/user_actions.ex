@@ -169,4 +169,33 @@ defmodule MessengerWeb.Actions.UserActions do
     end
   end
 
+  def handle_in("click_create_ton_invoice", %{"amount" => amount}, socket) do
+    current_user = socket.assigns.current_user
+    custom_id = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
+
+    case Accounts.create_ton_invoice(%{
+      user_id: current_user.id,
+      provider: "ton_connect",
+      amount_original: amount,
+      currency_original: "USDT",
+      amount_credits: CreditConverter.usd_to_credits_raw(amount),
+      status: "pending",
+      external_order_id: custom_id,
+      metadata: %{
+        "method" => "ton_connect"
+      }
+    }) do
+      {:ok, payment} ->
+        # возвращаем order_id фронту
+        {:reply, {:ok, %{
+          order_id: payment.external_order_id,
+          payment_id: payment.id,
+          amount: amount
+        }}, socket}
+
+      {:error, changeset} ->
+        {:reply, {:error, %{message: "Database ошибка создания инвойса"}}, socket}
+    end
+  end
+
 end
