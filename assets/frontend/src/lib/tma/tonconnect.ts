@@ -1,6 +1,7 @@
 import { TonConnectUI } from '@tonconnect/ui';
 import { beginCell, toNano, Address } from '@ton/core';
 
+// ⚠️ ИСПРАВЛЕНО: Должен быть полный путь к JSON файлу, а не просто домен
 const MANIFEST_URL = "https://62.133.62.80.sslip.io/tonconnect-manifest.json";
 const RECIPIENT_ADDR = "UQAs4p2whFgciRV2X_Lqwt8omTDYRyvTYQVOjiok6Kv_udSx";
 const USDT_MASTER_ADDRESS = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs";
@@ -26,7 +27,6 @@ async function ensureConnected(ui: TonConnectUI): Promise<string> {
     }
 
     return new Promise((resolve, reject) => {
-        // Подписываемся на изменение статуса подключения
         const unsubscribe = ui.onStatusChange((wallet) => {
             if (wallet && wallet.account) {
                 unsubscribe();
@@ -35,7 +35,6 @@ async function ensureConnected(ui: TonConnectUI): Promise<string> {
             }
         });
 
-        // Подписываемся на закрытие модального окна без подключения
         const unsubscribeModal = ui.onModalStateChange((state) => {
             if (state.status === 'closed' && !ui.connected) {
                 unsubscribe();
@@ -53,28 +52,52 @@ async function ensureConnected(ui: TonConnectUI): Promise<string> {
 }
 
 async function getUserJettonWalletAddress(userAddress: string): Promise<string> {
-    // Приводим raw-адрес (0:...) от TonConnect к стандартному виду
-    const formattedUserAddr = Address.parse(userAddress).toString();
-    const url = `https://tonapi.io{encodeURIComponent(formattedUserAddr)}/jettons/${encodeURIComponent(USDT_MASTER_ADDRESS)}`;
+    const formattedUserAddr = Address.parse(userAddress).toString({ bounceable: true });
 
-    const response = await fetch(url);
+    // Запрос через TonAPI
+    try {
+        const tonApiUrl = `https://tonapi.io/v2/accounts/${encodeURIComponent(formattedUserAddr)}/jettons/${encodeURIComponent(USDT_MASTER_ADDRESS)}`;
+        const response = await fetch(tonApiUrl);
 
-    if (response.status === 404) {
-        throw new Error('На вашем кошельке не найден баланс USDT');
+        if (response.status === 404) {
+            throw new Error('NO_USDT_WALLET');
+        }
+        if (response.ok) {
+            const data = await response.json();
+            const walletAddr = data?.wallet_address?.address;
+            if (walletAddr) {
+                return Address.parse(walletAddr).toString({ bounceable: true });
+            }
+        }
+    } catch (err: any) {
+        if (err?.message === 'NO_USDT_WALLET' || err?.message?.includes('fetch')) {
+            throw new Error('На вашем кошельке отсутствует USDT или нет подключения к сети');
+        }
     }
-    if (!response.ok) {
-        throw new Error(`Ошибка сети TON при получении адреса кошелька (${response.status})`);
+
+    // Резервный запрос через Toncenter API v3
+    try {
+        const toncenterUrl = `https://toncenter.com/api/v3/account_jettons?address=${encodeURIComponent(formattedUserAddr)}`;
+        const fallbackRes = await fetch(toncenterUrl);
+
+        if (!fallbackRes.ok) {
+            throw new Error(`Ошибка сети TON (${fallbackRes.status})`);
+        }
+
+        const fallbackData = await fallbackRes.json();
+        // Ищем именно USDT среди всех жетонов пользователя
+        const usdtWallet = fallbackData?.jetton_wallets?.find(
+            (w: any) => w.jetton.master_address === USDT_MASTER_ADDRESS
+        );
+
+        if (!usdtWallet) {
+            throw new Error('На вашем кошельке отсутствует USDT');
+        }
+
+        return Address.parse(usdtWallet.address).toString({ bounceable: true });
+    } catch (err) {
+        throw new Error('Не удалось получить адрес USDT-кошелька. Проверьте подключение к интернету.');
     }
-
-    const data = await response.json();
-    const walletAddr = data?.wallet_address?.address;
-
-    if (!walletAddr) {
-        throw new Error('Не удалось определить адрес USDT-кошелька отправителя');
-    }
-
-    // Возвращаем адрес в bounceable-формате для отправки транзакции
-    return Address.parse(walletAddr).toString({ bounceable: true });
 }
 
 export async function payWithTonConnect(amountUsdt: number, orderId: string) {
@@ -88,27 +111,27 @@ export async function payWithTonConnect(amountUsdt: number, orderId: string) {
     // Узнаем персональный Jetton Wallet (USDT) отправителя
     const userJettonWallet = await getUserJettonWalletAddress(userAddress);
 
-    // Переводим USDT в минимальные единицы (6 знаков после запятой)
+    // Переводим USDT в минимальные единицы (6 знаков)
     const amountNano = BigInt(Math.round(amountUsdt * 1_000_000));
     const recipientAddr = Address.parse(RECIPIENT_ADDR);
     const userAddr = Address.parse(userAddress);
 
-    // Формируем комментарий (32 нулевых бита + текст orderId)
+    // Комментарий с orderId (opcode 0 для текста)
     const forwardPayload = beginCell()
         .storeUint(0, 32)
         .storeStringTail(orderId)
         .endCell();
 
-    // Стандартное тело сообщения TEP-74 jetton_transfer
+    // Тело сообщения TEP-74 jetton_transfer
     const body = beginCell()
         .storeUint(0xf8a7ea5, 32)       // op::jetton_transfer
         .storeUint(0, 64)               // query_id
         .storeCoins(amountNano)         // сумма USDT
         .storeAddress(recipientAddr)    // кому (ваш кошелек)
-        .storeAddress(userAddr)         // куда вернуть остаток газа (excess)
+        .storeAddress(userAddr)         // куда вернуть остаток газа
         .storeBit(0)                    // custom_payload = null
-        .storeCoins(toNano('0.01'))     // forward_ton_amount для уведомления о комментарии
-        .storeBit(1)                    // forward_payload передается в ref-ячейке
+        .storeCoins(toNano('0.01'))     // forward_ton_amount (достаточно для активации/коммента)
+        .storeBit(1)                    // forward_payload в ref-ячейке
         .storeRef(forwardPayload)
         .endCell();
 
@@ -116,8 +139,8 @@ export async function payWithTonConnect(amountUsdt: number, orderId: string) {
         validUntil: Math.floor(Date.now() / 1000) + 300,
         messages: [
             {
-                address: userJettonWallet,
-                amount: toNano('0.06').toString(),
+                address: userJettonWallet, // Отправляем на личный кошелек пользователя
+                amount: toNano('0.06').toString(), // ~0.06 TON на газ (стандарт для jetton transfer)
                 payload: body.toBoc().toString('base64'),
             },
         ],
