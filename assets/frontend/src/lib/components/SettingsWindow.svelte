@@ -22,6 +22,11 @@
 
   function handleConfirmResetHints() {
     localStorage.removeItem('tma_dismissed_hints');
+    Object.keys(localStorage).forEach((key) => {
+      if (key.startsWith('ton-connect')) {
+        localStorage.removeItem(key);
+      }
+    });
     location.reload();
   }
 
