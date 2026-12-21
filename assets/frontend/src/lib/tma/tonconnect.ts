@@ -5,7 +5,7 @@ const MANIFEST_URL = "https://62.133.62.80.sslip.io/tonconnect-manifest.json";
 const RECIPIENT_ADDR = "UQAs4p2whFgciRV2X_Lqwt8omTDYRyvTYQVOjiok6Kv_udSx";
 const USDT_MASTER_ADDRESS = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs";
 
-const TONAPI_KEY = "ВСТАВЬ_СЮДА_СВОЙ_ТОКЕН_ИЗ_CONSOLE_TONAPI_IO";
+const TONAPI_KEY = "AEZNBMJTHO3KZ7QAAAANO57475MQTL2RRTBFBTK4KISX3T6VT34TUSRR7ZG2SVZFUALP2TI";
 
 let tonConnectUI: TonConnectUI | null = null;
 
