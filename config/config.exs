@@ -24,6 +24,16 @@ config :messenger, MessengerWeb.Endpoint,
 
 config :messenger, Messenger.Mailer, adapter: Swoosh.Adapters.Local
 
+config :messenger, Oban, engine: Oban.Engines.Basic, repo: Messenger.Repo,
+       queues: [default: 10, payments: 5],
+                         plugins: [
+                           {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7}, # удалять старые выполненные джобы старше 7 дней
+                           {Oban.Plugins.Cron,
+                             crontab: [
+                               {"*/5 * * * *", Messenger.Accounts.TonScanCron} # запускаем обзор повисших платежей раз в N минут
+                             ]}
+                         ]
+
 # Configure esbuild (the version is required)
 config :esbuild,
   version: "0.25.4",

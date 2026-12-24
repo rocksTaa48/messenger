@@ -14,6 +14,17 @@ if config_env() in [:dev, :prod] do
   db_port = System.get_env("DB_PORT")
   db_poolsize = System.get_env("DB_POOLSIZE")
 
+  ton_api_key = System.get_env("TON_API_KEY")
+  ton_wallet_address = System.get_env("TON_WALLET_ADDRESS")
+  ton_master_usdt_address = System.get_env("TON_MASTER_USDT_ADDRESS")
+
+  config :messenger, :ton_payments,
+         base: "https://testnet.tonapi.io",   # прод: "https://tonapi.io",
+         key: ton_api_key,
+         master: ton_master_usdt_address,
+         wallet: ton_wallet_address
+
+
   # Задаем конфиг для AI-провайдера(ов)
   config :messenger, :ai_providers,
          openrouter_api_key: openrouter_api_key

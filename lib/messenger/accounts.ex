@@ -195,6 +195,9 @@ defmodule Messenger.Accounts do
     |> Repo.insert()
   end
 
+  @doc"""
+  Создание инвойса для TON
+  """
   def create_ton_invoice(attrs) do
     %Payment{}
     |> Payment.changeset(attrs)
@@ -213,6 +216,25 @@ defmodule Messenger.Accounts do
     |> Repo.one()
   end
 
+  @doc"""
+  Получаем Payment
+  """
+  def get_payment(payment_id) do
+    case Repo.get(Payment, payment_id) do
+      nil ->
+        {:error, :not_found}
+      payment ->
+        payment
+    end
+  end
+
+  def get_stuck_payments do
+    statuses = ["pending", "processing", "expired"]
+    Payment
+    |> where([p], p.status in ^statuses)
+    |> where([p], p.inserted_at > ago(24, "hour"))
+    |> Repo.all()
+  end
 
   @doc """
   Ебейшая атомарная функция, создается при ответе от модели, сразу выполняя весь процесс от записи
@@ -562,6 +584,65 @@ defmodule Messenger.Accounts do
         %Balance{available_credits: balance} = get_user_balance(user_id)
         message_id = get_in(existing.metadata || %{}, ["message_id"])
         {balance, message_id}
+    end
+  end
+
+  # ══════════════════════════════════════════════════════════════
+  # Зачисление баланса пользователю
+  # ══════════════════════════════════════════════════════════════
+
+  def crypto_payment_complete(payment, event, credits, received_usdt) do
+    Multi.new()
+    |> Multi.run(:locked, fn repo, _ ->
+      case repo.one(from p in Payment, where: p.id == ^payment.id, lock: "FOR UPDATE") do
+        %Payment{status: state} = fresh when state in ["pending", "processing", "expired"] ->
+          {:ok, fresh}
+
+        _ ->
+          {:error, :already_done}
+      end
+    end)
+    |> Multi.update(:payment, fn %{locked: fresh} ->
+      Payment.changeset(fresh, %{
+        status: "completed",
+        amount_credits: credits,
+        amount_original: received_usdt,
+        tx_hash: event["event_id"]
+      })
+    end)
+    |> Multi.insert(:ledger, fn %{locked: fresh} ->
+      Ledger.changeset(%{
+        user_id: fresh.user_id,
+        payment_id: fresh.id,
+        amount_credits: credits,
+        type: "top_up",
+        description: "Incoming payment",
+        metadata: %{
+          "tx_hash" => event["event_id"],
+          "amount_original" => Decimal.to_string(received_usdt),
+          "network" => fresh.metadata["network"]
+        }
+      })
+    end)
+    |> Multi.run(:credit, fn repo, %{locked: fresh} ->
+      add_credits(repo, fresh.user_id, credits)
+    end)
+    |> Repo.transaction()
+  end
+
+  defp add_credits(repo, user_id, %Decimal{} = amount_credits) do
+    query =
+      from(b in Balance,
+        where: b.user_id == ^user_id,
+        select: b.available_credits
+      )
+
+    case repo.update_all(query, inc: [available_credits: amount_credits]) do
+      {1, [new_balance]} ->
+        {:ok, new_balance}
+
+      {0, _} ->
+        {:error, :balance_not_found}
     end
   end
 

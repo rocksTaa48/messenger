@@ -12,7 +12,7 @@ defmodule Messenger.Accounts.Payment do
     field :status, :string
     field :metadata, :map
     belongs_to :user, Messenger.Accounts.User
-
+    has_one :ledger, Messenger.Accounts.Ledger
     timestamps(type: :utc_datetime)
   end
 

@@ -10,7 +10,7 @@ const TRANSACTION_TIMEOUT = 600; // 10 минут
 
 const TONAPI_BASE = 'https://tonapi.io/v2';
 const TONAPI_KEY: string = import.meta.env.VITE_TONAPI_KEY ?? 'AEZNBMJTHO3KZ7QAAAANO57475MQTL2RRTBFBTK4KISX3T6VT34TUSRR7ZG2SVZFUALP2TI';
-const TWA_RETURN_URL = 'https://t.me/<your_bot>/<your_app>'; // возврат в TMA после подписи
+const TWA_RETURN_URL = 'https://t.me/ka_robot_bot/aichatbot'; // возврат в TMA после подписи
 
 /** Точный парс суммы без float: "12.5" -> 12_500_000n */
 function parseUnits(amount: string | number): bigint {

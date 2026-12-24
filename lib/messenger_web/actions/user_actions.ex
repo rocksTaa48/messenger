@@ -169,7 +169,7 @@ defmodule MessengerWeb.Actions.UserActions do
     end
   end
 
-  def handle_in("click_create_ton_invoice", %{"amount" => amount}, socket) do
+  def handle_in( "click_create_ton_invoice", %{"amount" => amount}, socket) do
     current_user = socket.assigns.current_user
     custom_id = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
 
@@ -182,10 +182,12 @@ defmodule MessengerWeb.Actions.UserActions do
       status: "pending",
       external_order_id: custom_id,
       metadata: %{
-        "method" => "ton_connect"
+        "method" => "ton_connect",
+        "network" => "TON"
       }
     }) do
       {:ok, payment} ->
+        IO.inspect(payment, label: "TON Payment data for frontend")
         # возвращаем order_id фронту
         {:reply, {:ok, %{
           order_id: payment.external_order_id,

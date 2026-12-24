@@ -22,6 +22,8 @@ defmodule Messenger.Application do
           {:size, 25},        # Максимум 25 одновременных стримов
           {:max_overflow, 0}  # Строго не больше 25, лишних ставим в очередь
         ]),
+      {Oban, Application.fetch_env!(:messenger, Oban)},
+
       {Registry, keys: :unique, name: Messenger.AgentRegistry}, # Для поиска по chat_id
 
       {DynamicSupervisor, name: Messenger.BillingSupervisor, strategy: :one_for_one}, # Супервизор биллинга
