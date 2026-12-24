@@ -132,6 +132,7 @@ defmodule Messenger.Accounts.VerifyTonPayment do
   # ==========================================================
 
   defp complete(p, event, jt) do
+    IO.inspect(p, label: "payment_completed!  TON CONNECT")
     received_usdt =
       jt["amount"]
       |> parse_amount()
@@ -172,5 +173,5 @@ defmodule Messenger.Accounts.VerifyTonPayment do
 
   defp expired?(p), do: DateTime.diff(DateTime.utc_now(), p.inserted_at) > @ttl
 
-  defp cfg(key), do: Application.fetch_env!(:my_app, :ton_payments) |> Keyword.fetch!(key)
+  defp cfg(key), do: Application.fetch_env!(:messenger, :ton_payments) |> Keyword.fetch!(key)
 end

@@ -1,6 +1,6 @@
 defmodule Messenger.Accounts.TonScanCron do
   alias Messenger.Accounts
-  alias Messenger.VerifyTonPayment
+  alias Messenger.Accounts.VerifyTonPayment
   use Oban.Worker, queue: :payments
   def perform(_job) do
     Accounts.get_stuck_payments()
