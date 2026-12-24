@@ -165,8 +165,15 @@ defmodule Messenger.Accounts.VerifyTonPayment do
       {:error, :locked, :already_done, _} ->
         :ok
 
-      {:error, :ledger, _, _} ->
-        :ok   # unique index на ledger.payment_id рубеж идемпотентности
+      {:error, :ledger, %Ecto.Changeset{} = cs, _} ->
+        if Enum.any?(cs.errors, fn {_, {_, o}} -> is_list(o) and o[:constraint] == :unique end) do
+          :ok                                   # unique-конфликт = уже начислено
+        else
+          {:error, "ledger invalid: #{inspect(cs.errors)}"}
+        end
+
+      {:error, step, reason, _} ->
+        {:error, "multi failed at #{step}: #{inspect(reason)}"}   # :payment / :credit — наружу
     end
   end
 
