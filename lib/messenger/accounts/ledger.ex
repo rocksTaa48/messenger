@@ -22,7 +22,7 @@ defmodule Messenger.Accounts.Ledger do
   def changeset(ledger, attrs) do
     ledger
     |> cast(attrs, [:user_id, :payment_id, :type, :amount_credits, :description, :metadata])
-    |> validate_inclusion(:purpose, [
+    |> validate_inclusion(:type, [
     "charge",
     "refound",
     "adjustment",
