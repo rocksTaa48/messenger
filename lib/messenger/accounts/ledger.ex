@@ -11,7 +11,7 @@ defmodule Messenger.Accounts.Ledger do
     field :amount_credits, :decimal
     field :description, :string
     field :metadata, :map
-    belongs_to :payment_id, Messenger.Accounts.Payment
+    belongs_to :payment, Messenger.Accounts.Payment
     belongs_to :user, Messenger.Accounts.User
 
 
