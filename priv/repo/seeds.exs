@@ -690,10 +690,10 @@ Repo.insert!(%AiProfile{
   is_default: true,
   is_active: true,
   is_public: true,
-  temperature: 0.65,
-  top_p: 0.85,
-  presence_penalty: 0.45,
-  frequency_penalty: 0.65,
+  temperature: 0.75,
+  top_p: 0.90,
+  presence_penalty: 0.15,
+  frequency_penalty: 0.10,
   context_length: 8192,
   max_completion_tokens: 4096, # Ограничиваем бесплатных юзеров
   prompt_id: prompt_smart_chat.id
@@ -709,10 +709,10 @@ Repo.insert!(%AiProfile{
   is_default: true,
   is_active: true,
   is_public: true,
-  temperature: 0.7,
-  top_p: 0.85,
-  presence_penalty: 0.45,
-  frequency_penalty: 0.65,
+  temperature: 0.75,
+  top_p: 0.90,
+  presence_penalty: 0.15,
+  frequency_penalty: 0.10,
   context_length: 65536,
   max_completion_tokens: 65536, # Премиум может генерировать длинные ответы
   prompt_id: prompt_smart_chat.id
@@ -745,10 +745,10 @@ Repo.insert!(%AiProfile{
   is_default: true,
   is_active: true,
   is_public: false,
-  temperature: 0.3,
+  temperature: 0.35,
   top_p: 0.7,
-  presence_penalty: 0.35,
-  frequency_penalty: 0.35,
+  presence_penalty: 0.20,
+  frequency_penalty: 0.15,
   context_length: 8192, # Нужно вместить весь чат
   max_completion_tokens: 2048, # Краткий вывод
   prompt_id: prompt_summary.id
@@ -766,8 +766,8 @@ Repo.insert!(%AiProfile{
   is_public: false,
   temperature: 0.3,
   top_p: 0.7,
-  presence_penalty: 0.35,
-  frequency_penalty: 0.35,
+  presence_penalty: 0.20,
+  frequency_penalty: 0.15,
   context_length: 65536, # Нужно вместить весь чат
   max_completion_tokens: 4096, # Краткий вывод
   prompt_id: prompt_summary.id
@@ -783,10 +783,10 @@ Repo.insert!(%AiProfile{
   is_default: true,
   is_active: true,
   is_public: true,
-  temperature: 0.35,
-  top_p: 0.65,
-  presence_penalty: 0.45,
-  frequency_penalty: 0.65,
+  temperature: 0.55,
+  top_p: 0.75,
+  presence_penalty: 0.15,
+  frequency_penalty: 0.05,
   context_length: 65536,
   max_completion_tokens: 65536, # Премиум может генерировать длинные ответы
   prompt_id: prompt_orchestrator.id

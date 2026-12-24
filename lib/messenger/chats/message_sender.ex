@@ -213,9 +213,10 @@ defmodule Messenger.Chats.MessageSender do
     naming_ai_profile =  AiProfiles.get_default_system_user_ai_profile("naming", current_user.status)
     serialized_ai_profile = Serializer.profile_for_api_serialize(ai_profile)
     overrides = ai_profile |> Map.take([:temperature, :top_p, :presence_penalty, :frequency_penalty])
+    ai_model = AiProfiles.get_default_system_ai_model("orchestrator")
 
     complete_attrs = %{
-      "ai_model" => AiProfiles.get_default_system_ai_model("orchestrator"),
+      "ai_model_id" => ai_model.id,
       "chat_id" => chat_id,
       "content" => content,
       "overrides" => overrides,
@@ -252,7 +253,7 @@ defmodule Messenger.Chats.MessageSender do
 
         CreateOrchestratorMessage.start_generation(current_user, %{
           "chat_id" => chat.id,
-          "ai_model" => AiProfiles.get_default_system_ai_model("orchestrator"), # AI_MODEL больше не нужна! Провести рефакторинг!
+          "ai_model" => ai_model,
           "ai_profile" => serialized_ai_profile,
           "image_ai_model" => image_ai_model,
           "image_overrides" => image_overrides,
