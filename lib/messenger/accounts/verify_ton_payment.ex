@@ -132,7 +132,11 @@ defmodule Messenger.Accounts.VerifyTonPayment do
   # ==========================================================
 
   defp complete(p, event, jt) do
-    IO.inspect(p, label: "payment_completed!  TON CONNECT")
+    IO.inspect(p, label: "payment_completed!  OLD PAYMENT")
+    IO.inspect(jt, label: "payment_completed!  JETTON")
+    IO.inspect(event, label: "payment_completed!  EVENT")
+
+
     received_usdt =
       jt["amount"]
       |> parse_amount()
