@@ -22,6 +22,8 @@ services:
       - CLUSTERPAY_API_KEY=${CLUSTERPAY_API_KEY}
       - CLUSTERPAY_BASE_URL=${CLUSTERPAY_BASE_URL}
       - TON_API_KEY=${TON_API_KEY}
+      - TON_WALLET_ADDRESS=${TON_WALLET_ADDRESS}
+      - TON_MASTER_USDT_ADDRESS=${TON_MASTER_USDT_ADDRESS}
     depends_on:
       - postgres
     volumes:
