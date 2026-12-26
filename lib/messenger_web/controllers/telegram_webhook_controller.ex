@@ -25,7 +25,7 @@ defmodule MessengerWeb.TelegramWebhookController do
   # -- pre_checkout_query: подтвердить или отклонить платёж --
   # ==========================================================
   defp handle_pre_checkout(%{"id" => query_id, "invoice_payload" => payload, "total_amount" => amount}) do
-    case Accounts.get_payment_by_order_id(payload) do
+    case Accounts.get_payment_via_order_id(payload) do
       nil ->
         reject_checkout(query_id, "Инвойс не найден")
       payment ->
