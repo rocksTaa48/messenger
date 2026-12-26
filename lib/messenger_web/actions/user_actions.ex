@@ -247,6 +247,54 @@ defmodule MessengerWeb.Actions.UserActions do
     end
   end
 
+  def handle_in("click_create_stars_invoice", params, socket) do
+    with {:ok, %{stars: stars}} <- Accounts.PayloadParams.build(params) do
+      current_user = socket.assigns.current_user
+      custom_id = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
+
+      usd_amount = CreditConverter.stars_to_usd(stars)
+
+      case Accounts.create_invoice(%{
+        user_id: current_user.id,
+        provider: "telegram_stars",
+        amount_original: stars,
+        currency_original: "XTR",
+        amount_credits: CreditConverter.usd_to_credits_raw(usd_amount),
+        status: "pending",
+        external_order_id: custom_id,
+        metadata: %{
+          "method" => "telegram_stars",
+          "network" => "XTR",
+          "amount_usd" => usd_amount
+        }
+      }) do
+        {:ok, payment} ->
+          case create_telegram_invoice(stars, custom_id) do
+            {:ok, invoice_link} ->
+              {:reply, {:ok, %{
+                order_id: payment.external_order_id,
+                payment_id: payment.id,
+                invoice_link: invoice_link,
+                stars: stars
+              }}, socket}
+
+            {:error, reason} ->
+              {:reply, {:error, %{message: "Ошибка создания инвойса: #{reason}"}}, socket}
+          end
+
+        {:error, _changeset} ->
+          {:reply, {:error, %{message: "Database ошибка создания инвойса"}}, socket}
+      end
+    else
+      {:error, %Ecto.Changeset{} = changeset} ->
+        message = Ecto.Changeset.traverse_errors(changeset, fn {msg, _opts} -> msg end)
+                  |> Enum.map(fn {field, errors} -> "#{field}: #{Enum.join(errors, ", ")}" end)
+                  |> Enum.join("; ")
+
+        {:reply, {:error, %{message: message}}, socket}
+    end
+  end
+
   defp create_telegram_invoice(stars, payload) do
     bot_token = Application.get_env(:messenger, :telegram)[:bot_token]
 
@@ -265,8 +313,8 @@ defmodule MessengerWeb.Actions.UserActions do
       {:ok, %Req.Response{status: 200, body: %{"ok" => true, "result" => link}}} ->
         {:ok, link}
 
-      {:ok, %Req.Response{status: _, body: %{"description" => err}}} ->
-        {:error, err}
+      {:ok, %Req.Response{status: _, body: %{"description" => error}}} ->
+        {:error, error}
 
       {:error, reason} ->
         {:error, inspect(reason)}

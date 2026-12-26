@@ -12,6 +12,7 @@
     let errorMessage = '';
 
     const PACKAGES = [
+        { stars: 5, label: '5 звёзд' },
         { stars: 500, label: '500 звёзд' },
         { stars: 1000, label: '1000 звёзд' },
         { stars: 2500, label: '2500 звёзд' },
@@ -128,10 +129,11 @@
                                 <div class="flex-1 min-w-0">
                                     <div class="text-[16px] font-semibold text-tg-text">{pkg.label}</div>
                                     <div class="text-[12px] text-tg-hint mt-0.5">
-                                        {pkg.stars === 500 ? 'Стартовый пакет' :
-                                            pkg.stars === 1000 ? 'Популярный выбор' :
-                                                pkg.stars === 2500 ? 'Выгодно' :
-                                                    pkg.stars === 5000 ? 'Оптимально' : 'Максимум'}
+                                        {pkg.stars === 5 ? 'Тестовый пакет' :
+                                            pkg.stars === 500 ? 'Стартовый пакет' :
+                                                pkg.stars === 1000 ? 'Популярный выбор' :
+                                                    pkg.stars === 2500 ? 'Выгодно' :
+                                                        pkg.stars === 5000 ? 'Оптимально' : 'Максимум'}
                                     </div>
                                 </div>
                             </button>
