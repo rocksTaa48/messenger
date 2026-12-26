@@ -652,7 +652,7 @@ defmodule Messenger.Accounts do
       })
     end)
     |> Multi.insert(:ledger, fn %{locked: fresh} ->
-      Ledger.changeset(%{
+      Ledger.changeset(%Ledger{}, %{
         user_id: fresh.user_id,
         payment_id: fresh.id,
         amount_credits: credits,
