@@ -1,7 +1,7 @@
 defmodule Messenger.Accounts.VerifyTonPayment do
   @moduledoc """
   Поллит TonAPI, ищет входящий JettonTransfer с comment == external_order_id.
-  Начисляем ФАКТ с блокчейна: кредиты от пришедшей суммы, не от инвойса.
+  Начисляем фактическое значение из блокчейна: кредиты от пришедшей суммы, не от инвойса.
   """
   use Oban.Worker,
       queue: :payments,
@@ -26,7 +26,7 @@ defmodule Messenger.Accounts.VerifyTonPayment do
   def perform(%Oban.Job{args: %{"payment_id" => id}}) do
     p = Accounts.get_payment(id)
 
-    if p.status in ["pending", "processing", "expired"] do
+    if p.status in ["pending", "processing", "expired"] && p.provider == "ton_connect" do
       case find_incoming_transfer(p) do
         {:ok, event, jt} ->
           complete(p, event, jt)

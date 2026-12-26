@@ -231,6 +231,7 @@ defmodule Messenger.Accounts do
     statuses = ["pending", "processing", "expired"]
     Payment
     |> where([p], p.status in ^statuses)
+    |> where([p], p.provider == "ton_connect")
     |> where([p], p.inserted_at > ago(24, "hour"))
     |> Repo.all()
   end

@@ -30,7 +30,7 @@ defmodule MessengerWeb.TelegramWebhookController do
         reject_checkout(query_id, "Инвойс не найден")
       payment ->
         # Проверяем что сумма совпадает
-        if payment.amount_original == amount do
+        if payment.amount_original == to_decimal(amount) do
           confirm_checkout(query_id)
         else
           reject_checkout(query_id, "Сумма не совпадает")
@@ -110,4 +110,8 @@ defmodule MessengerWeb.TelegramWebhookController do
         IO.warn("Failed to complete stars payment: #{inspect(reason)}")
     end
   end
+  defp to_decimal(%Decimal{} = d), do: d
+  defp to_decimal(nil), do: Decimal.new(0)
+  defp to_decimal(v) when is_integer(v) or is_binary(v), do: Decimal.new(v)
+  defp to_decimal(v) when is_float(v), do: Decimal.from_float(v)
 end
