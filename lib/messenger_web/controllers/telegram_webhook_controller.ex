@@ -30,7 +30,7 @@ defmodule MessengerWeb.TelegramWebhookController do
         reject_checkout(query_id, "Инвойс не найден")
       payment ->
         # Проверяем что сумма совпадает
-        if payment.amount_original == to_decimal(amount) do
+        if  Decimal.equal?(payment.amount_original, to_decimal(amount)) do
           confirm_checkout(query_id)
         else
           reject_checkout(query_id, "Сумма не совпадает")

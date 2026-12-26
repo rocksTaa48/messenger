@@ -227,7 +227,7 @@ defmodule Messenger.Accounts do
     end
   end
 
-  def get_stuck_payments do
+  def get_stuck_ton_payments do
     statuses = ["pending", "processing", "expired"]
     Payment
     |> where([p], p.status in ^statuses)

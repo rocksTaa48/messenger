@@ -30,7 +30,8 @@ config :messenger, Oban, engine: Oban.Engines.Basic, repo: Messenger.Repo,
                            {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7}, # удалять старые выполненные джобы старше 7 дней
                            {Oban.Plugins.Cron,
                              crontab: [
-                               {"*/5 * * * *", Messenger.Accounts.TonScanCron} # запускаем обзор повисших платежей раз в N минут
+                               {"*/5 * * * *", Messenger.Accounts.TonScanCron}, # запускаем обзор повисших платежей TON раз в N минут
+                               {"*/5 * * * *", Messenger.Accounts.ExpireStarsInvoices} # запускаем протухание повисших платежей Stars раз в N минут
                              ]}
                          ]
 
