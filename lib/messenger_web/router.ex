@@ -32,6 +32,15 @@ defmodule MessengerWeb.Router do
     # get "/", PageController, :home
   end
 
+  pipeline :webhook do
+    plug :accepts, ["json"]
+  end
+
+  scope "/webhook", MessengerWeb do
+    pipe_through :webhook
+    post "/telegram", TelegramWebhookController, :handle
+  end
+
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:messenger, :dev_routes) do
     import Phoenix.LiveDashboard.Router

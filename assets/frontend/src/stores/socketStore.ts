@@ -17,7 +17,7 @@ import {
     createPaymentInvoice,
     resetPaymentState,
     refreshUserBalance,
-    createTonInvoice
+    createTonInvoice, createStarsInvoice
 } from './sockets/payment';
 import { goBack, goTo, requestDataForScreen } from './sockets/nav';
 
@@ -51,6 +51,7 @@ export const appState = {
 
     // --- Платежи ---
     createPaymentInvoice,
+    createStarsInvoice,
     createTonInvoice,
     resetPaymentState,
     refreshUserBalance,

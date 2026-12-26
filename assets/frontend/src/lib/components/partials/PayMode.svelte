@@ -4,6 +4,7 @@
     import { fade, slide } from 'svelte/transition';
     import { appState } from '../../../stores/socketStore';
     import { payWithTonConnect } from '../../tma/tonconnect_testnet';
+    import StarsAmountModal from './StarsAmountModal.svelte';
 
     export let isOpen = false;
     const dispatch = createEventDispatcher();
@@ -15,6 +16,9 @@
     let amount: number = 10;
     let amountInput: string = '10';
     let errorMessage: string = '';
+
+    let showStarsModal = false;
+
 
     $: paymentStatus = $appState.payment.status;
 
@@ -46,7 +50,7 @@
         triggerHaptic();
         if (method === 'stars') {
             close();
-            dispatch('pay', { method });
+            showStarsModal = true;
             return;
         }
         currentMethod = method;
@@ -98,6 +102,10 @@
     function triggerHaptic() {
         const tg = (window as any).Telegram?.WebApp;
         if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+    }
+
+    function handleStarsClosed() {
+        showStarsModal = false;
     }
 
     const paymentMethods = [
@@ -217,8 +225,8 @@
                         <div class="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center">
                             <CheckCircle size={32} class="text-green-500" />
                         </div>
-                        <h3 class="text-xl font-bold text-tg-text">Оплата прошла!</h3>
-                        <p class="text-sm text-tg-hint">Средства успешно зачислены на ваш баланс.</p>
+                        <h3 class="text-xl font-bold text-tg-text">Оплата выполнена!</h3>
+                        <p class="text-sm text-tg-hint">Транзакция будет проверена и средства зачислены.</p>
                         <button on:click={close} class="w-full py-3.5 bg-tg-card hover:bg-tg-card-hover border border-tg-border rounded-2xl text-tg-text font-semibold transition active:scale-[0.98]">Закрыть</button>
                     </div>
                 {/if}
@@ -227,6 +235,7 @@
     </div>
 {/if}
 
+<StarsAmountModal isOpen={showStarsModal} on:closed={handleStarsClosed} />
 <style>
     .scrollbar-none::-webkit-scrollbar { display: none; }
     .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }

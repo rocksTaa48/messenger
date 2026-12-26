@@ -25,7 +25,6 @@ defmodule MessengerWeb.Actions.UserActions do
 
   def handle_in("click_save_user_overrides", payload, socket) do
     current_user = socket.assigns.current_user
-    IO.inspect(payload,  label: "PAYLOAD!!!!!!!!")
     with {:ok, data} <- PayloadParams.build(payload),
          {:ok, user} <-
            Accounts.update_user_profile(current_user.id, %{
@@ -73,7 +72,7 @@ defmodule MessengerWeb.Actions.UserActions do
 
 
   @doc"""
-  Вызов инвойса у ClusterPay для оплаты криптой
+  Вызов инвойса у ClusterPay для оплаты криптой !!!Считать пока неактивной!!!
   """
   def handle_in("click_create_invoice", %{"amount" => amount, "network" => network}, socket) do
     current_user = socket.assigns.current_user
@@ -169,11 +168,15 @@ defmodule MessengerWeb.Actions.UserActions do
     end
   end
 
+  # =========================================================================
+  # ---------------------- Создаем TON CONNECT инвойс -----------------------
+  # =========================================================================
+
   def handle_in( "click_create_ton_invoice", %{"amount" => amount}, socket) do
     current_user = socket.assigns.current_user
     custom_id = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
 
-    case Accounts.create_ton_invoice(%{
+    case Accounts.create_invoice(%{
       user_id: current_user.id,
       provider: "ton_connect",
       amount_original: amount,
@@ -199,5 +202,76 @@ defmodule MessengerWeb.Actions.UserActions do
         {:reply, {:error, %{message: "Database ошибка создания инвойса"}}, socket}
     end
   end
+
+  # =========================================================================
+  # -------------------- Создаем Telegram Stars инвойс ----------------------
+  # =========================================================================
+
+  def handle_in( "click_create_stars_invoice", %{"stars" => stars}, socket) do
+    current_user = socket.assigns.current_user
+    custom_id = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
+
+    # Переводм звезды в человекочитаемый формат фиатной валюты USD
+    amount = CreditConverter.stars_to_usd(stars)
+
+    case Accounts.create_invoice(%{
+      user_id: current_user.id,
+      provider: "telegram_stars",
+      amount_original: stars,
+      currency_original: "XTR",
+      amount_credits: CreditConverter.usd_to_credits_raw(amount),
+      status: "pending",
+      external_order_id: custom_id,
+      metadata: %{
+        "method" => "telegram_stars",
+        "network" => "XTR",
+        "amount_with_usd" => amount
+      }
+    }) do
+      {:ok, payment} ->
+        case create_telegram_invoice(stars, custom_id) do
+          {:ok, invoice_link} ->
+            {:reply, {:ok, %{
+              order_id: payment.external_order_id,
+              payment_id: payment.id,
+              invoice_link: invoice_link,
+              stars: stars
+            }}, socket}
+
+          {:error, reason} ->
+            {:reply, {:error, %{message: "Ошибка создания инвойса: #{reason}"}}, socket}
+        end
+
+      {:error, _changeset} ->
+        {:reply, {:error, %{message: "Database ошибка создания инвойса"}}, socket}
+    end
+  end
+
+  defp create_telegram_invoice(stars, payload) do
+    bot_token = Application.get_env(:messenger, :telegram)[:bot_token]
+
+    url = "https://api.telegram.org/bot#{bot_token}/createInvoiceLink"
+
+    body = %{
+      provider_token: "",
+      currency: "XTR",
+      title: "Пополнение баланса",
+      description: "#{stars} звёзд",
+      payload: payload,                # webhook
+      prices: [%{label: "Пакет звёзд", amount: stars}]
+    }
+
+    case Req.post(url, json: body) do
+      {:ok, %Req.Response{status: 200, body: %{"ok" => true, "result" => link}}} ->
+        {:ok, link}
+
+      {:ok, %Req.Response{status: _, body: %{"description" => err}}} ->
+        {:error, err}
+
+      {:error, reason} ->
+        {:error, inspect(reason)}
+    end
+  end
+
 
 end

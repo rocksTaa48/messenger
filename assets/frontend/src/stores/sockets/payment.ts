@@ -37,7 +37,49 @@ export function registerPaymentListeners(channel: Channel) {
 // ============================================================================
 // ДЕЙСТВИЯ ПЛАТЕЖЕЙ
 // ============================================================================
+// ============================================================================
+// --------------------- Прием платежа через Telegram Stars -------------------
+// ============================================================================
 
+export function createStarsInvoice(stars: number) {
+    update(state => ({
+        ...state,
+        payment: { ...state.payment, status: 'creating', error: null, data: null },
+    }));
+
+    const pushRequest = send('user:click_create_stars_invoice', { stars });
+
+    if (!pushRequest) {
+        update(state => ({
+            ...state,
+            payment: { ...state.payment, status: 'failed', error: 'Соединение с сервером потеряно' },
+        }));
+        return;
+    }
+
+    pushRequest.receive('ok', (resp: any) => {
+        update(state => ({
+            ...state,
+            payment: {
+                ...state.payment,
+                status: 'waiting',
+                data: {
+                    order_id: resp.order_id,
+                    invoice_link: resp.invoice_link,
+                    stars: stars,
+                },
+                error: null,
+            },
+        }));
+    });
+
+    pushRequest.receive('error', (resp: any) => {
+        update(state => ({
+            ...state,
+            payment: { ...state.payment, status: 'failed', error: resp.message || 'Ошибка' },
+        }));
+    });
+}
 // ============================================================================
 // ----------------------- Прием платежа через ClusterPay ---------------------
 // ============================================================================

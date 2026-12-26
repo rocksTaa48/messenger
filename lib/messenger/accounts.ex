@@ -185,20 +185,10 @@ defmodule Messenger.Accounts do
     end
   end
 
-
   @doc"""
-  Создание инвойса для ClusterPay
+  Создание инвойса
   """
-  def create_clusterpay_invoice(attrs) do
-    %Payment{}
-    |> Payment.changeset(attrs)
-    |> Repo.insert()
-  end
-
-  @doc"""
-  Создание инвойса для TON
-  """
-  def create_ton_invoice(attrs) do
+  def create_invoice(attrs) do
     %Payment{}
     |> Payment.changeset(attrs)
     |> Repo.insert()
@@ -221,6 +211,15 @@ defmodule Messenger.Accounts do
   """
   def get_payment(payment_id) do
     case Repo.get(Payment, payment_id) do
+      nil ->
+        {:error, :not_found}
+      payment ->
+        payment
+    end
+  end
+
+  def get_payment_via_order_id(order_id) do
+    case Repo.get_by(Payment, external_order_id: order_id) do
       nil ->
         {:error, :not_found}
       payment ->
@@ -630,6 +629,48 @@ defmodule Messenger.Accounts do
     |> Repo.transaction()
   end
 
+  def complete_stars_payment(payment, %{charge_id: charge_id, credits: credits, stars: stars, usd: usd}) do
+    Multi.new()
+    |> Multi.run(:locked, fn repo, _ ->
+      case repo.one(from p in Payment, where: p.id == ^payment.id, lock: "FOR UPDATE") do
+        %Payment{status: s} = fresh when s in ["pending", "expired"] ->
+          {:ok, fresh}
+        _ ->
+          {:error, :already_done}
+      end
+    end)
+    |> Multi.update(:payment, fn %{locked: fresh} ->
+      Payment.changeset(fresh, %{
+        status: "completed",
+        amount_credits: credits,
+        tx_hash: charge_id,
+        metadata: Map.merge(fresh.metadata, %{
+          "stars" => stars,
+          "usd" => usd
+        })
+      })
+    end)
+    |> Multi.insert(:ledger, fn %{locked: fresh} ->
+      Ledger.changeset(%{
+        user_id: fresh.user_id,
+        payment_id: fresh.id,
+        amount_credits: credits,
+        type: "top_up",
+        description: "Stars payment",
+        metadata: %{
+          "tx_hash" => charge_id,
+          "stars" => stars,
+          "usd" => usd,
+          "network" => "XTR"
+        }
+      })
+    end)
+    |> Multi.run(:credit, fn repo, %{locked: fresh} ->
+      add_credits(repo, fresh.user_id, credits)
+    end)
+    |> Repo.transaction()
+  end
+
   defp add_credits(repo, user_id, %Decimal{} = amount_credits) do
     query =
       from(b in Balance,
@@ -645,7 +686,6 @@ defmodule Messenger.Accounts do
         {:error, :balance_not_found}
     end
   end
-
   defp to_decimal(%Decimal{} = d), do: d
   defp to_decimal(nil), do: Decimal.new(0)
   defp to_decimal(v) when is_integer(v) or is_binary(v), do: Decimal.new(v)

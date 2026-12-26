@@ -7,6 +7,7 @@ defmodule Messenger.CreditConverter do
   @credits_per_usd 100
   @credits_scale 2
   @min_credit Decimal.new("0.01")
+  @stars_per_usd Decimal.new("80")
   @default_markup  Decimal.new("0.30")   # 30 %
 
   @doc """
@@ -41,6 +42,15 @@ defmodule Messenger.CreditConverter do
   def credits_to_usd(%Decimal{} = c), do: Decimal.div(c, @credits_per_usd)
   def credits_to_usd(c), do: credits_to_usd(Decimal.new(to_string(c)))
   def to_api(%Decimal{} = d), do: Decimal.to_string(d, :normal)
+
+  @doc """
+  STARS -> USD
+  """
+  def stars_to_usd, do: @stars_per_usd
+  def stars_to_usd(%Decimal{} = stars), do: Decimal.div(stars, @stars_per_usd) |> Decimal.round(0, :ceiling)
+  def stars_to_usd(stars), do: stars_to_usd(Decimal.new(to_string(stars)))
+
+
 
   defp to_decimal(nil), do: Decimal.new(0)
   defp to_decimal(%Decimal{} = d), do: d
