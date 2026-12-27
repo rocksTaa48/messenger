@@ -5,7 +5,7 @@ defmodule Messenger.Chats do
   alias Messenger.Repo
   alias Messenger.Accounts.Transaction
   alias Messenger.Storage
-  alias Messenger.Chats.{Chat, Message, Group, PinnedChat, ChatSummary, ImageSession, ChatImage}
+  alias Messenger.Chats.{Chat, Message, Group, PinnedChat, ChatSummary, ImageSession, ChatImage, DeleteChatImages}
 
   @doc"""
   Функция достает все сообщения из текущего чата пользователя
@@ -389,12 +389,50 @@ defmodule Messenger.Chats do
   end
 
   def remove_chat(chat_id, user_id) do
-    case Repo.get_by(Chat, id: chat_id, user_id: user_id) do
-      nil ->
-        {:error, :not_found}
-      chat ->
-        Repo.delete(chat)
-    end
+    Ecto.Multi.new()
+    |> Ecto.Multi.run(:chat, fn repo, _ ->
+      query =
+        from c in Chat,
+             where: c.id == ^chat_id and c.user_id == ^user_id,
+             lock: "FOR UPDATE"
+
+      case repo.one(query) do
+        nil ->
+          {:error, :not_found}
+
+        chat ->
+          {:ok, chat}
+      end
+    end)
+    |> Ecto.Multi.run(:image_keys, fn repo, %{chat: chat} ->
+      {:ok, fetch_chat_image_keys(repo, chat.id)}
+    end)
+    |> Ecto.Multi.run(:delete_chat, fn repo, %{chat: chat} ->
+      repo.delete(chat)
+    end)
+    |> Ecto.Multi.run(:enqueue_cleanup, fn _repo, %{image_keys: keys} ->
+      if keys == [] do
+        {:ok, :skipped}
+      else
+        Oban.insert(DeleteChatImages.new(%{"keys" => keys}))
+      end
+    end)
+    |> Repo.transaction()
+  end
+
+  defp fetch_chat_image_keys(repo, chat_id) do
+    from(ci in ChatImage,
+      join: m in Message,
+      on: m.id == ci.message_id,
+      where: m.chat_id == ^chat_id,
+      select: {ci.storage_key, ci.thumb_storage_key}
+    )
+    |> repo.all()
+    |> Enum.flat_map(fn {storage_key, thumb_storage_key} ->
+      [storage_key, thumb_storage_key]
+    end)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
   end
 
   @doc"""

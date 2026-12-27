@@ -309,10 +309,10 @@
 
 </script>
 
-<div class="relative flex flex-col h-full w-full bg-tg-bg rounded-[48px] px-1 text-tg-text font-sans border border-tg-hint/15 shadow-2xl overflow-hidden">
+<div class="flex flex-col h-full w-full bg-tg-bg rounded-[48px] px-1 text-tg-text font-sans border border-tg-hint/15 shadow-2xl overflow-hidden">
 
     <!-- ЗАГОЛОВОК ОКНА -->
-    <div class="absolute top-0 inset-x-0 px-2 pt-2 bg-tg-card backdrop-blur-2xl select-none">
+    <div class="px-2 pt-2 select-none">
         <!-- ВЕРХНЯЯ ПАНЕЛЬ: ЗАГОЛОВОК -->
         <div class="flex items-center justify-between h-10">
             <button
@@ -332,7 +332,7 @@
     </div>
 
     <!-- ПРОКРУЧИВАЕМЫЙ КОНТЕЙНЕР С ЧАТАМИ -->
-    <div class="flex-1 overflow-y-auto pt-14 pb-24 scrollbar-none space-y-2 px-2 w-full relative">
+    <div class="flex-1 overflow-y-auto pb-24 scrollbar-none space-y-2 px-2 w-full relative">
 
         <!-- ЛЕНТА ПАПОК -->
         <div class="sticky top-0 z-10 -mx-2 px-1 py-1 mb-2">

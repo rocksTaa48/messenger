@@ -79,6 +79,27 @@ defmodule Messenger.Storage do
     end
   end
 
+  #===========================================================
+  #--------- УДАЛЯЕМ КАРТИНКИ ПО ИХ ИДЕНТИФИКАТОРАМ ----------
+  #===========================================================
+
+  def delete_file(storage_key) when is_binary(storage_key) and storage_key != "" do
+    base = base_dir() |> Path.expand()
+    path = base_dir() |> Path.join(storage_key) |> Path.expand()
+
+    if path != base and String.starts_with?(path, base <> "/") do
+      case File.rm(path) do
+        :ok -> :ok
+        {:error, :enoent} -> :ok
+        {:error, reason} -> {:error, reason}
+      end
+    else
+      {:error, :invalid_storage_key}
+    end
+  end
+
+  def delete_file(_), do: {:error, :invalid_storage_key}
+
   defp check_regular_file(path) do
     if File.regular?(path) do
       :ok
@@ -86,6 +107,8 @@ defmodule Messenger.Storage do
       {:error, {:reference_image_not_found, Path.basename(path)}}
     end
   end
+
+
 
   defp media_type_from_key(key) do
     case Path.extname(key) do

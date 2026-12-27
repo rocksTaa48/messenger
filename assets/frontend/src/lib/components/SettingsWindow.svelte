@@ -181,7 +181,7 @@
 </script>
 
 <div class="flex flex-col h-full w-full bg-tg-bg rounded-[48px] text-tg-text font-sans border border-tg-border shadow-2xl overflow-hidden">
-  <header class="px-3 pt-2 pb-1 bg-tg-bg/75 backdrop-blur-2xl shrink-0">
+  <header class="px-3 pt-2 pb-1 shrink-0">
     <p class="text-[26px] font-semibold tracking-tight">Settings</p>
   </header>
 

@@ -25,7 +25,7 @@ config :messenger, MessengerWeb.Endpoint,
 config :messenger, Messenger.Mailer, adapter: Swoosh.Adapters.Local
 
 config :messenger, Oban, engine: Oban.Engines.Basic, repo: Messenger.Repo,
-       queues: [default: 10, payments: 5],
+       queues: [default: 10, payments: 5, media_cleanup: 10],
                          plugins: [
                            {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7}, # удалять старые выполненные джобы старше 7 дней
                            {Oban.Plugins.Cron,
