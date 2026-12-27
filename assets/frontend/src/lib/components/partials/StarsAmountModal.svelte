@@ -12,7 +12,6 @@
     let errorMessage = '';
 
     const PACKAGES = [
-        { stars: 5, label: '5 звёзд' },
         { stars: 500, label: '500 звёзд' },
         { stars: 1000, label: '1000 звёзд' },
         { stars: 2500, label: '2500 звёзд' },
@@ -122,18 +121,17 @@
                     <div class="space-y-3">
                         {#each PACKAGES as pkg}
                             <button on:click={() => selectPackage(pkg.stars)}
-                                    class="w-full flex items-center gap-4 p-4 rounded-2xl bg-tg-card border border-tg-border hover:bg-tg-card-hover transition-all active:scale-[0.98] text-left">
+                                    class="w-full flex items-center gap-4 px-2 py-3 rounded-2xl bg-tg-card border border-tg-border hover:bg-tg-card-hover transition-all active:scale-[0.95] text-left">
                                 <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 bg-yellow-400/10 border border-yellow-400/20">
                                     <Star size={22} class="text-yellow-400" />
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <div class="text-[16px] font-semibold text-tg-text">{pkg.label}</div>
                                     <div class="text-[12px] text-tg-hint mt-0.5">
-                                        {pkg.stars === 5 ? 'Тестовый пакет' :
-                                            pkg.stars === 500 ? 'Стартовый пакет' :
-                                                pkg.stars === 1000 ? 'Популярный выбор' :
-                                                    pkg.stars === 2500 ? 'Выгодно' :
-                                                        pkg.stars === 5000 ? 'Оптимально' : 'Максимум'}
+                                        {pkg.stars === 500 ? 'Стартовый пакет' :
+                                            pkg.stars === 1000 ? 'Популярный выбор' :
+                                                pkg.stars === 2500 ? 'Выгодно' :
+                                                    pkg.stars === 5000 ? 'Оптимально' : 'Максимум'}
                                     </div>
                                 </div>
                             </button>

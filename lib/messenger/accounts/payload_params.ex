@@ -3,7 +3,7 @@ defmodule Messenger.Accounts.PayloadParams do
   import Ecto.Changeset
 
   @primary_key false
-  @min_stars 5
+  @min_stars 500
   @max_stars 100_000
 
   embedded_schema do
