@@ -73,5 +73,15 @@ if config_env() in [:dev, :prod] do
     pool_size: String.to_integer(db_poolsize),
     socket_options: maybe_ipv6
 
+  if dir = System.get_env("UPLOADS_DIR") do
+    config :messenger, :uploads_dir, dir
+  end
+
+  config :messenger, :storage_impl,
+         case System.get_env("STORAGE_ADAPTER", "local") do
+    "s3" -> Messenger.Storage.S3
+    _ -> Messenger.Storage.Local
+  end
+
   config :messenger, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 end
