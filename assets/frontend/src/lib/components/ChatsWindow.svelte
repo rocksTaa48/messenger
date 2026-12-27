@@ -312,7 +312,7 @@
 <div class="relative flex flex-col h-full w-full bg-tg-bg rounded-[48px] px-1 text-tg-text font-sans border border-tg-hint/15 shadow-2xl overflow-hidden">
 
     <!-- ЗАГОЛОВОК ОКНА -->
-    <div class="absolute top-0 inset-x-0 px-2 pt-2 bg-tg-bg/10 backdrop-blur-2xl select-none">
+    <div class="absolute top-0 inset-x-0 px-2 pt-2 bg-tg-card backdrop-blur-2xl select-none">
         <!-- ВЕРХНЯЯ ПАНЕЛЬ: ЗАГОЛОВОК -->
         <div class="flex items-center justify-between h-10">
             <button
