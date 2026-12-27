@@ -64,7 +64,8 @@ RUN apk add --no-cache \
     vips \
     libjpeg-turbo \
     libpng \
-    libwebp
+    libwebp \
+    su-exec
 
 # Фиксируем рабочую директорию
 WORKDIR /messenger
