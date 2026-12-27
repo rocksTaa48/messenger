@@ -75,16 +75,12 @@ COPY --from=elixir-builder /messenger/_build/prod/rel/messenger ./
 # Копируем скрипт
 COPY entrypoint.sh ./
 
-RUN mkdir -p /messenger/uploads
+RUN mkdir -p /messenger/uploads \
+    && chmod +x entrypoint.sh \
+    && chown -R nobody:root /messenger
 
-# Делаем скрипт исполняемым и отдаем всю папку пользователю nobody
-RUN chmod +x entrypoint.sh && chown -R nobody:root /messenger
-
-# Безопасность: теперь переключаемся на системного пользователя 'nobody'
-USER nobody
-
-# Настраиваем домашнюю директорию для Erlang/Phoenix
+# Старт домашней директории для Erlang/Phoenix под root, entrypoint сбросит привилегии
 ENV HOME=/messenger
 
-# Теперь контейнер при старте выполнит entrypoint.sh
+# Контейнер при старте выполнит entrypoint.sh
 ENTRYPOINT ["./entrypoint.sh"]
