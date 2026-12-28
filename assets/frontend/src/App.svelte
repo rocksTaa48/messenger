@@ -5,6 +5,7 @@
   import { initTMA } from './lib/tma/init';
 
   // COMPONENTS----->
+  import Menu from './lib/components/MenuScreen.svelte';
   import Footer from './lib/components/Footer.svelte';
   import Chats from './lib/components/ChatsWindow.svelte';
   import Messenger from './lib/components/MessengerWindow.svelte';
@@ -99,15 +100,24 @@
   });
 
   // Логика скрытия футера: читаем состояние экрана прямо из локального nav_context
-  $: currentScreen = $appState.nav_context?.screen || 'chats';
+  $: currentScreen = $appState.nav_context?.screen || 'menu';
 
   // Перехват кликов из футера:  навигацией рулит клиент через goTo!
   function handleTabChange(e: CustomEvent<string>) {
     const targetTab = e.detail; // 'Chats', 'Agents', 'Settings'
+    if (targetTab === 'Menu') appState.goTo({ screen: 'menu', params: {} });
     if (targetTab === 'Chats') appState.goTo({ screen: 'chats', params: {} });
     if (targetTab === 'CreateChat') appState.goTo({ screen: 'new_chat', params: {} });
     if (targetTab === 'CreateImageSession') appState.goTo({ screen: 'new_chat', params: {is_image_session: true} });
     if (targetTab === 'Settings') appState.goTo({ screen: 'settings' });
+  }
+
+  function handleMenuAction(e: CustomEvent<string>) {
+    console.log('[menu]', e.detail);
+    // TODO:
+    // 'start_chat' -> appState.goTo({ screen: 'chats', params: {} })
+    // 'explore'    -> appState.goTo({ screen: 'features' })
+    // 'customize'  -> appState.goTo({ screen: 'settings' })
   }
 </script>
 
@@ -143,6 +153,11 @@
 
       <!-- Индикатор живого real-time сокета: зелёный-пульс / янтарный / красный -->
       <span class="w-2 h-2 rounded-full absolute top-2 right-2 {socketIndicatorClass}"></span>
+
+      <!-- Стартовое Меню -->
+      {#if currentScreen === 'menu'}
+        <Menu on:action={handleMenuAction} />
+      {/if}
 
       <!-- Список чатов -->
       {#if currentScreen === 'chats'}

@@ -1,18 +1,23 @@
 {
   "index.html": {
-    "file": "svelte_assets/index-CTBfa2gu.js",
+    "file": "svelte_assets/index-DQJZQZTf.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
     "css": [
-      "svelte_assets/index-BrurhFVa.css"
+      "svelte_assets/index-CFQvP83T.css"
     ],
     "assets": [
+      "svelte_assets/welcome_bot-B7bA6ElE.webp",
       "svelte_assets/loader-CscphvUH.webp"
     ]
   },
   "src/assets/loader.webp": {
     "file": "svelte_assets/loader-CscphvUH.webp",
     "src": "src/assets/loader.webp"
+  },
+  "src/assets/welcome_bot.webp": {
+    "file": "svelte_assets/welcome_bot-B7bA6ElE.webp",
+    "src": "src/assets/welcome_bot.webp"
   }
 }
