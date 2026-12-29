@@ -4,7 +4,7 @@ defmodule Messenger.Serializer do
   def message_serialize(message, chat \\ nil) do
     base = %{
       "id" => to_string(message.id),
-      "content" => include_only_image?(message.content),
+      "content" => message.content,
       "role" => message.role,
       "status" => message.status || "",
       "error" => message.error || "",
@@ -35,7 +35,7 @@ defmodule Messenger.Serializer do
                }
       end
 
-    content = if message.role == "assistant" && is_image_session, do: "", else: message.content
+    content = if message.role == "assistant" && is_image_session || message.content == "[image]", do: "", else: message.content
 
     base
     |> Map.put("content", content)
@@ -47,17 +47,6 @@ defmodule Messenger.Serializer do
     |> Map.put("image_ai_model_id", ai_model_id)
     |> Map.put("is_pending", is_nil(image_url) && message.status == "pending")
     |> Map.put("image_error", if(message.status == "error" and is_nil(image_url), do: message.error, else: nil))
-  end
-
-  defp include_only_image?(content) do
-    case String.trim(content) do
-      "" ->
-        ""
-      "[image]" ->
-        ""
-      trimmed ->
-        trimmed
-    end
   end
 
   # Сериализуем группу чатов
