@@ -351,7 +351,7 @@ defmodule Messenger.Chats.MessageSender do
   defp maybe_put_attachment(data, image_id), do: Map.put(data, "attached_image_id", image_id)
 
   defp build_stream_content(message, nil) do
-    [%{"type" => "text", "text" => message.content || ""}]
+    [%{"type" => "text", "text" => text_or_placeholder(message.content)}]
   end
 
   defp build_stream_content(message, storage_key) do
@@ -364,6 +364,13 @@ defmodule Messenger.Chats.MessageSender do
 
       {:error, _} ->
         [%{"type" => "text", "text" => message.content || ""}]
+    end
+  end
+
+  defp text_or_placeholder(content) do
+    case String.trim(content || "") do
+      "" -> "[изображение]"
+      trimmed -> trimmed
     end
   end
 end

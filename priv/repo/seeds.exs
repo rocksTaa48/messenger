@@ -143,7 +143,7 @@ open_ai_whisper = Repo.insert!(%AiModel{
   is_default: true,
   type: "transcript",
   pricing_unit: "second",
-  cost_per_unit: Decimal.new("0.006"),
+  cost_per_unit: Decimal.new("0.0001"),
   cost_per_1m_input: Decimal.new("0.0"),
   cost_per_1m_output: Decimal.new("0.0"),
   cost_currency: "USD",
