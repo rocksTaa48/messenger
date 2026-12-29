@@ -534,7 +534,8 @@ defmodule Messenger.Chats do
     thumb_height = Map.get(attrs, "thumb_height", nil)
     case chat do
       nil ->
-        last_message = content |> String.slice(0, 100)
+        last_message =
+          text_or_placeholder(content)
         Multi.new()
 
         # Создаем чат со всеми обязательными полями
@@ -550,7 +551,7 @@ defmodule Messenger.Chats do
         |> Multi.insert(:message, fn %{chat: chat} ->
           Message.changeset(%Message{}, %{
             "chat_id" => chat.id,
-            "content" => content,
+            "content" => content || "",
             "ai_model_id" => String.to_integer(to_string(ai_model_id)),
             "role" => "user",
             "is_audio" => is_audio,
@@ -603,7 +604,7 @@ defmodule Messenger.Chats do
         |> Multi.insert(:message, Message.changeset(%Message{}, %{
           "chat_id" => String.to_integer(to_string(chat.id)),
           "ai_model_id" => String.to_integer(to_string(ai_model_id)),
-          "content" => content,
+          "content" => content || "",
           "role" => "user",
           "is_audio" => is_audio,
           "metadata" => build_user_message_metadata(thumb_storage_key, thumb_width, thumb_height)
@@ -664,13 +665,11 @@ defmodule Messenger.Chats do
 
   defp text_or_placeholder(content) do
     case String.trim(content || "") do
-      "" -> ""
+      "" -> " "
       trimmed ->
         trimmed |> String.slice(0, 60)
     end
   end
-
-
 
   def create_assistant_message(%{
     user_id: user_id,
