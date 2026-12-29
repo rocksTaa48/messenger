@@ -535,7 +535,7 @@ defmodule Messenger.Chats do
     case chat do
       nil ->
         last_message =
-          text_or_placeholder(content)
+          text_or_placeholder(content) |> String.slice(0, 60)
         Multi.new()
 
         # Создаем чат со всеми обязательными полями
@@ -551,7 +551,7 @@ defmodule Messenger.Chats do
         |> Multi.insert(:message, fn %{chat: chat} ->
           Message.changeset(%Message{}, %{
             "chat_id" => chat.id,
-            "content" => content || "",
+            "content" => text_or_placeholder(content),
             "ai_model_id" => String.to_integer(to_string(ai_model_id)),
             "role" => "user",
             "is_audio" => is_audio,
@@ -599,12 +599,12 @@ defmodule Messenger.Chats do
         mark_all_error_message_to_skipped!(chat.id)
         # Остальной код
         last_message =
-          text_or_placeholder(content)
+          text_or_placeholder(content) |> String.slice(0, 60)
         Multi.new()
         |> Multi.insert(:message, Message.changeset(%Message{}, %{
           "chat_id" => String.to_integer(to_string(chat.id)),
           "ai_model_id" => String.to_integer(to_string(ai_model_id)),
-          "content" => content || "",
+          "content" => text_or_placeholder(content),
           "role" => "user",
           "is_audio" => is_audio,
           "metadata" => build_user_message_metadata(thumb_storage_key, thumb_width, thumb_height)
@@ -665,9 +665,9 @@ defmodule Messenger.Chats do
 
   defp text_or_placeholder(content) do
     case String.trim(content || "") do
-      "" -> " "
+      "" -> "[image]"
       trimmed ->
-        trimmed |> String.slice(0, 60)
+        trimmed
     end
   end
 
