@@ -597,7 +597,8 @@ defmodule Messenger.Chats do
         # Проверяем не ERROR ли последнее сообщение до нашего, если ERROR то переставляем флажек на skipped
         mark_all_error_message_to_skipped!(chat.id)
         # Остальной код
-        last_message = content |> String.slice(0, 100)
+        last_message =
+          text_or_placeholder(content)
         Multi.new()
         |> Multi.insert(:message, Message.changeset(%Message{}, %{
           "chat_id" => String.to_integer(to_string(chat.id)),
@@ -660,6 +661,14 @@ defmodule Messenger.Chats do
   end
 
   defp build_user_message_metadata(_thumb_storage_key, _thumb_width, _thumb_height), do: %{}
+
+  defp text_or_placeholder(content) do
+    case String.trim(content || "") do
+      "" -> ""
+      trimmed ->
+        trimmed |> String.slice(0, 60)
+    end
+  end
 
 
 
