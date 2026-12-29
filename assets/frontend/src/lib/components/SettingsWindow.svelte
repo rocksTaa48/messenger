@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    Sun, Moon, Settings, ChevronRight, Shield,
+    Settings, ChevronRight, Shield,
     HelpCircle, MessageSquare, BarChart3, Coins,
     RotateCcw
   } from 'lucide-svelte';
@@ -9,7 +9,6 @@
   import { appState } from "../../stores/socketStore";
   import PayMode from "./partials/PayMode.svelte";
   import { refreshUserBalance } from "../../stores/sockets/payment";
-  import { wallpaper, WALLPAPERS } from "../../stores/sockets/wallpaper";
   import ConfirmModal from '../components/ConfirmModal.svelte';
   import UserProfileSettingsModal from './UserProfileSettingsModal.svelte';
 
@@ -54,8 +53,6 @@
 
   type Period = typeof PERIODS[number]['value'];
 
-  let notificationsEnabled = true;
-  let isDarkMode = true;
   let period: Period = '1_day';
 
   let rawUsage: RawUsage[] = [];
@@ -156,9 +153,7 @@
     const method = event.detail.method;
     if (method === 'stars') {
       console.log('Открываем Telegram Stars');
-      // Логика для Stars
     }
-    // tonconnect и clusterpay обрабатываются внутри PayMode.svelte
   }
 
   let isProfileModalOpen = false;
@@ -264,52 +259,6 @@
       </div>
     </section>
 
-    <!-- Preferences Section -->
-    <section>
-      <h2 class="text-[10px] font-semibold uppercase tracking-wider text-tg-hint mb-1.5 px-1">Preferences</h2>
-      <div class="rounded-2xl bg-tg-card border border-tg-border overflow-hidden">
-        <div class="flex items-center justify-between px-3 py-2.5">
-          <span class="text-sm">Notifications</span>
-          <button role="switch" aria-checked={notificationsEnabled} on:click={() => (notificationsEnabled = !notificationsEnabled)}
-                  class="relative inline-block h-6 w-11 shrink-0 rounded-full cursor-pointer transition-colors duration-200 {notificationsEnabled ? 'bg-tg-button' : 'bg-tg-card-active'}">
-            <span class="absolute inset-y-0.5 left-0.5 w-5 rounded-full bg-white shadow-lg transition-transform duration-200 ease-out {notificationsEnabled ? 'translate-x-4.5' : 'translate-x-0'}"></span>
-          </button>
-        </div>
-        <div class="h-px bg-tg-border mx-3"></div>
-        <div class="flex items-center justify-between px-3 py-2.5">
-          <span class="text-sm">Theme</span>
-          <button role="switch" aria-checked={isDarkMode} on:click={() => (isDarkMode = !isDarkMode)}
-                  class="relative inline-block h-6 w-11 shrink-0 rounded-full cursor-pointer transition-colors duration-200 {isDarkMode ? 'bg-tg-button' : 'bg-tg-card-active'}">
-            <span class="absolute inset-y-0.5 left-0.5 flex w-5 items-center justify-center rounded-full bg-white shadow-lg transition-transform duration-200 ease-out {isDarkMode ? 'translate-x-4.5' : 'translate-x-0'}">
-              {#if isDarkMode}<Moon size={12} class="text-tg-link" strokeWidth={2.5} />{:else}<Sun size={12} class="text-amber-500" strokeWidth={2.5} />{/if}
-            </span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Chat Appearance Section -->
-    <section>
-      <h2 class="text-[10px] font-semibold uppercase tracking-wider text-tg-hint mb-1.5 px-1">Chat Appearance</h2>
-      <div class="rounded-2xl bg-tg-card border border-tg-border p-3">
-        <div class="grid grid-cols-4 gap-2">
-          {#each WALLPAPERS as w (w.id)}
-            <button type="button" on:click={() => wallpaper.set(w.id)} aria-label={w.label} title={w.label}
-                    class="relative aspect-square rounded-xl overflow-hidden transition-all duration-150 active:scale-95
-                       {$wallpaper === w.id ? 'ring-2 ring-tg-link ring-offset-2 ring-offset-tg-bg' : 'ring-1 ring-tg-border hover:ring-tg-hint/40'}">
-              <div class="chat-wallpaper chat-wallpaper--{w.id} absolute inset-0"></div>
-              {#if $wallpaper === w.id}
-                <div class="absolute inset-0 flex items-center justify-center bg-black/30">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </div>
-              {/if}
-            </button>
-          {/each}
-        </div>
-        <p class="text-[11px] text-tg-hint mt-2.5 px-0.5 leading-snug">Switching Telegram theme resets to default wallpaper.</p>
-      </div>
-    </section>
-
     <!-- Manage Section -->
     <section>
       <h2 class="text-[10px] font-semibold uppercase tracking-wider text-tg-hint mb-1.5 px-1">Manage</h2>
@@ -327,7 +276,7 @@
       </div>
     </section>
 
-    <!-- Support Section (ОДИН РАЗ, без дублей) -->
+    <!-- Support Section -->
     <section>
       <h2 class="text-[10px] font-semibold uppercase tracking-wider text-tg-hint mb-1.5 px-1">Support</h2>
       <div class="rounded-2xl bg-tg-card border border-tg-border overflow-hidden">

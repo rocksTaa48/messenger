@@ -3,6 +3,9 @@
     import { X, PlusCircle } from 'lucide-svelte';
     import { createEventDispatcher } from 'svelte';
     import {appState} from "../../stores/socketStore";
+    import WebApp from "@twa-dev/sdk";
+    import { dict } from '../i18n/dict';
+    import { lang } from '../../stores/multilanguage';
 
     export let isOpen = false;
 
@@ -68,7 +71,7 @@
             <!-- Заголовок шторки -->
             <div class="flex justify-between items-center mb-6">
                 <h3 class="text-xl font-bold text-tg-text">
-                    Новая папка
+                    {dict[$lang].new_folder}
                 </h3>
                 <button on:click={() => { close(); triggerHaptic(); }} class="p-2 bg-tg-card rounded-full text-tg-hint hover:text-tg-text transition-colors">
                     <X size={20} />
@@ -97,7 +100,7 @@
                         class="w-full bg-tg-button disabled:bg-tg-card disabled:text-tg-hint disabled:cursor-not-allowed text-tg-button-text font-bold py-4 rounded-full flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg shadow-tg-button/20"
                 >
                     <PlusCircle size={18} />
-                    Создать
+                    {dict[$lang].create}
                 </button>
             </div>
 

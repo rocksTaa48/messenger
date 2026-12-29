@@ -1,0 +1,71 @@
+export const dict = {
+    en: {
+        // Start Menu
+        hello: 'Hello',
+        ask_anything: 'Ask me anything!',
+        start_chat: 'Start Chatting',
+        generate_image: 'Generate Image',
+        explore: 'Explore Features',
+        ready_to_help: 'Your AI assistant, ready to help.',
+        // Chats Window
+        all: 'All',
+        chats: 'Chats',
+        noname: 'Noname',
+        rename: 'Rename',
+        rename_chat: 'Rename chat',
+        folder: 'Folder',
+        new_folder: 'New folder',
+        delete: 'Delete',
+        create: 'Create',
+        delete_folder: 'Delete folder',
+        remove_from_folder: 'Remove from folder',
+        rename_folder: 'Rename folder',
+        choose_folder: 'Choose folder',
+        folders_not_found: 'Folders not found',
+        cancel: 'Cancel',
+        move_to_dir: 'Move to directory',
+        pin: 'Pin',
+        unpin: 'Unpin',
+        confirm: 'Confirm',
+        delete_chat: 'Delete chat',
+        save: 'Save',
+        you_are_confirm_delete_chat: 'Are you sure you want to delete this chat? This action cannot be undone.',
+        you_are_confirm_delete_folder: 'Are you sure you want to delete the folder? The chats will not be deleted!'
+    },
+    ru: {
+        // Start Menu
+        hello: 'Привет',
+        ask_anything: 'Спроси меня о чём нибудь!',
+        start_chat: 'Начать диалог',
+        generate_image: 'Создать изображение',
+        explore: 'Возможности',
+        ready_to_help: 'Ваш ИИ ассистент готов помочь.',
+        // Chats Window
+        all: 'Общий',
+        chats: 'Чаты',
+        noname: 'Без названия',
+        rename: 'Переименовать',
+        rename_chat: 'Переименовать чат',
+        folder: 'Папка',
+        new_folder: 'Новая папка',
+        delete: 'Удалить',
+        create: 'Создать',
+        delete_folder: 'Удалить папку',
+        remove_from_folder: 'Убрать из папки',
+        rename_folder: 'Переименовать папку',
+        choose_folder: 'Выберите папку',
+        folders_not_found: 'Папок пока нет',
+        cancel: 'Отменить',
+        move_to_dir: 'Переместить в папку',
+        pin: 'Закрепить',
+        unpin: 'Открепить',
+        confirm: 'Подтвердить',
+        delete_chat: 'Удалить чат',
+        save: 'Сохранить',
+        you_are_confirm_delete_chat: 'Вы уверены, что хотите удалить этот чат? Это действие нельзя отменить.',
+        you_are_confirm_delete_folder: 'Вы уверены, что хотите удалить папку? Чаты не удалятся!'
+    },
+} as const;
+
+export type Lang = keyof typeof dict;
+export type Key = keyof typeof dict.en;

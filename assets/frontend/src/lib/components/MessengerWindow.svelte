@@ -18,7 +18,6 @@
     import Message from "./partials/Message.svelte";
     import ChatSettingsModal from './ChatSettingsModal.svelte';
     import { createDraftManager } from '../../lib/actions/draftText';
-    import { wallpaper } from '../../stores/sockets/wallpaper';
     import WebApp from "@twa-dev/sdk";
     import HintToast from "./partials/HintToast.svelte";
 
@@ -618,7 +617,7 @@
 
 <div class="relative flex flex-col h-full w-full min-w-0 bg-tg-bg rounded-[48px] text-tg-text font-sans overflow-hidden">
     <!-- WALLPAPER -->
-    <div class="chat-wallpaper chat-wallpaper--{$wallpaper} absolute inset-0 z-0 pointer-events-none" aria-hidden="true"></div>
+    <div class="chat-wallpaper absolute inset-0 z-0 pointer-events-none" aria-hidden="true"></div>
 
     <!-- ШАПКА ЧАТА -->
     <header class="absolute top-0 left-0 right-0 z-30 px-3 pt-3 pb-2 flex items-center gap-2 pointer-events-none">

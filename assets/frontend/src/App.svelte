@@ -112,13 +112,13 @@
     if (targetTab === 'Settings') appState.goTo({ screen: 'settings' });
   }
 
-  function handleMenuAction(e: CustomEvent<string>) {
-    console.log('[menu]', e.detail);
-    // TODO:
-    // 'start_chat' -> appState.goTo({ screen: 'chats', params: {} })
-    // 'explore'    -> appState.goTo({ screen: 'features' })
-    // 'customize'  -> appState.goTo({ screen: 'settings' })
-  }
+  $: activeTabLabel =
+          currentScreen == 'menu' ? 'Menu' :
+                  currentScreen === 'chats' ? 'Chats' :
+                          currentScreen === 'settings' ? 'Settings' :
+                                  currentScreen === 'new_chat' ? 'CreateChat' :
+                                          'Chats';
+
 </script>
 
 <!-- Основной контейнер с системным фоном -->
@@ -156,7 +156,9 @@
 
       <!-- Стартовое Меню -->
       {#if currentScreen === 'menu'}
-        <Menu on:action={handleMenuAction} />
+        <Menu activeTab={activeTabLabel}
+              on:change={handleTabChange}
+        />
       {/if}
 
       <!-- Список чатов -->
@@ -184,7 +186,7 @@
     <!-- Футер. Передаем активную вкладку на основе локального стейта клиента -->
     {#if currentScreen !== 'inside_chat' && currentScreen !== 'new_chat'}
       <Footer
-              activeTab={currentScreen === 'settings' ? 'Settings' : 'Chats'}
+              activeTab={activeTabLabel}
               on:change={handleTabChange}
       />
     {/if}

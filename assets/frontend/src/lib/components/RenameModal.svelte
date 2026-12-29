@@ -3,12 +3,14 @@
     import { X, Check } from 'lucide-svelte';
     import { appState } from '../../stores/socketStore';
     import WebApp from "@twa-dev/sdk";
+    import { dict } from '../i18n/dict';
+    import { lang } from '../../stores/multilanguage';
 
     // Пропсы для универсальности (подойдет и для папок, и для чатов)
     export let isOpen = false;
     export let itemId: string | null = null;       // сами айдишники сущностей #12 or #22 так далее
     export let currentTitle = '';                  // Текущее название для предзаполнения
-    export let modalTitle = 'Переименовать';       // Заголовок модалки
+    export let modalTitle = dict[$lang].rename;       // Заголовок модалки
     export let eventType: string;         // Событие для отправки на бэк так же определяем заранее
     export let itemKey: number; // group_id chat_id сам ключ что именно мы меняем
     export let eventCode: string;
@@ -114,7 +116,7 @@
                            placeholder-tg-hint"
                 />
                 <p class="text-xs text-tg-hint mt-2 px-1">
-                    {newTitle.trim().length === 0 ? 'Название не может быть пустым' : `${newTitle.trim().length}/32 символов`}
+                    {newTitle.trim().length === 0 ? 'Название не может быть пустым' : `${newTitle.trim().length}/99 символов`}
                 </p>
             </div>
 
@@ -124,7 +126,7 @@
                         on:click={() => { close(); triggerHaptic(); }}
                         class="flex-1 bg-tg-card text-tg-text font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all border border-tg-border hover:bg-tg-card-hover"
                 >
-                    Отмена
+                    {dict[$lang].cancel}
                 </button>
                 <button
                         on:click={handleSave}
@@ -133,7 +135,9 @@
                                disabled:bg-tg-card disabled:text-tg-hint disabled:cursor-not-allowed shadow-lg shadow-tg-button/20"
                 >
                     <Check size={18} />
-                    Сохранить
+                    <span>
+                        {dict[$lang].save}
+                    </span>
                 </button>
             </div>
 

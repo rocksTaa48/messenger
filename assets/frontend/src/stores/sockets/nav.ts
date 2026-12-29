@@ -3,6 +3,8 @@ import { send, update } from './core';
 
 export function requestDataForScreen(node: NavigationNode) {
     switch (node.screen) {
+        case 'menu':
+            break;
         case 'chats':
             send('base:click_nav_chats', { group_id: node.params?.group_id });
             break;

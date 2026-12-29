@@ -6,6 +6,8 @@
     import { X, Folder } from 'lucide-svelte';
     import { appState } from '../../stores/socketStore';
     import WebApp from "@twa-dev/sdk";
+    import { dict } from '../i18n/dict';
+    import { lang } from '../../stores/multilanguage';
 
     // ============================================================
     // ПРОПСЫ
@@ -75,7 +77,7 @@
             <!-- 7 ШАПКА -->
             <div class="flex justify-between items-center px-5 pt-5 pb-3 flex-shrink-0">
                 <div class="min-w-0">
-                    <h3 class="text-lg font-bold text-tg-text">Выберите папку</h3>
+                    <h3 class="text-lg font-bold text-tg-text">{dict[$lang].choose_folder}</h3>
                     <p class="text-xs text-tg-hint mt-0.5 truncate">{chatTitle}</p>
                 </div>
                 <button
@@ -108,7 +110,7 @@
                     <!-- Пустое состояние -->
                     <div class="flex flex-col items-center justify-center py-16 px-4 text-center">
                         <Folder size={32} class="text-tg-hint/70 mb-3" />
-                        <p class="text-sm text-tg-hint font-medium">Папок пока нет</p>
+                        <p class="text-sm text-tg-hint font-medium">{dict[$lang].folders_not_found}</p>
                     </div>
                 {/if}
 

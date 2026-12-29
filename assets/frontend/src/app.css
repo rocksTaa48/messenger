@@ -1,27 +1,23 @@
 @import "tailwindcss";
 
 @layer base {
-  body {
-    /* Используем переменную TG, если её нет — белый/черный fallback */
-    background-color: var(--tg-theme-bg-color, white);
-    color: var(--tg-theme-text-color, black);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    overflow-x: hidden;
-    /* Плавный переход при смене темы */
-    transition: background-color 0.2s ease, color 0.2s ease;
-  }
+    body {
+        background-color: var(--tg-theme-bg-color, white);
+        color: var(--tg-theme-text-color, black);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        overflow-x: hidden;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
 
-  /* Исправляем цвет выделения текста под стиль ТГ */
-  ::selection {
-    background-color: var(--tg-theme-button-color);
-    color: var(--tg-theme-button-text-color);
-  }
+    ::selection {
+        background-color: var(--tg-theme-button-color);
+        color: var(--tg-theme-button-text-color);
+    }
 }
 
 * {
-  -webkit-tap-highlight-color: transparent;
+    -webkit-tap-highlight-color: transparent;
 }
-
 
 :root {
     font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -42,184 +38,123 @@
 }
 
 a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
+    font-weight: 500;
+    color: #646cff;
+    text-decoration: inherit;
 }
 a:hover {
-  color: #535bf2;
+    color: #535bf2;
 }
 
 body {
-  margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
+    margin: 0;
+    display: flex;
+    place-items: center;
+    min-width: 320px;
+    min-height: 100vh;
 }
 
 h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+    font-size: 3.2em;
+    line-height: 1.1;
 }
 
 .card {
-  padding: 2em;
+    padding: 2em;
 }
 
 #app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 2rem;
+    text-align: center;
 }
 
-/* Убираем синие и белые контуры со ВСЕХ кнопок в приложении */
 button,
 [role="button"] {
-  /* Убираем синюю вспышку при нажатии в мобильных браузерах */
-  -webkit-tap-highlight-color: transparent !important;
-
-  /* Запрещаем контекстное меню (выделение) при долгом нажатии */
-  -webkit-touch-callout: none !important;
-  user-select: none !important;
-
-  /* Убираем стандартные рамки фокуса */
-  outline: none !important;
-  box-shadow: none !important;
-  border-color: transparent !important;
+    -webkit-tap-highlight-color: transparent !important;
+    -webkit-touch-callout: none !important;
+    user-select: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
 }
 
-/* Убираем специфические рамки Firefox и Chrome */
 button:active,
 button:focus,
 button:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
-  -webkit-tap-highlight-color: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent !important;
 }
 
-/* Фикс для Firefox */
 button::-moz-focus-inner {
-  border: 0 !important;
+    border: 0 !important;
 }
 
 button {
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 400;
-  font-family: inherit;
-  cursor: pointer;
-  transition: border-color 0.25s;
+    border: 1px solid transparent;
+    padding: 0.6em 1.2em;
+    font-size: 1em;
+    font-weight: 400;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.25s;
 }
 button:hover {
-  border-color: #646cff;
+    border-color: #646cff;
 }
 button:focus,
 button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+    outline: 4px auto -webkit-focus-ring-color;
 }
 
 @media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
+    :root {
+        color: #213547;
+        background-color: #ffffff;
+    }
+    a:hover {
+        color: #747bff;
+    }
+    button {
+        background-color: #f9f9f9;
+    }
 }
-
 
 /* ============================================================
-   CHAT WALLPAPERS
+   CHAT WALLPAPER — АВТОПОДХВАТ ТЕМЫ TELEGRAM
    ============================================================ */
-
 .chat-wallpaper {
-    background-color: transparent;
+    background-color: var(--tg-theme-bg-color);
+    background-image:
+        /* Верхний левый акцент — цвет кнопки Telegram */
+            radial-gradient(
+                    ellipse at 15% 10%,
+                    color-mix(in srgb, var(--tg-theme-button-color) 22%, transparent) 0%,
+                    transparent 55%
+            ),
+                /* Верхний правый акцент — цвет ссылки Telegram */
+            radial-gradient(
+                    ellipse at 85% 20%,
+                    color-mix(in srgb, var(--tg-theme-link-color) 20%, transparent) 0%,
+                    transparent 55%
+            ),
+                /* Нижний центр — мягкое свечение */
+            radial-gradient(
+                    ellipse at 50% 95%,
+                    color-mix(in srgb, var(--tg-theme-button-color) 15%, transparent) 0%,
+                    transparent 60%
+            ),
+                /* Базовый градиент от вторичного фона к основному */
+            radial-gradient(
+                    ellipse at 50% 50%,
+                    var(--tg-theme-secondary-bg-color) 0%,
+                    var(--tg-theme-bg-color) 100%
+            );
     background-repeat: no-repeat;
-    background-position: 0 0;
     background-size: 100% 100%;
 }
-
-/* ==================== DARK ==================== */
-
-/* Mesh — дефолт тёмной темы */
-.chat-wallpaper--mesh {
-    background-image:
-            radial-gradient(ellipse at 15% 10%, rgba(36, 129, 204, 0.22) 0%, transparent 55%),
-            radial-gradient(ellipse at 85% 20%, rgba(91, 77, 196, 0.20) 0%, transparent 55%),
-            radial-gradient(ellipse at 50% 95%, rgba(36, 129, 204, 0.15) 0%, transparent 60%),
-            radial-gradient(ellipse at 50% 50%, #16202e 0%, #15171a 100%);
-}
-
-/* Aurora — изумруд и бирюза */
-.chat-wallpaper--aurora {
-    background-image:
-            radial-gradient(ellipse at 20% 15%, rgba(16, 185, 129, 0.20) 0%, transparent 55%),
-            radial-gradient(ellipse at 80% 30%, rgba(6, 182, 212, 0.18) 0%, transparent 55%),
-            radial-gradient(ellipse at 40% 90%, rgba(5, 150, 105, 0.15) 0%, transparent 60%),
-            radial-gradient(ellipse at 50% 50%, #13221f 0%, #15171a 100%);
-}
-
-/* Cyberpunk — неон-маджента и электрик */
-.chat-wallpaper--cyber {
-    background-image:
-            radial-gradient(ellipse at 10% 20%, rgba(217, 70, 239, 0.20) 0%, transparent 50%),
-            radial-gradient(ellipse at 90% 80%, rgba(56, 189, 248, 0.20) 0%, transparent 55%),
-            radial-gradient(ellipse at 50% 50%, #1d1528 0%, #15171a 100%);
-}
-
-/* Amethyst — глубокий фиолетовый и индиго */
-.chat-wallpaper--amethyst {
-    background-image:
-            radial-gradient(ellipse at 75% 10%, rgba(139, 92, 246, 0.22) 0%, transparent 55%),
-            radial-gradient(ellipse at 20% 75%, rgba(79, 70, 229, 0.18) 0%, transparent 55%),
-            radial-gradient(ellipse at 50% 50%, #1c152c 0%, #15171a 100%);
-}
-
-/* ==================== LIGHT ==================== */
-/* Все светлые — на серой базе, БЕЗ белого. Самая светлая ≈ #d4d7dc. */
-
-/* Gray — дефолт светлой темы */
-.chat-wallpaper--gray {
-    background-image:
-            radial-gradient(ellipse at 15% 10%, rgba(36, 129, 204, 0.10) 0%, transparent 55%),
-            radial-gradient(ellipse at 85% 20%, rgba(91, 77, 196, 0.08) 0%, transparent 55%),
-            radial-gradient(ellipse at 50% 95%, rgba(36, 129, 204, 0.06) 0%, transparent 60%),
-            radial-gradient(ellipse at 50% 50%, #d9dde3 0%, #b8bdc5 100%);
-}
-
-/* Sakura — розово-серый */
-.chat-wallpaper--sakura {
-    background-image:
-            radial-gradient(ellipse at 20% 15%, rgba(244, 114, 182, 0.14) 0%, transparent 55%),
-            radial-gradient(ellipse at 80% 30%, rgba(251, 146, 60, 0.10) 0%, transparent 55%),
-            radial-gradient(ellipse at 50% 90%, rgba(244, 114, 182, 0.08) 0%, transparent 60%),
-            radial-gradient(ellipse at 50% 50%, #e6dade 0%, #c8bcc2 100%);
-}
-
-/* Mint — зелёно-серый */
-.chat-wallpaper--mint {
-    background-image:
-            radial-gradient(ellipse at 20% 15%, rgba(16, 185, 129, 0.14) 0%, transparent 55%),
-            radial-gradient(ellipse at 80% 30%, rgba(6, 182, 212, 0.10) 0%, transparent 55%),
-            radial-gradient(ellipse at 50% 90%, rgba(16, 185, 129, 0.08) 0%, transparent 60%),
-            radial-gradient(ellipse at 50% 50%, #dce2de 0%, #bfc7c2 100%);
-}
-
-/* Lavender — фиолетово-серый */
-.chat-wallpaper--lavender {
-    background-image:
-            radial-gradient(ellipse at 75% 10%, rgba(139, 92, 246, 0.14) 0%, transparent 55%),
-            radial-gradient(ellipse at 20% 75%, rgba(79, 70, 229, 0.10) 0%, transparent 55%),
-            radial-gradient(ellipse at 50% 50%, #e0dce8 0%, #c2bccc 100%);
-}
-
 
 /* ============================================================
    TMA SYSTEM COLORS

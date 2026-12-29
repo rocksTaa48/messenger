@@ -1,8 +1,6 @@
 <script lang="ts">
-    import {
-        Search,
-        X,
-        Plus,
+    import
+    {
         Folder,
         FolderX,
         Trash2,
@@ -10,8 +8,6 @@
         Pin,
         PinOff,
         Zap,
-        Settings,
-        Files,
         FolderPlus, Folders
     } from 'lucide-svelte';
     import AddCategoryModal from './AddCategoryModal.svelte';
@@ -26,6 +22,8 @@
     import WebApp from "@twa-dev/sdk";
     import {onMount, onDestroy} from "svelte";
     import HintToast from "./partials/HintToast.svelte";
+    import { dict } from '../i18n/dict';
+    import { lang } from '../../stores/multilanguage';
 
     const dispatch = createEventDispatcher<{ selectChat: any }>();
 
@@ -106,7 +104,7 @@
         // Haptic при появлении меню
         if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('medium');
 
-        contextMenuChatTitle = chat.name || chat.title || 'Без названия';
+        contextMenuChatTitle = chat.name || chat.title || dict[$lang].noname;
 
         const isOnSpecificFolder = activeCategoryId && activeCategoryId !== null;
 
@@ -114,7 +112,7 @@
         contextMenuActions = [
             {
                 id: 'folder',
-                label: isOnSpecificFolder ? 'Убрать из папки' : 'Переместить в папку',
+                label: isOnSpecificFolder ? dict[$lang].remove_from_folder : dict[$lang].move_to_dir,
                 icon: isOnSpecificFolder ? FolderX : Folder,
                 isDanger: isOnSpecificFolder,
                 onClick: () => {
@@ -129,7 +127,7 @@
                     } else {
                         // Открываем модалку выбора папки
                         folderModalChatId = chat.id?.toString() || null;
-                        folderModalChatTitle = chat.name || chat.title || 'Без названия';
+                        folderModalChatTitle = chat.name || chat.title || dict[$lang].noname;
                         isContextMenuOpen = false;
                         isFoldersModalOpen = true;
                     }
@@ -137,7 +135,7 @@
             },
             {
                 id: 'pin',
-                label: chat.is_pinned ? 'Открепить' : 'Закрепить',
+                label: chat.is_pinned ? dict[$lang].unpin : dict[$lang].pin,
                 icon: chat.is_pinned ? PinOff : Pin,
                 isDanger: chat.is_pinned, // Красная кнопка, если уже закреплен
                 onClick: () => {
@@ -155,7 +153,7 @@
             },
             {
                 id: 'rename',
-                label: 'Переименовать',
+                label: dict[$lang].rename,
                 icon: Pencil,
                 onClick: () => {
                     console.log('Rename chat:', chat.id);
@@ -165,7 +163,7 @@
                     renameItemId = chat.id.toString();
                     renameCurrentTitle = chat.title;
                     renameEventKey = "chat_id";
-                    renameModalTitle = 'Переименовать чат';
+                    renameModalTitle = dict[$lang].rename_chat;
                     renameEventType = 'chat:click_update_chat';
                     renameEventCode = "update_title";
                     renameExtraParams = { group_id: activeCategoryId || null };
@@ -174,7 +172,7 @@
             },
             {
                 id: 'delete',
-                label: 'Удалить чат',
+                label: dict[$lang].delete_chat,
                 icon: Trash2,
                 isDanger: true,
                 onClick: () => {
@@ -185,9 +183,9 @@
                             : { chat_id: chat.id, action: "delete"};
                         appState.send("chat:click_update_chat", payload);
                     };
-                    deleteModalTitle = 'Удалить чат?';
-                    deleteModalMessage = 'Вы уверены, что хотите удалить этот чат? Это действие нельзя отменить.';
-                    deleteModalConfirmText = 'Удалить';
+                    deleteModalTitle = dict[$lang].delete_chat + '?';
+                    deleteModalMessage = dict[$lang].you_are_confirm_delete_chat;
+                    deleteModalConfirmText = dict[$lang].delete;
                     isDeleteModalOpen = true;
                 }
             }
@@ -218,12 +216,12 @@
 
         if (WebApp.HapticFeedback) WebApp.HapticFeedback.impactOccurred('medium');
 
-        groupContextMenuTitle = group.title || 'Папка';
+        groupContextMenuTitle = group.title || dict[$lang].folder;
 
         groupContextMenuActions = [
             {
                 id: 'rename',
-                label: 'Переименовать',
+                label: dict[$lang].rename,
                 icon: Pencil,
                 onClick: () => {
                     isGroupContextMenuOpen = false;
@@ -232,7 +230,7 @@
                     renameItemId = group.id;
                     renameCurrentTitle = group.title;
                     renameEventKey = "group_id";
-                    renameModalTitle = 'Переименовать папку';
+                    renameModalTitle = dict[$lang].rename_folder;
                     renameEventType = 'chat:click_update_group';
                     renameEventCode = "update_title";
                     isRenameModalOpen = true;
@@ -240,7 +238,7 @@
             },
             {
                 id: 'delete',
-                label: 'Удалить папку',
+                label: dict[$lang].delete_folder,
                 icon: Trash2,
                 isDanger: true,
 
@@ -249,9 +247,9 @@
                     pendingDeleteAction = () => {
                         appState.send("chat:click_remove_group", { group_id: group.id, action: "remove" });
                     };
-                    deleteModalTitle = 'Удалить папку?';
-                    deleteModalMessage = 'Вы уверены, что хотите удалить папку? Чаты не удалятся!';
-                    deleteModalConfirmText = 'Удалить';
+                    deleteModalTitle = dict[$lang].delete_folder +'?';
+                    deleteModalMessage = dict[$lang].you_are_confirm_delete_folder;
+                    deleteModalConfirmText = dict[$lang].delete;
                     isDeleteModalOpen = true;
                 }
             }
@@ -294,7 +292,7 @@
     let isRenameModalOpen = false;
     let renameItemId: string | null = null;
     let renameCurrentTitle = '';
-    let renameModalTitle = 'Переименовать папку';
+    let renameModalTitle = dict[$lang].rename_folder;
     let renameEventType: string;
     let renameEventCode: string;
     let renameEventKey: string;
@@ -304,7 +302,7 @@
     let isDeleteModalOpen = false;
     let deleteModalTitle = "";
     let deleteModalMessage = "";
-    let deleteModalConfirmText = "Удалить";
+    let deleteModalConfirmText = dict[$lang].delete;
     let pendingDeleteAction: (() => void) | null = null;
 
 </script>
@@ -324,7 +322,7 @@
             </button>
 
             <p class="text-[26px] font-semibold tracking-tight text-tg-text">
-                Chats
+                {dict[$lang].chats}
             </p>
 
             <div class="w-10"></div>
@@ -346,7 +344,7 @@
                             : 'text-tg-hint hover:text-tg-text hover:bg-tg-card'}"
                             on:click={() => appState.goTo({ screen: 'chats' })}
                     >
-                        All
+                        {dict[$lang].all}
                     </button>
 
                     <!-- ДИНАМИЧЕСКИЕ ГРУППЫ -->

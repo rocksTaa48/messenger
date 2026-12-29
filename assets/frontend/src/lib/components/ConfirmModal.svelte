@@ -3,12 +3,14 @@
     import { AlertTriangle } from 'lucide-svelte';
     import { createEventDispatcher } from 'svelte';
     import WebApp from "@twa-dev/sdk";
+    import { dict } from '../i18n/dict';
+    import { lang } from '../../stores/multilanguage';
 
     export let isOpen = false;
     export let title = "Подтверждение";
     export let message = "Вы уверены?";
-    export let confirmText = "Подтвердить";
-    export let cancelText = "Отмена";
+    export let confirmText = dict[$lang].confirm;
+    export let cancelText = dict[$lang].cancel;
     export let isDanger = true;
 
     const dispatch = createEventDispatcher<{ confirm: void; cancel: void }>();
