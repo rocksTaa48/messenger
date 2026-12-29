@@ -19,8 +19,8 @@ defmodule Messenger.Application do
         [
           {:name, {:local, :openrouter_pool}},
           {:worker_module, Messenger.OpenRouterWorker},
-          {:size, 25},        # Максимум 25 одновременных стримов
-          {:max_overflow, 0}  # Строго не больше 25, лишних ставим в очередь
+          {:size, 30},        # Максимум 30 одновременных стримов
+          {:max_overflow, 0}  # Строго не больше 30, лишних ставим в очередь
         ]),
       {Oban, Application.fetch_env!(:messenger, Oban)},
 

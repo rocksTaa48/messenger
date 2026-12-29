@@ -6,7 +6,6 @@ defmodule MessengerWeb.ImageUploadController do
   require Logger
 
   def upload(conn, %{"image" => %Plug.Upload{} = upload} = params) do
-    IO.inspect(params, label: "!---------------->IMAGE_UPLOADING_PARAMS<----------------!")
     current_user = conn.assigns.current_user
 
     is_image_session =

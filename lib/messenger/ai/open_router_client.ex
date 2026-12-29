@@ -14,19 +14,21 @@ defmodule Messenger.Ai.OpenRouterClient do
     chat_id = Map.get(attrs, "chat_id")
     temp_id = Map.get(attrs, "temp_id")
 
-    case Req.post(url,
-           json: build_transcript_body(ai_model, base64, format),
-           auth: {:bearer, api_key},
-           finch: [name: Messenger.OpenRouterFinch],
-           receive_timeout: 90_000,
-           headers: [
-             {"HTTP-Referer", "https://your-monorepo-app.com"},
-             {"X-Title", "Phoenix Svelte Chat"}
-           ]
-         ) do
-      {:ok, resp}     -> Error.classify_transcription(resp)
-      {:error, _} = e -> Error.classify_transcription(e)
-    end
+    with_poolboy(30_000, fn ->
+      case Req.post(url,
+             json: build_transcript_body(ai_model, base64, format),
+             auth: {:bearer, api_key},
+             finch: [name: Messenger.OpenRouterFinch],
+             receive_timeout: 90_000,
+             headers: [
+               {"HTTP-Referer", "https://your-monorepo-app.com"},
+               {"X-Title", "Phoenix Svelte Chat"}
+             ]
+           ) do
+        {:ok, resp}     -> Error.classify_transcription(resp)
+        {:error, _} = e -> Error.classify_transcription(e)
+      end
+    end)
   end
 
   defp build_transcript_body(ai_model, base64, format) do
@@ -41,7 +43,6 @@ defmodule Messenger.Ai.OpenRouterClient do
   Вызов генератора изображений
   """
   def call_image_generator(attrs) do
-    IO.inspect(attrs, label: "ATTRS INCOMING CALL_IMAGE_GENERATOR !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
     api_key = Application.get_env(:messenger, :ai_providers)[:openrouter_api_key]
     prompt = Map.fetch!(attrs, "prompt")
     ai_model = Map.fetch!(attrs, "image_ai_model")
@@ -50,27 +51,29 @@ defmodule Messenger.Ai.OpenRouterClient do
 
     body = build_image_body(ai_model, ai_profile, prompt, input_references)
 
-    case Req.post("https://openrouter.ai/api/v1/images",
-           json: body,
-           auth: {:bearer, api_key},
-           finch: [name: Messenger.OpenRouterFinch],
-           receive_timeout: 120000,
-           headers: [
-             {"HTTP-Referer", "https://your-monorepo-app.com"},
-             {"X-Title", "Phoenix Svelte Chat"}
-           ]
-         ) do
-      {:ok, %Req.Response{status: 200, body: body}} ->
-        with [%{"b64_json" => b64} | _] <- body["data"],
-             {:ok, binary} <- Base.decode64(b64) do
-          media_type = body["data"] |> hd() |> Map.get("media_type", "image/png")
-          {:ok, %{binary: binary, media_type: media_type, usage: body["usage"]}}
-        else
-          _ -> {:error, {:unexpected_response, body}}
-        end
-      {:ok, %Req.Response{status: status, body: body}} when status in 400..599 -> Error.classify({status, body})
-      {:error, _} = e -> Error.classify(e)
-    end
+    with_poolboy(100_000, fn ->
+      case Req.post("https://openrouter.ai/api/v1/images",
+             json: body,
+             auth: {:bearer, api_key},
+             finch: [name: Messenger.OpenRouterFinch],
+             receive_timeout: 120000,
+             headers: [
+               {"HTTP-Referer", "https://your-monorepo-app.com"},
+               {"X-Title", "Phoenix Svelte Chat"}
+             ]
+           ) do
+        {:ok, %Req.Response{status: 200, body: body}} ->
+          with [%{"b64_json" => b64} | _] <- body["data"],
+               {:ok, binary} <- Base.decode64(b64) do
+            media_type = body["data"] |> hd() |> Map.get("media_type", "image/png")
+            {:ok, %{binary: binary, media_type: media_type, usage: body["usage"]}}
+          else
+            _ -> {:error, {:unexpected_response, body}}
+          end
+        {:ok, %Req.Response{status: status, body: body}} when status in 400..599 -> Error.classify({status, body})
+        {:error, _} = e -> Error.classify(e)
+      end
+    end)
   end
 
   defp build_image_body(ai_model, ai_profile, prompt, input_references) do
@@ -100,19 +103,21 @@ defmodule Messenger.Ai.OpenRouterClient do
     ai_profile = Map.fetch!(attrs, "ai_profile")
     full_context = context ++ [%{role: "user", content: content}]
 
-    case Req.post(url,
-           json: build_orchestrator_body(ai_model, ai_profile, full_context),
-           auth: {:bearer, api_key},
-           finch: [name: Messenger.OpenRouterFinch],
-           receive_timeout: 30_000,
-           headers: [
-             {"HTTP-Referer", "https://your-monorepo-app.com"},
-             {"X-Title", "Phoenix Svelte Chat"}
-           ]
-         ) do
-      {:ok, resp}     -> Error.classify(resp)
-      {:error, _} = e -> Error.classify(e)
-    end
+    with_poolboy(45_000, fn ->
+      case Req.post(url,
+             json: build_orchestrator_body(ai_model, ai_profile, full_context),
+             auth: {:bearer, api_key},
+             finch: [name: Messenger.OpenRouterFinch],
+             receive_timeout: 30_000,
+             headers: [
+               {"HTTP-Referer", "https://your-monorepo-app.com"},
+               {"X-Title", "Phoenix Svelte Chat"}
+             ]
+           ) do
+        {:ok, resp}     -> Error.classify(resp)
+        {:error, _} = e -> Error.classify(e)
+      end
+    end)
   end
 
   defp build_orchestrator_body(ai_model, ai_profile, content) do
@@ -145,20 +150,21 @@ defmodule Messenger.Ai.OpenRouterClient do
     ai_model = Map.fetch!(attrs, "ai_model")
     ai_profile = Map.fetch!(attrs, "ai_profile")
 
-
-    case Req.post(url,
-           json: build_title_body(ai_model, ai_profile, content),
-           auth: {:bearer, api_key},
-           finch: [name: Messenger.OpenRouterFinch],
-           receive_timeout: 30_000,
-           headers: [
-             {"HTTP-Referer", "https://your-monorepo-app.com"},
-             {"X-Title", "Phoenix Svelte Chat"}
-           ]
-         ) do
-      {:ok, resp}     -> Error.classify(resp)
-      {:error, _} = e -> Error.classify(e)
-    end
+    with_poolboy(30_000, fn ->
+      case Req.post(url,
+             json: build_title_body(ai_model, ai_profile, content),
+             auth: {:bearer, api_key},
+             finch: [name: Messenger.OpenRouterFinch],
+             receive_timeout: 30_000,
+             headers: [
+               {"HTTP-Referer", "https://your-monorepo-app.com"},
+               {"X-Title", "Phoenix Svelte Chat"}
+             ]
+           ) do
+        {:ok, resp}     -> Error.classify(resp)
+        {:error, _} = e -> Error.classify(e)
+      end
+    end)
   end
 
   defp build_title_body(ai_model, ai_profile, content) do
@@ -193,20 +199,21 @@ defmodule Messenger.Ai.OpenRouterClient do
     ai_model = Map.fetch!(attrs, "ai_model")
     ai_profile = Map.fetch!(attrs, "ai_profile")
 
-
-    case Req.post(url,
-           json: build_summary_body(ai_model, ai_profile, context),
-           auth: {:bearer, api_key},
-           finch: [name: Messenger.OpenRouterFinch],
-           receive_timeout: 30_000,
-           headers: [
-             {"HTTP-Referer", "https://your-monorepo-app.com"},
-             {"X-Title", "Phoenix Svelte Chat"}
-           ]
-         ) do
-      {:ok, resp}     -> Error.classify(resp)
-      {:error, _} = e -> Error.classify(e)
-    end
+    with_poolboy(30_000, fn ->
+      case Req.post(url,
+             json: build_summary_body(ai_model, ai_profile, context),
+             auth: {:bearer, api_key},
+             finch: [name: Messenger.OpenRouterFinch],
+             receive_timeout: 30_000,
+             headers: [
+               {"HTTP-Referer", "https://your-monorepo-app.com"},
+               {"X-Title", "Phoenix Svelte Chat"}
+             ]
+           ) do
+        {:ok, resp}     -> Error.classify(resp)
+        {:error, _} = e -> Error.classify(e)
+      end
+    end)
   end
 
   defp build_summary_body(ai_model, ai_profile, context) do
@@ -397,4 +404,22 @@ defmodule Messenger.Ai.OpenRouterClient do
         acc
     end
   end
+
+  # ========================================================================================
+  # --------------- POOLBOY Обертка для единого пула запросов к API ------------------------
+  # ========================================================================================
+  defp with_poolboy(queue_timeout \\ 30_000, fun) do
+    :poolboy.transaction(
+      :openrouter_pool,
+      fn _worker -> fun.() end,
+      queue_timeout
+    )
+  rescue
+    e in ArgumentError ->
+      {:error, {:poolboy_crash, Exception.message(e)}}
+  catch
+    :exit, {:timeout, _} ->
+      {:error, :queue_timeout}
+  end
+
 end

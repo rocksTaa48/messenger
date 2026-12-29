@@ -296,7 +296,6 @@ defmodule Messenger.Chats do
   Обновляем чат
   """
   def update_chat(chat_id, user_id, attrs) do
-    IO.inspect(attrs, label: "chat update ATTRS !__!_!_!_!_!!_!_!__!!_!_!__!_!!!!_!_!_!_!")
     case Repo.get_by(Chat, id: chat_id, user_id: user_id) do
       nil ->
         {:error, :not_found}

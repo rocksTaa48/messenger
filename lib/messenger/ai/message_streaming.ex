@@ -60,12 +60,6 @@ defmodule Messenger.Ai.MessageStreaming do
         cost_per_1m_input = ai_model.cost_per_1m_input || "0.0"
         estimated_prompt_cost = Decimal.div(Decimal.mult(cost_per_1m_input, prompt_tokens_dec), Decimal.new(1_000_000))
 
-        # Для логов!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-        IO.inspect(estimated_prompt_tokens, label: "Грубая оценка -------------> #{estimated_prompt_tokens}")
-        IO.inspect(prompt_tokens_dec, label: "Грубая оценка -------------> #{prompt_tokens_dec}")
-        IO.inspect(cost_per_1m_input, label: "Грубая оценка -------------> #{cost_per_1m_input}")
-        IO.inspect(estimated_prompt_cost, label: "Грубая оценка -------------> #{estimated_prompt_cost}")
-
         on_token = fn token ->
           Phoenix.PubSub.broadcast(Messenger.PubSub, "user:#{user_id}:lobby",
             {:ai_token, %{

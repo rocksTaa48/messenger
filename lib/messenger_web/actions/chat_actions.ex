@@ -25,10 +25,6 @@ defmodule MessengerWeb.Actions.ChatActions do
       formatted_image_session = Serializer.image_session_serialize(image_session)
       profile_overrides = ai_profile |> Map.take([:temperature, :top_p, :presence_penalty, :frequency_penalty])
 
-      IO.inspect(ai_model, label: "INSPECT AI MODEL NEW CHAT")
-      IO.inspect(image_session, label: "INSPECT IMAGE_SESSION NEW CHAT")
-      IO.inspect(ai_profile, label: "INSPECT AI_PROFILE NEW CHAT")
-
       new_state = socket.assigns.state
                   |> Map.put("active_chat", nil)
                   |> Map.put("ai_model", formatted_user_ai_model)

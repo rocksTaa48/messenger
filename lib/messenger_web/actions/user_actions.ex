@@ -190,7 +190,6 @@ defmodule MessengerWeb.Actions.UserActions do
       }
     }) do
       {:ok, payment} ->
-        IO.inspect(payment, label: "TON Payment data for frontend")
         # возвращаем order_id фронту
         {:reply, {:ok, %{
           order_id: payment.external_order_id,
