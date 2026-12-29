@@ -48,7 +48,6 @@ defmodule Messenger.Ai.AiClient do
 
   @doc "Выполняет ОДИН запрос (без ретраев) и рапортует в worker_pid."
   def execute_request(worker_pid, state) do
-    IO.inspect(state, label: "INPUT CHAT text2text checking image")
     client_attrs = %{
       "ai_model" => state.ai_model.openrouter_model_id,
       "ai_profile" => state.ai_profile,
