@@ -20,8 +20,8 @@ defmodule MessengerWeb.SessionChannel do
     # Извлекаем навигационный контекст, присланный фронтендом
     # Если это самый первый вход (или пустой payload), дефолтимся на "chats", если же нет ---->
 
-    nav_context = Map.get(payload, "nav_context", %{"screen" => "menu"})
-    screen = Map.get(nav_context, "screen", "menu")
+    nav_context = Map.get(payload, "nav_context", %{"screen" => "chats"})
+    screen = Map.get(nav_context, "screen", "chats")
     params = Map.get(nav_context, "params", %{})
 
     # Базовые данные, нужные всегда, такие как - профиль, группы, список профилей ИИ, может еще чего.

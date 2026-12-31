@@ -4,6 +4,11 @@ defmodule Messenger.AiProfiles do
   alias Messenger.AiProfiles
   alias Messenger.AiProfiles.{Prompt, DefaultModel, AiModel, AiProfile}
 
+  @tier_access %{
+    "free"    => ["free"],
+    "premium" => ["free", "premium"]
+  }
+
   # Достаем дефолтный профиль доступный для пользователя по его "status"
   def get_default_user_ai_profile(user_status, expected_purpose) do
     AiProfile
@@ -39,11 +44,12 @@ defmodule Messenger.AiProfiles do
       |> Repo.one()
   end
 
-  # Достаем все доступные модели для пользователя по его "status" и "expected_type"
   def get_available_user_ai_models(user_status, expected_type) do
+    allowed_tiers = Map.get(@tier_access, user_status, ["free"])
+
     AiModel
-      |> where(tier: ^user_status, is_active: true, type: ^expected_type)
-      |> Repo.all()
+    |> where([t], t.tier in ^allowed_tiers and t.is_active == true and t.type == ^expected_type)
+    |> Repo.all()
   end
 
   # Достаем дефолтную модель для сервисного события, такое как summary или создание title

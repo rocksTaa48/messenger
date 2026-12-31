@@ -588,9 +588,12 @@ defmodule Messenger.Accounts do
   end
 
   # ══════════════════════════════════════════════════════════════
-  # Зачисление баланса пользователю
+  # -------------- Зачисление баланса пользователю ---------------
   # ══════════════════════════════════════════════════════════════
 
+  # ══════════════════════════════════════════════════════════════
+  # ---------------------- Крипта TON Connect --------------------
+  # ══════════════════════════════════════════════════════════════
   def crypto_payment_complete(payment, event, credits, received_usdt) do
     Multi.new()
     |> Multi.run(:locked, fn repo, _ ->
@@ -627,9 +630,15 @@ defmodule Messenger.Accounts do
     |> Multi.run(:credit, fn repo, %{locked: fresh} ->
       add_credits(repo, fresh.user_id, credits)
     end)
+    |> Multi.run(:user, fn repo, %{locked: fresh} ->
+      up_to_premium_user_status(repo, fresh.user_id)
+    end)
     |> Repo.transaction()
   end
 
+  # ══════════════════════════════════════════════════════════════
+  # ----------------------- Telegram Stars -----------------------
+  # ══════════════════════════════════════════════════════════════
   def complete_stars_payment(payment, %{charge_id: charge_id, credits: credits, stars: stars, usd: usd}) do
     Multi.new()
     |> Multi.run(:locked, fn repo, _ ->
@@ -645,7 +654,7 @@ defmodule Messenger.Accounts do
         status: "completed",
         amount_credits: credits,
         tx_hash: charge_id,
-        metadata: Map.merge(fresh.metadata, %{
+        metadata: Map.merge(fresh.metadata || %{}, %{
           "stars" => stars,
           "usd" => usd
         })
@@ -669,6 +678,9 @@ defmodule Messenger.Accounts do
     |> Multi.run(:credit, fn repo, %{locked: fresh} ->
       add_credits(repo, fresh.user_id, credits)
     end)
+    |> Multi.run(:user, fn repo, %{locked: fresh} ->
+      up_to_premium_user_status(repo, fresh.user_id)
+    end)
     |> Repo.transaction()
   end
 
@@ -687,6 +699,24 @@ defmodule Messenger.Accounts do
         {:error, :balance_not_found}
     end
   end
+
+  defp up_to_premium_user_status(repo, user_id) do
+    query =
+      from(u in User,
+        where: u.id == ^user_id and u.status == "free",
+        select: u.status
+      )
+
+    case repo.update_all(query, set: [status: "premium"]) do
+      {1, [new_status]} ->
+        {:ok, new_status}
+
+      {0, _} ->
+        # Юзер уже "premium", идем дальше
+        {:ok, :already_premium}
+    end
+  end
+
   defp to_decimal(%Decimal{} = d), do: d
   defp to_decimal(nil), do: Decimal.new(0)
   defp to_decimal(v) when is_integer(v) or is_binary(v), do: Decimal.new(v)

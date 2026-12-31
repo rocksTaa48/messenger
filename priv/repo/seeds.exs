@@ -9,127 +9,166 @@ IO.puts("🌱 Начинаем посев данных...")
 IO.puts("Создаем модели...")
 
 # Free tier
+# DEEPSEEK
 model_deep_seek = Repo.insert!(%AiModel{
   provider: "DeepSeek",
   model_name: "DeepSeek Flash",
   display_name: "DeepSeek Flash",
   display_color: "2746F5",
   display_description: "Глубокое рассуждение, написание кода и агентные задачи, за небольшие деньги",
-  openrouter_model_id: "~deepseek/deepseek-flash-latest",
+  openrouter_model_id: "~deepseek/deepseek-pro-latest",
   is_active: true,
-  cost_per_1m_input: Decimal.new("0.12"),
-  cost_per_1m_output: Decimal.new("0.48"),
+  cost_per_1m_input: Decimal.new("0.58"),
+  cost_per_1m_output: Decimal.new("1.73"),
   cost_currency: "USD",
   tier: "free",
   is_default: true,
   type: "llm"
 })
 
-model_qwen_3_8_flash = Repo.insert!(%AiModel{
-  provider: "Qwen",
-  model_name: "Qwen: Qwen3.8 Flash",
-  display_name: "Qwen 3.8 Flash",
+# KIMI
+model_kimi = Repo.insert!(%AiModel{
+  provider: "MoonshotAI",
+  model_name: "MoonshotAI: Kimi",
+  display_name: "Kimi",
   display_color: "27A9F5",
   display_description: "Мультимодальность, длинный контекст и высокая скорость",
-  openrouter_model_id: "qwen/qwen3.8-flash",
+  openrouter_model_id: "~moonshotai/kimi-latest",
   is_active: true,
-  cost_per_1m_input: Decimal.new("0.15"),
-  cost_per_1m_output: Decimal.new("0.48"),
+  cost_per_1m_input: Decimal.new("0.195"),
+  cost_per_1m_output: Decimal.new("16.0"),
   cost_currency: "USD",
   tier: "free",
   type: "llm"
 })
 
+# MISTRAL SMALL
 model_mistral_small = Repo.insert!(%AiModel{
   provider: "Mistral",
-  model_name: "Mistral: Mistral Small 4",
-  display_name: "Mistral Small 4",
+  model_name: "Mistral: Mistral 5 Flash",
+  display_name: "Mistral 5 Flash",
   display_color: "F5CF27",
   display_description: "Быстрый анализ, высокая пропускная способность и агентность",
-  openrouter_model_id: "mistralai/ministral-14b-2512",
+  openrouter_model_id: "mistralai/mistral-5-flash",
   is_active: true,
-  cost_per_1m_input: Decimal.new("0.20"),
-  cost_per_1m_output: Decimal.new("0.20"),
+  cost_per_1m_input: Decimal.new("0.09"),
+  cost_per_1m_output: Decimal.new("0.24"),
   cost_currency: "USD",
   tier: "free",
   type: "llm",
 })
 
+# GOOGLE GEMINI FLASH
 model_gemini_flash = Repo.insert!(%AiModel{
   provider: "Google",
   model_name: "Google Gemini Flash",
-  display_name: "Google Gemini Flash",
+  display_name: "Gemini Flash",
   display_color: "7D21B5",
   display_description: "Подойдет для сложных агентных задач, хороший баланс скорости и качества",
   openrouter_model_id: "~google/gemini-flash-latest",
   is_active: true,
-  cost_per_1m_input: Decimal.new("0.75"),
-  cost_per_1m_output: Decimal.new("3.78"),
+  cost_per_1m_input: Decimal.new("1.5"),
+  cost_per_1m_output: Decimal.new("7.5"),
   cost_currency: "USD",
   tier: "free",
   type: "llm"
 })
 
 # Premium tier
-open_ai_astra = Repo.insert!(%AiModel{
+# OPEN AI ASTRA
+model_open_ai_astra = Repo.insert!(%AiModel{
   provider: "OpenAI",
   model_name: "OpenAI: GPT Astra",
-  display_name: "OpenAI: GPT Astra",
+  display_name: "GPT Astra",
   display_color: "58B864",
   display_description: "Длинный контекст, быстрый отклик понимание, высочайший уровень в рограммировании и технических задачах",
   openrouter_model_id: "~openai/gpt-astra-latest",
   is_active: true,
-  cost_per_1m_input: Decimal.new("10.00"),
-  cost_per_1m_output: Decimal.new("50.00"),
+  cost_per_1m_input: Decimal.new("16.00"),
+  cost_per_1m_output: Decimal.new("60.00"),
   cost_currency: "USD",
   tier: "premium",
   type: "llm"
 })
 
-model_claude_haiku = Repo.insert!(%AiModel{
-  provider: "Anthropic",
-  model_name: "Anthropic Claude Haiku",
-  display_name: "Claude Haiku",
-  display_color: "994E00",
-  display_description: "Скорость, отличное понимание и генерация идей, безопасность и следование инструкциям",
-  openrouter_model_id: "~anthropic/claude-haiku-latest",
-  is_active: true,
-  cost_per_1m_input: Decimal.new("1.0"),
-  cost_per_1m_output: Decimal.new("5.0"),
-  cost_currency: "USD",
-  tier: "premium",
-  is_default: true,
-  type: "llm"
-})
-
-model_claude_opus = Repo.insert!(%AiModel{
-  provider: "Anthropic",
-  model_name: "Anthropic Claude Opus",
-  display_name: "Anthropic Claude Opus",
-  display_color: "916429",
-  display_description: "Топовые возможности для креатива и вычислений",
-  openrouter_model_id: "~anthropic/claude-opus-latest",
-  is_active: true,
-  cost_per_1m_input: Decimal.new("5.0"),
-  cost_per_1m_output: Decimal.new("25.0"),
-  cost_currency: "USD",
-  tier: "premium",
-  type: "llm"
-})
-
-model_chat_gpt = Repo.insert!(%AiModel{
+model_open_ai_gpt = Repo.insert!(%AiModel{
   provider: "OpenAI",
   model_name: "OpenAI: GPT Chat",
-  display_name: "OpenAI: GPT Chat",
-  display_color: "76A4B5",
-  display_description: "Выбор для решения сложных агентных задач, быстрые вычисления и логика",
+  display_name: "GPT Chat",
+  display_color: "994E00",
+  display_description: "Скорость, отличное понимание и генерация идей, безопасность и следование инструкциям",
   openrouter_model_id: "openai/gpt-chat-latest",
   is_active: true,
   cost_per_1m_input: Decimal.new("5.0"),
   cost_per_1m_output: Decimal.new("30.0"),
   cost_currency: "USD",
   tier: "premium",
+  is_default: true,
   type: "llm"
+})
+
+# CLAUDE FABLE
+model_claude_fable = Repo.insert!(%AiModel{
+  provider: "Anthropic",
+  model_name: "Anthropic Claude Fable",
+  display_name: "Claude Fable",
+  display_color: "916429",
+  display_description: "Топовые возможности для креатива и вычислений",
+  openrouter_model_id: "~anthropic/claude-fable-latest",
+  is_active: true,
+  cost_per_1m_input: Decimal.new("8.0"),
+  cost_per_1m_output: Decimal.new("40.0"),
+  cost_currency: "USD",
+  tier: "premium",
+  type: "llm"
+})
+
+# CHAT GPT Mini
+model_chat_gpt = Repo.insert!(%AiModel{
+  provider: "OpenAI",
+  model_name: "OpenAI: GPT Chat Mini",
+  display_name: "OpenAI: GPT Chat Mini",
+  display_color: "76A4B5",
+  display_description: "Выбор для решения сложных агентных задач, быстрые вычисления и логика",
+  openrouter_model_id: "~openai/gpt-mini-latest",
+  is_active: true,
+  cost_per_1m_input: Decimal.new("0.75"),
+  cost_per_1m_output: Decimal.new("4.5"),
+  cost_currency: "USD",
+  tier: "premium",
+  type: "llm"
+})
+
+# GOOGLE GEMINI PRO
+model_google_gemini_pro = Repo.insert!(%AiModel{
+  provider: "Google",
+  model_name: "Google: Gemini PRO",
+  display_name: "Google: Gemini PRO",
+  display_color: "F6A5B5",
+  display_description: "Выбор для решения сложных агентных задач, и написания текстов",
+  openrouter_model_id: "~google/gemini-pro-latest",
+  is_active: true,
+  cost_per_1m_input: Decimal.new("4.0"),
+  cost_per_1m_output: Decimal.new("20.0"),
+  cost_currency: "USD",
+  tier: "premium",
+  type: "llm"
+})
+
+# MISTRAL LARGE
+model_mistral_large = Repo.insert!(%AiModel{
+  provider: "Mistral",
+  model_name: "Mistral: Mistral Large 4",
+  display_name: "Mistral: Mistral Large 4",
+  display_color: "F5CF27",
+  display_description: "Быстрый анализ, высокая пропускная способность и агентность",
+  openrouter_model_id: "mistralai/mistral-large-4-0",
+  is_active: true,
+  cost_per_1m_input: Decimal.new("0.7"),
+  cost_per_1m_output: Decimal.new("2.2"),
+  cost_currency: "USD",
+  tier: "premium",
+  type: "llm",
 })
 
 open_ai_whisper = Repo.insert!(%AiModel{
@@ -154,44 +193,47 @@ open_ai_whisper = Repo.insert!(%AiModel{
 #---------------------------------------------------- IMAGE MODELS -----------------------------------------------------
 #=======================================================================================================================
 
-qwen_image_turbo = Repo.insert!(%AiModel{
+# QWEN
+qwen_image = Repo.insert!(%AiModel{
   provider: "Qwen",
-  model_name: "Qwen Image 2.1 Turbo",
-  display_name: "Qwen Image 2.1 Turbo",
+  model_name: "Qwen: Qwen Image 3",
+  display_name: "Qwen Image 3",
   display_color: "76A1A5",
   display_description: "Создание изображений",
-  openrouter_model_id: "qwen/qwen-image-2.1-turbo",
+  openrouter_model_id: "qwen/qwen-image-3",
   is_active: true,
   type: "image",
   pricing_unit: "image",
-  cost_per_unit: Decimal.new("0.018400"),
+  cost_per_unit: Decimal.new("0.03"),
   is_default: true,
   cost_currency: "USD",
   tier: "free"
 })
 
-bytedance = Repo.insert!(%AiModel{
-  provider: "ByteDance",
-  model_name: "ByteDance Seed: Seedream 5.0 Flash",
-  display_name: "ByteDance Seed: Seedream 5.0 Flash",
+# KREA
+krea = Repo.insert!(%AiModel{
+  provider: "Krea",
+  model_name: "Krea: Krea 2 Medium Turbo",
+  display_name: "Krea 2 Medium Turbo",
   display_color: "A1B1A5",
   display_description: "Создание изображений",
-  openrouter_model_id: "bytedance-seed/seedream-5-0-flash",
+  openrouter_model_id: "krea/krea-2-medium-turbo",
   is_active: true,
   type: "image",
   pricing_unit: "image",
-  cost_per_unit: Decimal.new("0.018"),
+  cost_per_unit: Decimal.new("0.02"),
   cost_currency: "USD",
   tier: "free"
 })
 
+# META
 meta = Repo.insert!(%AiModel{
   provider: "Meta",
-  model_name: "Meta: Muse Image",
-  display_name: "Meta: Muse Image",
+  model_name: "Meta: Muse Image 2",
+  display_name: "Muse Image 2",
   display_color: "A4BBF7",
   display_description: "Создание изображений",
-  openrouter_model_id: "meta/muse-image",
+  openrouter_model_id: "meta/muse-image-2",
   is_active: true,
   type: "image",
   pricing_unit: "image",
@@ -200,32 +242,34 @@ meta = Repo.insert!(%AiModel{
   tier: "free"
 })
 
-sourceful = Repo.insert!(%AiModel{
-  provider: "Sourceful",
-  model_name: "Sourceful: Riverflow V2.5 Fast",
-  display_name: "Sourceful: Riverflow V2.5 Fast",
+# xAI
+xAI = Repo.insert!(%AiModel{
+  provider: "xAI",
+  model_name: "xAI: Grok Imagine Image 2.0",
+  display_name: "Grok Imagine Image 2.0",
   display_color: "FB1BFF",
   display_description: "Создание изображений",
-  openrouter_model_id: "sourceful/riverflow-v2.5-fast",
+  openrouter_model_id: "x-ai/grok-imagine-image-2.0",
   is_active: true,
   type: "image",
   pricing_unit: "image",
-  cost_per_unit: Decimal.new("0.019"),
+  cost_per_unit: Decimal.new("0.06"),
   cost_currency: "USD",
   tier: "free"
 })
 
-recraft_flash = Repo.insert!(%AiModel{
+# RECRAFT
+recraft_pro = Repo.insert!(%AiModel{
   provider: "Recraft",
-  model_name: "Recraft: Recraft V4.1 Flash",
-  display_name: "Recraft: Recraft V4.1 Flash",
+  model_name: "Recraft: Recraft V4.1 Pro",
+  display_name: "Recraft V4.1 Pro",
   display_color: "7BA1A5",
   display_description: "Создание изображений",
-  openrouter_model_id: "recraft/recraft-v4.1-flash",
+  openrouter_model_id: "recraft/recraft-v4.1-pro",
   is_active: true,
   type: "image",
   pricing_unit: "image",
-  cost_per_unit: Decimal.new("0.007000"),
+  cost_per_unit: Decimal.new("0.21"),
   cost_currency: "USD",
   tier: "free"
 })
@@ -694,8 +738,8 @@ Repo.insert!(%AiProfile{
   top_p: 0.90,
   presence_penalty: 0.15,
   frequency_penalty: 0.10,
-  context_length: 8192,
-  max_completion_tokens: 4096, # Ограничиваем бесплатных юзеров
+  context_length: 32768,
+  max_completion_tokens: 16384, # Ограничиваем бесплатных юзеров
   prompt_id: prompt_smart_chat.id
 })
 
@@ -718,12 +762,29 @@ Repo.insert!(%AiProfile{
   prompt_id: prompt_smart_chat.id
 })
 
-# 3.4. Системный профиль для НЕЙМИНГА (Всегда дешевый, не зависит от тарифа юзера)
+# 3.3. Системный профиль для НЕЙМИНГА (Всегда дешевый, не зависит от тарифа юзера) FREE
 Repo.insert!(%AiProfile{
   name: "system_naming",
   display_name: "Генератор названий",
   display_description: "Служебный профиль для авто-нейминга",
   tier: "free",
+  purpose: "naming",
+  is_default: true,
+  is_active: true,
+  is_public: false, # Скрыт от выбора пользователем в UI
+  temperature: 0.2, # Низкая температура для предсказуемости
+  top_p: 0.5,
+  context_length: 2048,
+  max_completion_tokens: 2048,
+  prompt_id: prompt_naming.id
+})
+
+# 3.4. Системный профиль для НЕЙМИНГА (Всегда дешевый, не зависит от тарифа юзера) PREMIUM
+Repo.insert!(%AiProfile{
+  name: "system_naming",
+  display_name: "Генератор названий",
+  display_description: "Служебный профиль для авто-нейминга",
+  tier: "premium",
   purpose: "naming",
   is_default: true,
   is_active: true,
@@ -749,12 +810,12 @@ Repo.insert!(%AiProfile{
   top_p: 0.7,
   presence_penalty: 0.20,
   frequency_penalty: 0.15,
-  context_length: 8192, # Нужно вместить весь чат
-  max_completion_tokens: 2048, # Краткий вывод
+  context_length: 16384, # Нужно вместить весь чат
+  max_completion_tokens: 8192, # Краткий вывод
   prompt_id: prompt_summary.id
 })
 
-# 3.5. Системный профиль для СУММАРИ Tier: PREMIUM
+# 3.6. Системный профиль для СУММАРИ Tier: PREMIUM
 Repo.insert!(%AiProfile{
   name: "system_summary",
   display_name: "Суммаризатор",
@@ -769,16 +830,35 @@ Repo.insert!(%AiProfile{
   presence_penalty: 0.20,
   frequency_penalty: 0.15,
   context_length: 65536, # Нужно вместить весь чат
-  max_completion_tokens: 4096, # Краткий вывод
+  max_completion_tokens: 8192, # Краткий вывод
   prompt_id: prompt_summary.id
 })
 
-# 3.6. Системный профиль для ОРКЕСТРАТОРА создания изображений Tier: PREMIUM
+# 3.7. Системный профиль для ОРКЕСТРАТОРА создания изображений FREE
 Repo.insert!(%AiProfile{
   name: "orchestrator",
   display_name: "Умный помощник в создании изображений",
   display_description: "Продвинутый ассистент с глубоким пониманием контекста",
   tier: "free",
+  purpose: "image_sessions",
+  is_default: true,
+  is_active: true,
+  is_public: true,
+  temperature: 0.55,
+  top_p: 0.75,
+  presence_penalty: 0.15,
+  frequency_penalty: 0.05,
+  context_length: 65536,
+  max_completion_tokens: 65536, # Премиум может генерировать длинные ответы
+  prompt_id: prompt_orchestrator.id
+})
+
+# 3.8. Системный профиль для ОРКЕСТРАТОРА создания изображений PREMIUM
+Repo.insert!(%AiProfile{
+  name: "orchestrator",
+  display_name: "Умный помощник в создании изображений",
+  display_description: "Продвинутый ассистент с глубоким пониманием контекста",
+  tier: "premium",
   purpose: "image_sessions",
   is_default: true,
   is_active: true,

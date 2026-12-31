@@ -3,7 +3,7 @@
 // ============================================================================
 
 export interface NavigationNode {
-    screen: 'menu' | 'chats' | 'settings' | 'inside_chat' | 'new_chat';
+    screen: 'chats' | 'settings' | 'inside_chat' | 'new_chat';
     params?: {
         chat_id?: string;
         group_id?: number | null;
@@ -165,7 +165,7 @@ export interface AppState {
 
 export const initialValue: AppState = {
     status: 'connecting',
-    nav_context: { screen: 'menu' },
+    nav_context: { screen: 'chats' },
     nav_history: [],
     user: null,
     ai_model: null,

@@ -7,6 +7,7 @@ export const dict = {
         generate_image: 'Generate Image',
         explore: 'Explore Features',
         ready_to_help: 'Your AI assistant, ready to help.',
+        new_session: 'New session',
         // Chats Window
         all: 'All',
         chats: 'Chats',
@@ -14,6 +15,7 @@ export const dict = {
         rename: 'Rename',
         rename_chat: 'Rename chat',
         folder: 'Folder',
+        new_chat: 'New chat',
         new_folder: 'New folder',
         delete: 'Delete',
         create: 'Create',
@@ -40,6 +42,7 @@ export const dict = {
         generate_image: 'Создать изображение',
         explore: 'Возможности',
         ready_to_help: 'Ваш ИИ ассистент готов помочь.',
+        new_session: 'Новая сессия',
         // Chats Window
         all: 'Общий',
         chats: 'Чаты',
@@ -48,6 +51,7 @@ export const dict = {
         rename_chat: 'Переименовать чат',
         folder: 'Папка',
         new_folder: 'Новая папка',
+        new_chat: 'Новый чат',
         delete: 'Удалить',
         create: 'Создать',
         delete_folder: 'Удалить папку',

@@ -1,21 +1,18 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  // Импортируем наш единый подправленный монолит-стор
   import { appState } from './stores/socketStore';
   import { initTMA } from './lib/tma/init';
 
   // COMPONENTS----->
-  import Menu from './lib/components/MenuScreen.svelte';
   import Footer from './lib/components/Footer.svelte';
   import Chats from './lib/components/ChatsWindow.svelte';
   import Messenger from './lib/components/MessengerWindow.svelte';
   import Settings from './lib/components/SettingsWindow.svelte';
   import AlertToast from "./lib/components/partials/AlertToast.svelte";
+  import NewSessionModal from './lib/components/partials/NewSessionModal.svelte';
   import {Globe} from "lucide-svelte";
   import loaderWebp from "../src/assets/loader.webp"
 
-  // Высота вьюпорта с учётом виртуальной клавиатуры.
-  // 0 — означает "ещё не инициализировано", в этом случае используем 100dvh через CSS.
   let viewportHeight = 0;
 
   // =================================================================================
@@ -23,11 +20,10 @@
   // =================================================================================
   let isOfflineAlert = false;
   let isOnlineAlert = false;
-  let isErrorAlert = false;    // ошибка сервера при реконнекте
+  let isErrorAlert = false;
   let wasConnectedOnce = false;
-  let wasDisconnected = false; // переживает авто-скрытие offline-тоста, чтобы "back online" показывался даже на долгом реконнекте
+  let wasDisconnected = false;
 
-  // Реактивно отслеживаем статус socketStore
   $: if ($appState?.status === 'connected') {
     if (wasConnectedOnce && wasDisconnected) {
       isOnlineAlert = true;
@@ -48,12 +44,14 @@
     wasDisconnected = true;
   }
 
-  // Класс индикатора сокета
   $: socketIndicatorClass = $appState?.status === 'connected'
           ? 'bg-emerald-400 animate-ping'
           : $appState?.status === 'error'
                   ? 'bg-red-500'
                   : 'bg-amber-500';
+
+  // Модалка новой сессии
+  let isNewSessionModalOpen = false;
 
   onMount(() => {
     initTMA();
@@ -71,15 +69,12 @@
 
     const updateHeight = () => {
       viewportHeight = isEditableFocused()
-              ? (vv?.height ?? window.innerHeight)   // клавиатура открыта: сжимаемся под неё
-              : window.innerHeight;                   // клавиатура не нужна: полная высота
+              ? (vv?.height ?? window.innerHeight)
+              : window.innerHeight;
     };
 
-    // Клавиатура открывается/закрывается: пересчитываем
     const onVV = () => updateHeight();
-    // Фокус появился/ушёл: сразу пересчитываем, не дожидаясь vv.resize
     const onFocus = () => updateHeight();
-    // На всякий случай: поворот экрана и т.п...
     const onResize = () => updateHeight();
 
     vv?.addEventListener('resize', onVV);
@@ -99,35 +94,44 @@
     };
   });
 
-  // Логика скрытия футера: читаем состояние экрана прямо из локального nav_context
-  $: currentScreen = $appState.nav_context?.screen || 'menu';
+  // По умолчанию — экран чатов (меню удалено)
+  $: currentScreen = $appState.nav_context?.screen || 'chats';
 
-  // Перехват кликов из футера:  навигацией рулит клиент через goTo!
+  // Футер: Chats и Settings
   function handleTabChange(e: CustomEvent<string>) {
-    const targetTab = e.detail; // 'Chats', 'Agents', 'Settings'
-    if (targetTab === 'Menu') appState.goTo({ screen: 'menu', params: {} });
+    const targetTab = e.detail;
     if (targetTab === 'Chats') appState.goTo({ screen: 'chats', params: {} });
-    if (targetTab === 'CreateChat') appState.goTo({ screen: 'new_chat', params: {} });
-    if (targetTab === 'CreateImageSession') appState.goTo({ screen: 'new_chat', params: {is_image_session: true} });
     if (targetTab === 'Settings') appState.goTo({ screen: 'settings' });
   }
 
+  // Открыть модалку выбора типа сессии
+  function handleOpenNewSession() {
+    isNewSessionModalOpen = true;
+  }
+
+  // Обработать выбор типа сессии из модалки
+  function handleNewSessionSelect(e: CustomEvent<'chat' | 'image'>) {
+    const type = e.detail;
+    if (type === 'chat') {
+      appState.goTo({ screen: 'new_chat', params: {} });
+    } else if (type === 'image') {
+      appState.goTo({ screen: 'new_chat', params: { is_image_session: true } });
+    }
+  }
+
   $: activeTabLabel =
-          currentScreen == 'menu' ? 'Menu' :
-                  currentScreen === 'chats' ? 'Chats' :
-                          currentScreen === 'settings' ? 'Settings' :
-                                  currentScreen === 'new_chat' ? 'CreateChat' :
-                                          'Chats';
+          currentScreen === 'chats' ? 'Chats' :
+                  currentScreen === 'settings' ? 'Settings' :
+                          'Chats';
 
 </script>
 
-<!-- Основной контейнер с системным фоном -->
 <main
         class="fixed top-0 left-0 right-0 flex flex-col bg-tg-bg text-tg-text overflow-hidden justify-center items-center"
         style="height: {viewportHeight > 0 ? viewportHeight + 'px' : '100dvh'};"
 >
 
-  <!-- Первый запуск и полноэкранный лоадер -->
+  <!-- Лоадер -->
   {#if !wasConnectedOnce && (!$appState || $appState.status === 'connecting')}
     <div class="flex flex-col items-center">
       <img
@@ -140,30 +144,22 @@
       </p>
     </div>
 
-    <!-- Первый запуск падает с ошибкой: выдаем полноэкранную ошибку авторизации -->
+    <!-- Ошибка авторизации -->
   {:else if !wasConnectedOnce && $appState?.status === 'error'}
     <div class="text-red-400 bg-red-950/50 border border-red-900 p-4 rounded-xl text-center">
       <h2 class="font-bold text-lg mb-1">Ошибка авторизации</h2>
       <p class="text-sm opacity-90">Отклонен сервером.</p>
     </div>
 
-    <!-- Основной UI — показывается всё время, включая реконнект -->
+    <!-- Основной UI -->
   {:else}
     <div class="w-full flex-1 flex flex-col min-h-0 px-1 pt-1 pb-1">
 
-      <!-- Индикатор живого real-time сокета: зелёный-пульс / янтарный / красный -->
       <span class="w-2 h-2 rounded-full absolute top-2 right-2 {socketIndicatorClass}"></span>
 
-      <!-- Стартовое Меню -->
-      {#if currentScreen === 'menu'}
-        <Menu activeTab={activeTabLabel}
-              on:change={handleTabChange}
-        />
-      {/if}
-
-      <!-- Список чатов -->
+      <!-- Список чатов (с empty state внутри) -->
       {#if currentScreen === 'chats'}
-        <Chats />
+        <Chats on:newSession={handleOpenNewSession} />
       {/if}
 
       <!-- Внутри конкретного диалога -->
@@ -183,16 +179,23 @@
 
     </div>
 
-    <!-- Футер. Передаем активную вкладку на основе локального стейта клиента -->
+    <!-- Футер: скрываем внутри чата и внутри нового чата -->
     {#if currentScreen !== 'inside_chat' && currentScreen !== 'new_chat'}
       <Footer
               activeTab={activeTabLabel}
               on:change={handleTabChange}
+              on:openNewSession={handleOpenNewSession}
       />
     {/if}
   {/if}
 
-  <!-- Алерт потери связи -->
+  <!-- Модалка выбора типа сессии -->
+  <NewSessionModal
+          bind:isOpen={isNewSessionModalOpen}
+          on:select={handleNewSessionSelect}
+  />
+
+  <!-- Алерты -->
   <AlertToast
           bind:show={isOfflineAlert}
           title="Warning!"
@@ -203,7 +206,6 @@
     <Globe slot="icon" class="w-5 h-5 text-amber-400" />
   </AlertToast>
 
-  <!-- Алерт успешного восстановления -->
   <AlertToast
           bind:show={isOnlineAlert}
           ttl={3000}
@@ -214,7 +216,6 @@
     <Globe slot="icon" class="w-5 h-5 text-emerald-400" />
   </AlertToast>
 
-  <!-- Алерт ошибки сервера при реконнекте. -->
   <AlertToast
           bind:show={isErrorAlert}
           ttl={99999}

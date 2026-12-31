@@ -22,6 +22,7 @@
     import WebApp from "@twa-dev/sdk";
     import {onMount, onDestroy} from "svelte";
     import HintToast from "./partials/HintToast.svelte";
+    import AssistantWelcome from './partials/AssistantWelcome.svelte';
     import { dict } from '../i18n/dict';
     import { lang } from '../../stores/multilanguage';
 
@@ -192,6 +193,15 @@
         ];
 
         isContextMenuOpen = true;
+    }
+
+    function handleWelcomeSelect(e: CustomEvent<'chat' | 'image'>) {
+        const type = e.detail;
+        if (type === 'chat') {
+            appState.goTo({ screen: 'new_chat', params: {} });
+        } else if (type === 'image') {
+            appState.goTo({ screen: 'new_chat', params: { is_image_session: true } });
+        }
     }
 
     function handleChatLongPress(event: CustomEvent) {
@@ -371,7 +381,7 @@
         </div>
 
         <!-- СПИСОК ЧАТОВ -->
-        {#if $appState && $appState.chats_list}
+        {#if $appState && $appState.chats_list && $appState.chats_list.length > 0}
             {#each $appState.chats_list as chat (chat.id)}
                 <Chat {chat} on:chatLongPress={handleChatLongPress} />
             {/each}
@@ -398,7 +408,9 @@
                 </div>
             {/if}
         {:else}
-            <p class="text-center text-xs text-tg-hint animate-pulse">Диалогов больше нет...</p>
+            <div class="absolute inset-0 z-0">
+                <AssistantWelcome on:select={handleWelcomeSelect} />
+            </div>
         {/if}
     </div>
 
