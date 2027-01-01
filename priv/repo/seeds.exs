@@ -2,12 +2,10 @@ alias Messenger.Repo
 alias Messenger.AiProfiles.{AiModel, Prompt, AiProfile, DefaultModel}
 
 IO.puts("🌱 Начинаем посев данных...")
-
 # ---------------------------------------------------------------------------------------------------------
 # 1. МОДЕЛИ
 # ---------------------------------------------------------------------------------------------------------
 IO.puts("Создаем модели...")
-
 # Free tier
 # DEEPSEEK
 model_deep_seek = Repo.insert!(%AiModel{
@@ -16,43 +14,27 @@ model_deep_seek = Repo.insert!(%AiModel{
   display_name: "DeepSeek Flash",
   display_color: "2746F5",
   display_description: "Глубокое рассуждение, написание кода и агентные задачи, за небольшие деньги",
-  openrouter_model_id: "~deepseek/deepseek-pro-latest",
+  openrouter_model_id: "~deepseek/deepseek-flash-latest",
   is_active: true,
-  cost_per_1m_input: Decimal.new("0.58"),
-  cost_per_1m_output: Decimal.new("1.73"),
+  cost_per_1m_input: Decimal.new("0.15"),
+  cost_per_1m_output: Decimal.new("0.65"),
   cost_currency: "USD",
   tier: "free",
   is_default: true,
   type: "llm"
 })
 
-# KIMI
-model_kimi = Repo.insert!(%AiModel{
-  provider: "MoonshotAI",
-  model_name: "MoonshotAI: Kimi",
-  display_name: "Kimi",
-  display_color: "27A9F5",
-  display_description: "Мультимодальность, длинный контекст и высокая скорость",
-  openrouter_model_id: "~moonshotai/kimi-latest",
-  is_active: true,
-  cost_per_1m_input: Decimal.new("0.195"),
-  cost_per_1m_output: Decimal.new("16.0"),
-  cost_currency: "USD",
-  tier: "free",
-  type: "llm"
-})
-
 # MISTRAL SMALL
 model_mistral_small = Repo.insert!(%AiModel{
   provider: "Mistral",
-  model_name: "Mistral: Mistral 5 Flash",
-  display_name: "Mistral 5 Flash",
+  model_name: "Mistral: Mistral Small",
+  display_name: "Mistral Small",
   display_color: "F5CF27",
   display_description: "Быстрый анализ, высокая пропускная способность и агентность",
-  openrouter_model_id: "mistralai/mistral-5-flash",
+  openrouter_model_id: "mistralai/mistral-small-2603",
   is_active: true,
-  cost_per_1m_input: Decimal.new("0.09"),
-  cost_per_1m_output: Decimal.new("0.24"),
+  cost_per_1m_input: Decimal.new("0.15"),
+  cost_per_1m_output: Decimal.new("0.65"),
   cost_currency: "USD",
   tier: "free",
   type: "llm",
@@ -84,20 +66,38 @@ model_open_ai_astra = Repo.insert!(%AiModel{
   display_description: "Длинный контекст, быстрый отклик понимание, высочайший уровень в рограммировании и технических задачах",
   openrouter_model_id: "~openai/gpt-astra-latest",
   is_active: true,
-  cost_per_1m_input: Decimal.new("16.00"),
-  cost_per_1m_output: Decimal.new("60.00"),
+  cost_per_1m_input: Decimal.new("8.00"),
+  cost_per_1m_output: Decimal.new("40.00"),
   cost_currency: "USD",
   tier: "premium",
   type: "llm"
 })
 
+# DEEPSEEK
+model_deep_seek = Repo.insert!(%AiModel{
+  provider: "DeepSeek",
+  model_name: "DeepSeek: DeepSeek Pro Latest",
+  display_name: "DeepSeek Pro Latest",
+  display_color: "2746F5",
+  display_description: "Глубокое рассуждение, написание кода и агентные задачи на профессиональном уровне",
+  openrouter_model_id: "~deepseek/deepseek-pro-latest",
+  is_active: true,
+  cost_per_1m_input: Decimal.new("1.75"),
+  cost_per_1m_output: Decimal.new("0.58"),
+  cost_currency: "USD",
+  tier: "free",
+  is_default: true,
+  type: "llm"
+})
+
+# OPEN_AI GPT
 model_open_ai_gpt = Repo.insert!(%AiModel{
   provider: "OpenAI",
   model_name: "OpenAI: GPT Chat",
   display_name: "GPT Chat",
   display_color: "994E00",
   display_description: "Скорость, отличное понимание и генерация идей, безопасность и следование инструкциям",
-  openrouter_model_id: "openai/gpt-chat-latest",
+  openrouter_model_id: "openai/gpt-chat-latest-20260505",
   is_active: true,
   cost_per_1m_input: Decimal.new("5.0"),
   cost_per_1m_output: Decimal.new("30.0"),
@@ -162,7 +162,7 @@ model_mistral_large = Repo.insert!(%AiModel{
   display_name: "Mistral: Mistral Large 4",
   display_color: "F5CF27",
   display_description: "Быстрый анализ, высокая пропускная способность и агентность",
-  openrouter_model_id: "mistralai/mistral-large-4-0",
+  openrouter_model_id: "mistralai/mistral-large-4-0-20261006",
   is_active: true,
   cost_per_1m_input: Decimal.new("0.7"),
   cost_per_1m_output: Decimal.new("2.2"),
