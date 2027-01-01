@@ -86,7 +86,7 @@ model_deep_seek = Repo.insert!(%AiModel{
   cost_per_1m_output: Decimal.new("0.58"),
   cost_currency: "USD",
   tier: "free",
-  is_default: true,
+  is_default: false,
   type: "llm"
 })
 
