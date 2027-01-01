@@ -271,7 +271,7 @@ recraft_pro = Repo.insert!(%AiModel{
   pricing_unit: "image",
   cost_per_unit: Decimal.new("0.21"),
   cost_currency: "USD",
-  tier: "free"
+  tier: "premium"
 })
 
 # ---------------------------------------------------------------------------------------------------------

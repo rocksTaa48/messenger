@@ -50,7 +50,7 @@
     $: llmAiModels = ai_models.filter(m => m.type === 'llm');
     $: imageAiModels = ai_models.filter(m => m.type === 'image');
 
-    $: userStatus = $appState?.user_status || currentTier;
+    $: userStatus = $appState?.user?.status || currentTier;
     $: selectedModel = ai_models.find(m => m.id === selectedAiModelId);
     $: selectedImageAiModel = imageAiModels.find(m => m.id === selectedImageAiModelId);
 
