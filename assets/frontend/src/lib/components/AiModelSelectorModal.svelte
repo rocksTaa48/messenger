@@ -20,7 +20,7 @@
     }
 
     function isModelAccessible(modelTier: string): boolean {
-        const tierOrder: Record<string, number> = { 'free': 0, 'premium': 1, 'ultimate': 2 };
+        const tierOrder: Record<string, number> = { 'free': 0, 'premium': 1 };
         const userLevel = tierOrder[userStatus] || 0;
         const modelLevel = tierOrder[modelTier] || 0;
         return userLevel >= modelLevel;
@@ -61,7 +61,7 @@
                     <h3 class="text-lg font-bold text-tg-text flex items-center gap-2">
                         {title}
                     </h3>
-                    <p class="text-xs text-tg-hint mt-0.5">Выберите подходящую конфигурацию</p>
+                    <p class="text-xs text-tg-hint mt-0.5">Выберите подходящую конфигурацию: {userStatus}</p>
                 </div>
                 <button
                         on:click={close}
