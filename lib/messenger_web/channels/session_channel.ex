@@ -46,6 +46,7 @@ defmodule MessengerWeb.SessionChannel do
         "photo_url" => user_avatar,
         "first_name" => user_first_name,
         "last_name" => user_last_name,
+        "status" => current_user.status,
         "ai_model_id" => current_user.ai_model_id,
         "image_ai_model_id" => current_user.image_ai_model_id,
         "profile_overrides" => current_user.profile_overrides,
