@@ -39,11 +39,15 @@ defmodule Messenger.AiProfiles do
 
   # Достаем дефолтную модель доступную для пользователя по его "status" и "expected_type"
   def get_default_user_ai_model(user_status, expected_type) do
-    allowed_tiers = Map.get(@tier_access, user_status, ["free"])
-
     AiModel
-    |> where([t], t.tier in ^allowed_tiers and t.is_active == true and t.type == ^expected_type)
+      |> where(tier: ^user_status, is_default: true, is_active: true, type: ^expected_type)
       |> Repo.one()
+  end
+
+  def get_default_user_transcript_ai_model do
+    AiModel
+    |> where(is_default: true, is_active: true, type: "transcript")
+    |> Repo.one()
   end
 
   def get_available_user_ai_models(user_status, expected_type) do
